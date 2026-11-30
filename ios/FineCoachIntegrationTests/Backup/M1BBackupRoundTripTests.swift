@@ -396,7 +396,8 @@
                 createdAtUTC: now,
                 updatedAtUTC: now
             )
-            _ = try await harness.coursePackageRepository.activatePackage(package, now: now)
+            _ = try await harness.coursePackageRepository.activatePackage(
+                package, observedActivePackageID: nil, now: now)
             let capturedAdjustmentID = adjustmentID
             let capturedPackageID = packageID
             let capturedCompletedSessionID = completedSessionID

@@ -21,10 +21,14 @@ class FinishSessionUiState(val active: ActiveSessionUiState, val useCases: Finis
     var busy by mutableStateOf(false); private set
     var ready by mutableStateOf(false); private set
     var linked by mutableStateOf(false); private set
+    var confirming by mutableStateOf(false); private set
+    var confirmationPackage by mutableStateOf<CoursePackageRecord?>(null); private set
+    private var discardPending = false
+    private var finishAttempted = false
     var adjustmentTarget: CoursePackageID? = null
     suspend fun prepare() {
         val current = active.content ?: return
-when (val found = sessions.linkedAppointmentID(current.session.sessionID)) {
+        when (val found = sessions.linkedAppointmentID(current.session.sessionID)) {
             is ApplicationResult.Failure -> { error = found.error; return }
             is ApplicationResult.Success -> linked = found.value != null
         }
@@ -33,14 +37,38 @@ when (val found = sessions.linkedAppointmentID(current.session.sessionID)) {
             is ApplicationResult.Failure -> error = result.error
             is ApplicationResult.Success -> {
                 gate = result.value
-                if (gate == SessionFinishGate.canComplete && !current.session.durationNeedsReview) finish(false)
+                error = null
+                if (gate == SessionFinishGate.canComplete && !current.session.durationNeedsReview) requestFinish(false)
             }
         }
     }
-    suspend fun finish(discard: Boolean) {
+    suspend fun requestFinish(discard: Boolean) {
+        val current = active.content ?: return
+        if (busy) return
+        discardPending = discard
+        busy = true
+        when (val result = useCases.availableAdhocPackage(current.session.sessionID)) {
+            is ApplicationResult.Failure -> error = result.error
+            is ApplicationResult.Success -> {
+                error = null; confirmationPackage = result.value
+                confirming = !discard || result.value != null
+            }
+        }
+        busy = false
+        if (error == null && !confirming) finish(discard)
+    }
+    fun cancelConfirmation() { if (!busy) { confirming = false; confirmationPackage = null } }
+    suspend fun confirm(debit: Boolean? = null) {
+        if (!confirming || busy) return
+        val observed = confirmationPackage?.coursePackageID
+        confirming = false
+        finish(discardPending, debit, observed)
+    }
+    suspend fun finish(discard: Boolean, debitChoice: Boolean? = null, observedPackage: CoursePackageID? = null) {
         val current = active.content ?: return
         if (busy || active.saveState == FcSaveState.Failed) return
         busy = true
+        finishAttempted = true
         when (val result = useCases.finish(current.session.sessionID, current.session.revision, discard)) {
             is ApplicationResult.Failure -> {
                 error = result.error
@@ -53,6 +81,11 @@ when (val found = sessions.linkedAppointmentID(current.session.sessionID)) {
             is ApplicationResult.Success -> {
                 completed = true; active.rests.clear(current.session.sessionID)
                 acceptSettlement(result.value.settlement)
+                if (debitChoice != null && error == null) {
+                    ready = false
+                    acceptSettlement(if (debitChoice) useCases.debitAdhoc(current.session.sessionID, requireNotNull(observedPackage))
+                        else useCases.skipDebit(current.session.sessionID))
+                }
             }
         }
         busy = false
@@ -72,6 +105,10 @@ when (val found = sessions.linkedAppointmentID(current.session.sessionID)) {
         busy = true; acceptSettlement(useCases.settlement(id)); busy = false
     }
     suspend fun retryFinish() {
+        if (!finishAttempted) {
+            if (gate == SessionFinishGate.unresolvedDrafts) requestFinish(true) else prepare()
+            return
+        }
         val id = active.content?.session?.sessionID ?: return
         if (active.useCases.saveStatus(id) is SessionSaveStatus.Failed) {
             when (val retried = active.useCases.retry(id)) {
@@ -109,7 +146,8 @@ when (val found = sessions.linkedAppointmentID(current.session.sessionID)) {
 
 @Composable
 fun FinishSessionScreen(state: FinishSessionUiState, onContinue: () -> Unit, onAbandoned: () -> Unit,
-    onSummary: (SessionID) -> Unit, onAdjust: (CoursePackageID) -> Unit) {
+    onSummary: (SessionID) -> Unit, onAdjust: (CoursePackageID) -> Unit,
+    trainingBackground: (@Composable () -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(state) { state.prepare() }
     LaunchedEffect(state.ready) { if (state.ready) {
@@ -121,7 +159,9 @@ fun FinishSessionScreen(state: FinishSessionUiState, onContinue: () -> Unit, onA
         DurationReviewScreen(state.active, onContinue) { scope.launch { state.prepare() } }
         return
     }
-    FcPlatformShell(back) {
+    if (!state.completed && (state.gate == null || state.gate == SessionFinishGate.canComplete) && state.error == null && trainingBackground != null) {
+        trainingBackground()
+    } else FcPlatformShell(back) {
         FcPageHeader(if (state.completed) "训练已完成" else "结束训练", onBack = back, tag = "finish")
         Column(Modifier.fillMaxWidth().weight(1f).imePadding().verticalScroll(rememberScrollState()).testTag("finish-content")) {
             state.error?.let {
@@ -137,7 +177,7 @@ fun FinishSessionScreen(state: FinishSessionUiState, onContinue: () -> Unit, onA
                 }
                 SessionFinishGate.unresolvedDrafts -> {
                     FcListRow("仍有未完成的组，请返回继续，或丢弃未完成组并结束。")
-                    FcButton("丢弃未完成组并结束", Modifier.testTag("finish-discard"), !state.busy) { scope.launch { state.finish(true) } }
+                    FcButton("丢弃未完成组并结束", Modifier.testTag("finish-discard"), !state.busy) { scope.launch { state.requestFinish(true) } }
                 }
                 else -> Unit
             }
@@ -153,6 +193,21 @@ fun FinishSessionScreen(state: FinishSessionUiState, onContinue: () -> Unit, onA
                 if (state.outcome is SessionCreditOutcome.PackageUnusable || !state.linked) FcSecondaryButton("不扣课", Modifier.testTag("finish-skip"), !state.busy) { scope.launch { state.skip() } }
             }
         }
+    }
+    if (state.confirming) {
+        val coursePackage = state.confirmationPackage
+        val dismiss = { if (!state.busy) {
+            state.cancelConfirmation()
+            if (state.gate == SessionFinishGate.canComplete) onContinue()
+        }; Unit }
+        if (coursePackage != null) FcConfirmationDialog("本次训练扣课吗？",
+            "当前课包剩余 ${coursePackage.remainingCreditsCache} 课时。结束后进入训练总结，不能再继续记录。",
+            "扣 1 课时并结束", { scope.launch { state.confirm(true) } }, dismiss,
+            cancelTitle = "继续训练", tag = "session-finish-credit", secondaryTitle = "不扣课并结束",
+            onSecondary = { scope.launch { state.confirm(false) } })
+        else FcConfirmationDialog("结束本次训练？",
+            "已完成 ${current?.exercises?.sumOf { row -> row.sets.count { it.state == SetRecordingState.completed } } ?: 0} 组。结束后进入训练总结，不能再继续记录。",
+            "结束训练", { scope.launch { state.confirm() } }, dismiss, cancelTitle = "继续训练", tag = "session-finish-confirm")
     }
     val choice = state.outcome as? SessionCreditOutcome.AdhocChoiceRequired
     if (choice != null && !state.ready && state.error == null) FcConfirmationDialog("本次训练扣课吗？", "当前课包剩余 ${choice.coursePackage.remainingCreditsCache} 课时。", "扣1课时",

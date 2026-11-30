@@ -24,11 +24,12 @@ public struct CreditLedgerUseCases: Sendable {
 
     // MARK: - Package lifecycle (M1B-FR-012)
 
-    /// Creates a new active package for a Student, ending whatever package
-    /// is currently active for them first (M1B-FR-012: "已有active时新建须先结束当前").
+    /// Creates a new active package only if the current package still matches
+    /// the caller's observed context (including nil). Ends that package first.
     /// History of the ended package is retained, never deleted.
     public func createActivePackage(
         studentID: StableUUID,
+        observedActivePackageID: StableUUID?,
         name: String?,
         totalCredits: Int,
         startDate: LocalDate?,
@@ -49,7 +50,7 @@ public struct CreditLedgerUseCases: Sendable {
             createdAtUTC: now,
             updatedAtUTC: now
         )
-        return try await repository.activatePackage(draft, now: now)
+        return try await repository.activatePackage(draft, observedActivePackageID: observedActivePackageID, now: now)
     }
 
     public func endPackage(packageID: StableUUID) async throws -> CoursePackage {
@@ -138,14 +139,17 @@ public struct CreditLedgerUseCases: Sendable {
     /// Ad-hoc/walk-in session completion where the coach chose to debit the
     /// current active package (idempotently keyed on the ad-hoc session).
     @discardableResult
-    public func debitOnAdhocSession(packageID: StableUUID, sessionID: StableUUID) async throws -> CreditAdjustment {
+    public func debitOnAdhocSession(
+        packageID: StableUUID, sessionID: StableUUID, requiringActivePackageOn date: LocalDate? = nil
+    ) async throws -> CreditAdjustment {
         try await recordAutomaticDebit(
             packageID: packageID,
             amount: 1,
             reasonKind: .adhocSession,
             linkedSessionID: sessionID,
             linkedAppointmentID: nil,
-            sourceEventKey: CreditLedger.sourceEventKey(adhocSession: sessionID)
+            sourceEventKey: CreditLedger.sourceEventKey(adhocSession: sessionID),
+            requiringActivePackageOn: date
         )
     }
 
@@ -196,14 +200,16 @@ public struct CreditLedgerUseCases: Sendable {
         reasonKind: CreditReasonKind,
         linkedSessionID: StableUUID?,
         linkedAppointmentID: StableUUID?,
-        sourceEventKey: String
+        sourceEventKey: String,
+        requiringActivePackageOn date: LocalDate? = nil
     ) async throws -> CreditAdjustment {
         let now = clock.nowUTC()
         let adjustmentID = StableUUID(ids.makeID())
         return try await repository.recordIdempotentAdjustment(
             packageID: packageID,
             sourceEventKey: sourceEventKey,
-            now: now
+            now: now,
+            requiringActivePackageOn: date
         ) { currentBalance in
             // A debit must never push the balance negative (M1B-FR-014/015/016):
             // this is a hard reject, never a silent clamp.
@@ -307,25 +313,68 @@ public struct SessionCreditSettlement: Sendable {
                 // below is keyed, so settling again stays at most once.
             }
         }
-        guard let package = try await credits.activePackage(studentID: session.studentID) else {
+        let eligibility = try await packageEligibility(studentID: session.studentID, requiresBalance: linked == nil)
+        guard let eligibility else {
             // Owner decision 2026-10-11: no prompt, but the record says why.
             try await history.recordCreditSettlementNote(.noActivePackage, sessionID: session.id)
             return .noActivePackage
         }
-        if package.isExpired(asOf: appointments.todayLocalDate()) {
-            return .packageUnusable(package, .expired)
+        let package = eligibility.package
+        if let reason = eligibility.reason {
+            return .packageUnusable(package, reason)
         }
         guard linked != nil else {
-            let balance = try await credits.balance(packageID: package.id)
-            guard balance > 0 else {
-                return .packageUnusable(package, .insufficientBalance)
-            }
-            return .adhocChoiceRequired(package, balance: balance)
+            return .adhocChoiceRequired(package, balance: eligibility.balance)
         }
         do {
             // The repository checks the balance inside the write transaction,
             // and returns the existing entry for an already-debited Session.
             try await credits.debitOnSessionComplete(packageID: package.id, sessionID: session.id)
+        } catch DomainError.invalidState {
+            return .packageUnusable(package, .insufficientBalance)
+        }
+        return .debited(package)
+    }
+
+    /// Read-only preview. Uses the same eligibility decision as settlement;
+    /// it must never complete an Appointment or append a ledger entry/note.
+    public func adhocChoiceBeforeFinish(_ session: Session) async throws -> (package: CoursePackage, balance: Int)? {
+        guard try await linkedAppointment(for: session) == nil,
+            let eligibility = try await packageEligibility(studentID: session.studentID),
+            eligibility.reason == nil
+        else { return nil }
+        return (eligibility.package, eligibility.balance)
+    }
+
+    private func packageEligibility(
+        studentID: StableUUID, requiresBalance: Bool = true
+    ) async throws -> (package: CoursePackage, balance: Int, reason: SessionCreditUnusableReason?)? {
+        guard let package = try await credits.activePackage(studentID: studentID) else { return nil }
+        if package.isExpired(asOf: appointments.todayLocalDate()) {
+            return (package, 0, .expired)
+        }
+        // Linked settlement keeps its transaction-level debit/idempotency
+        // check; only ad-hoc choice eligibility needs a balance preview.
+        guard requiresBalance else { return (package, 0, nil) }
+        let balance = try await credits.balance(packageID: package.id)
+        return (package, balance, balance > 0 ? nil : .insufficientBalance)
+    }
+
+    /// Revalidate the exact package the coach saw; never substitute another.
+    public func settleConfirmedAdhocDebit(_ session: Session, package: CoursePackage) async throws
+        -> SessionCreditOutcome
+    {
+        guard session.state == .completed,
+            try await linkedAppointment(for: session) == nil,
+            let eligibility = try await packageEligibility(studentID: session.studentID),
+            eligibility.package.id == package.id
+        else { throw DomainError.invalidState }
+        if let reason = eligibility.reason { return .packageUnusable(package, reason) }
+        do {
+            try await credits.debitOnAdhocSession(
+                packageID: package.id, sessionID: session.id,
+                requiringActivePackageOn: appointments.todayLocalDate()
+            )
         } catch DomainError.invalidState {
             return .packageUnusable(package, .insufficientBalance)
         }

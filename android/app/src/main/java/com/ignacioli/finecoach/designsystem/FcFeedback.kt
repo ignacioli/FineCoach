@@ -148,11 +148,13 @@ fun FcBottomSheet(title: String, onDismiss: () -> Unit, modifier: Modifier = Mod
 
 @Composable
 fun FcConfirmationDialog(title: String, message: String, confirmTitle: String, onConfirm: () -> Unit,
-    onDismiss: () -> Unit, cancelTitle: String = "取消", tag: String = "confirm") {
+    onDismiss: () -> Unit, cancelTitle: String = "取消", tag: String = "confirm",
+    secondaryTitle: String? = null, onSecondary: () -> Unit = {}) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         RegisterOverlayWindow(clearDim = true)
+        Box(Modifier.fillMaxSize().testTag(tag)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(FcColors.overlayScrim)
-            .clickable(onClick = onDismiss).safeDrawingPadding().padding(FcSpacing.space4), contentAlignment = Alignment.Center) {
+            .testTag("$tag-scrim").clickable(onClick = onDismiss).safeDrawingPadding().padding(FcSpacing.space4), contentAlignment = Alignment.Center) {
             val availableHeight = maxHeight
             Column(Modifier.widthIn(max = FcComponentMetrics.dialogWidth).fillMaxWidth().heightIn(max = availableHeight * 0.8f)
                 .background(FcColors.surfaceElevated, RoundedCornerShape(FcShapes.lg))
@@ -162,13 +164,20 @@ fun FcConfirmationDialog(title: String, message: String, confirmTitle: String, o
                 FcText(title, Modifier.semantics { heading() }, style = FcTypography.headline, color = FcColors.textPrimary, textAlign = TextAlign.Center)
                 FcText(message, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     style = FcTypography.caption, color = FcColors.textSecondary, textAlign = TextAlign.Center)
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                BoxWithConstraints(Modifier.fillMaxWidth().testTag("$tag-actions")) {
                     val measurer = rememberTextMeasurer()
                     val density = LocalDensity.current
                     val width = with(density) { ((maxWidth - FcSpacing.space2) / 2).toPx() }
                     val longest = maxOf(measurer.measure(confirmTitle, FcTypography.style("callout", 600)).size.width,
                         measurer.measure(cancelTitle, FcTypography.style("callout", 600)).size.width)
-                    if (longest + with(density) { FcSpacing.space4.toPx() } <= width) {
+                    if (secondaryTitle != null) {
+                        // 44dp touch rows around 36dp visuals leave an 8dp visual gap.
+                        Column(Modifier.fillMaxWidth().padding(top = FcSpacing.space6)) {
+                            DialogAction(confirmTitle, true, Modifier.fillMaxWidth().testTag("$tag-accept"), onConfirm)
+                            DialogAction(secondaryTitle, false, Modifier.fillMaxWidth().testTag("$tag-secondary"), onSecondary)
+                            DialogAction(cancelTitle, false, Modifier.fillMaxWidth().testTag("$tag-cancel"), onDismiss)
+                        }
+                    } else if (longest + with(density) { FcSpacing.space4.toPx() } <= width) {
                         Row(horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
                             DialogAction(cancelTitle, false, Modifier.weight(1f).testTag("$tag-cancel"), onDismiss)
                             DialogAction(confirmTitle, true, Modifier.weight(1f).testTag("$tag-accept"), onConfirm)
@@ -179,6 +188,7 @@ fun FcConfirmationDialog(title: String, message: String, confirmTitle: String, o
                     }
                 }
             }
+        }
         }
     }
 }

@@ -24,16 +24,30 @@ public struct CoreDataCoursePackageRepository: Sendable {
 
     /// Atomically ends the Student's current active package (if any) and
     /// activates `draft` in its place (M1B-FR-012). `draft.status` MUST be
-    /// `.active`. If the Student already has an active package with the
+    /// `.active`. The current claim must match `observedActivePackageID`
+    /// (including nil), or the transaction rejects with zero writes.
+    /// If the Student already has an active package with the
     /// SAME id as `draft`, this is a no-op idempotent re-save rather than a
     /// conflict.
-    public func activatePackage(_ draft: CoursePackage, now: Date) async throws -> CoursePackage {
+    public func activatePackage(
+        _ draft: CoursePackage, observedActivePackageID: StableUUID?, now: Date
+    ) async throws -> CoursePackage {
         precondition(draft.status == .active)
         return try await writer.transaction { context in
-            if let existingClaim = try CoursePackageManagedObjectMapping.fetchActiveClaim(
+            let existingClaim = try CoursePackageManagedObjectMapping.fetchActiveClaim(
                 studentID: draft.studentID.rawValue,
                 in: context
-            ) {
+            )
+            let currentPackageID = existingClaim?.value(forKey: "packageID") as? UUID
+            if existingClaim != nil && currentPackageID == nil {
+                throw DomainError.incompatibleInput
+            }
+            // S1-D01: compare before any mutation, including when either side
+            // is nil. Never end a package the coach did not observe.
+            guard currentPackageID == observedActivePackageID?.rawValue else {
+                throw CoursePackageActivationError.activePackageChanged
+            }
+            if let existingClaim {
                 guard let claimedPackageID = existingClaim.value(forKey: "packageID") as? UUID else {
                     throw DomainError.incompatibleInput
                 }
@@ -131,10 +145,13 @@ public struct CoreDataCoursePackageRepository: Sendable {
     /// race against a concurrent write) and the result is inserted, with the
     /// package's non-authoritative `remainingCredits` cache refreshed to
     /// match.
+    /// When `requiringActivePackageOn` is supplied, new entries also require
+    /// an active, unexpired package inside that same write transaction.
     public func recordIdempotentAdjustment(
         packageID: StableUUID,
         sourceEventKey: String,
         now: Date,
+        requiringActivePackageOn date: LocalDate? = nil,
         makeAdjustment: @escaping @Sendable (_ currentBalance: Int) throws -> CreditAdjustment
     ) async throws -> CreditAdjustment {
         try await writer.transaction { context in
@@ -149,6 +166,11 @@ public struct CoreDataCoursePackageRepository: Sendable {
                 in: context
             )
             let package = try CoursePackageManagedObjectMapping.makePackage(from: packageObject)
+            if let date {
+                guard package.status == .active, !package.isExpired(asOf: date) else {
+                    throw DomainError.conflict
+                }
+            }
             let existingAdjustments = try CoursePackageManagedObjectMapping.fetchAdjustments(
                 packageID: packageID.rawValue,
                 in: context

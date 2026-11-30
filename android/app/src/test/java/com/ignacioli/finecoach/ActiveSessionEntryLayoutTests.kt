@@ -6,7 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.width
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -38,6 +38,7 @@ class ActiveSessionEntryLayoutTests {
     private lateinit var exercises: ExerciseUiState
     private lateinit var templates: TemplateUiState
     private var back = 0
+    private var keyboardHideRequests = 0
     private fun node(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
     private fun exists(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun await(tag: String) { compose.waitUntil(15_000) { exists(tag) } }
@@ -102,7 +103,14 @@ class ActiveSessionEntryLayoutTests {
         return result
     }
     private fun show(original: SessionContentRecord) {
-        compose.setContent { FineCoachTheme { ActiveSessionScreen(state, original.session.sessionID, exercises, templates, { back++ }, {}, students = StudentRepository(f.db, f.clock)) } }
+        compose.setContent { FineCoachTheme {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalSoftwareKeyboardController provides object : androidx.compose.ui.platform.SoftwareKeyboardController {
+                override fun show() = Unit
+                override fun hide() { keyboardHideRequests++ }
+            }) {
+                ActiveSessionScreen(state, original.session.sessionID, exercises, templates, { back++ }, {}, students = StudentRepository(f.db, f.clock))
+            }
+        } }
         await("session-add-exercise")
         compose.waitUntil(15_000) { !state.busy }
     }
@@ -269,7 +277,7 @@ class ActiveSessionEntryLayoutTests {
                     compose.onAllNodesWithText("选填", useUnmergedTree = true).assertCountEquals(2)
                     node("set-cardio-validation-hint").performScrollTo().assertIsDisplayed()
                         .assertContentDescriptionEquals("时长与距离均大于 0，才可标记完成")
-                    text("set-duration", "2分"); text("set-distance", "0.125"); text("set-speed", "3.25"); text("set-resistance", "2")
+                    text("set-duration", "2分"); text("set-distance", "0,125"); text("set-speed", "3,25"); text("set-resistance", "2,5")
                 }
             }
             editorActionsFillWidth(); click("set-save"); node("set-add-editor-content").assertExists()
@@ -335,15 +343,31 @@ class ActiveSessionEntryLayoutTests {
     }
     @Test fun keyboardInsetsLeaveConfirmationReachableAndFullWidth() {
         val original = content(); show(original); val row = original.exercises.first()
-        click("session-exercise-${row.sessionExerciseID.value}"); text("set-weight-input", "20")
+        click("session-exercise-${row.sessionExerciseID.value}"); text("set-weight-input", "36,")
+        node("set-weight-input").assertTextEquals("36.")
+        text("set-weight-input", "1,2,3"); click("set-save"); await("set-error")
+        assertEquals(original, read(original.session.sessionID))
+        text("set-weight-input", "36,5")
         compose.runOnIdle {
             ViewCompat.dispatchApplyWindowInsets(compose.activity.window.decorView,
                 WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, 280)).setVisible(WindowInsetsCompat.Type.ime(), true).build())
         }
         compose.onNodeWithTag("set-save").performScrollTo().assertIsDisplayed().assertIsEnabled().assertTextEquals("确认")
+        node("session-finish").assertDoesNotExist()
+        node("session-keyboard-done").assertIsDisplayed().assertHeightIsEqualTo(FcComponentMetrics.touch)
+        full("session-keyboard-done", "session-viewport")
+        val hides = keyboardHideRequests
+        click("session-keyboard-done")
+        assertEquals(hides + 1, keyboardHideRequests)
+        node("set-weight-input").assertIsNotFocused()
+        // The platform insets callback is simulated; native IME animation remains a device check.
+        compose.runOnIdle { ViewCompat.dispatchApplyWindowInsets(compose.activity.window.decorView,
+            WindowInsetsCompat.Builder().setVisible(WindowInsetsCompat.Type.ime(), false).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build()) }
+        node("session-keyboard-done").assertDoesNotExist(); node("session-finish").assertExists()
         node("set-weight-input").performImeAction()
         editorActionsFillWidth(); click("set-save"); node("set-add-editor-content").assertExists()
         assertEquals(2, read(original.session.sessionID).exercises.first().sets.size)
+        assertEquals("36.5", read(original.session.sessionID).exercises.first().sets.last().weightValue!!.toPlainString())
     }
     @Test fun historicalFirstSetPrefillIsStudentAndSnapshotScopedAndNotCompleted() {
         var old = content(true)
@@ -372,7 +396,7 @@ class ActiveSessionEntryLayoutTests {
         }
         show(original); val row = original.exercises.first()
         click("session-set-${row.sets.first().trainingSetID.value}-edit"); click("set-split")
-        text("set-left-input", "15.125"); text("set-right-input", "10.25")
+        text("set-left-input", "15,125"); text("set-right-input", "10,25")
         click("set-save"); gone("set-editor-content")
         val set = read(original.session.sessionID).exercises.first().sets.single()
         assertEquals("15.125", set.weightValue!!.toPlainString()); assertEquals("10.25", set.rightValue!!.toPlainString())

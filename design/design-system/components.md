@@ -137,6 +137,7 @@ Agent 负责分类、影响分析和整理证据；人类主要负责审阅新�
 
 | ID | 代码 | 来源 | 消费者（feature） | 状态 |
 |---|---|---|---|---|
+| `DS-KEYBOARD-ACCESSORY-ROW` | `FCKeyboardAccessoryRow` | FIX-01a（2026-11-26 批准） | ActiveSession | iOS 1.0.1 实现；宿主验证待跑 |
 | `DS-AMBIENT-SCENE` | `FCAmbientEmptyScene` | README §9 / §14.2 / C30 | Today、Calendar | 已实现，负责人 2026-10-30 模拟器与真机走查通过 |
 | `DS-BASE` | `FCPrimitives`、`FCSemanticColors`、`FCFont`、`FCTextStyle`、`FCFontWeightVariant` | README §2–§5 | 全部 | L0 全自动 |
 | `DS-BUTTON` | `FCButton`、`FCSecondaryButton`、`FCLinkButton` | §8 主按钮 / 次按钮 / 链接式按钮 | 主按钮 27 个文件；次按钮 1 个（2026-10-22 起增加分享预览「完成」、训练总结「跳过分享」）；链接按钮 13 个 | 稳定 |
@@ -322,10 +323,20 @@ P7 15/36/37 D 类修复：37 原因复用上述多行最小高；15 cardio 与 3
 
 #### `DS-CONFIRM-DIALOG` 确认弹窗
 
+- **三项竖排变体（FIX-01-D01）**：批准画板 FIX-01c `051bd336-66e5-801f-8009-05d49220ab74`。扩展现有弹窗，替换临时训练写库后的两项扣课选择；自上而下「扣 1 课时并结束」「不扣课并结束」「继续训练」，前两项确认结束、第三项及遮罩 / 返回取消且不写库。按钮填满卡片内宽（默认 268），视觉高 36、点击区 ≥44、视觉间距 8、`radius.dialogAction`；主按钮 `action.primary` + 白字，其余 `surface.selected` + `action.primary` 字。保留两按钮横排与 CG-6 内容变长规则；三项固定竖排，文字放大时高度增长。自动不变量由 Android `ComponentContractTests.stackedConfirmationActionsFillContentAndKeepTouchTargets` 验证。
 - **部件**：标题（`headline` `text.primary`）→ 说明（`caption` `text.secondary`，居中）→ 按钮行：保守 / 取消按钮在左（`surface.selected` 底 + `callout` 600 `action.primary`），确认按钮在右（`action.primary` 底 + 白字）；按钮视觉高 36、`radius.dialogAction` 10、间距 `space.2`。卡片宽 300、内边距 `space.4`、`radius.lg`、`surface.elevated`。
 - **呈现**：`View.fcConfirmationDialog(isPresented:)`：居中显示，背后是 `overlay.scrim`，点击遮罩等于取消。
 - **不变量**：按钮视觉保持 36 高，点击区补足到 44（自动：源码中有 `minHeight: 44`）；取消在左、确认在右（人工）；固定宽 300，见 CG-6。
 - **复用边界**：所有破坏性或不可逆操作的确认都用它；不使用系统 `.alert` / `.confirmationDialog`。
+
+##### iOS 1.0.1 · FIX-01 结束训练（IOS-101-D02）
+
+- **批准来源**：FIX-01a `051bd336-66e5-801f-8009-01fdec85a2ad`（输入时隐藏结束按钮与休息条）、FIX-01b `051bd336-66e5-801f-8009-01fdec94c379`（结束确认）；三出口画板 FIX-01c `051bd336-66e5-801f-8009-05d49220ab74`。复用 `FCConfirmationDialog`，三出口通过可选次要 action 扩展现有组件，不新增组件或 token。
+- **FIX-01b 用法**：仅在 `finishGate == .canComplete`，且不是「临时训练 + 可用课包」时显示。标题 key `session.finish.confirm.title`；说明格式 key `session.finish.confirm.messageFormat`（xcstrings plural，N 为本次 completedSetCount）；左侧 `session.finish.continue` 取消，右侧 `session.action.finish` 确认。点取消或遮罩不结束、不写库、不动草稿与休息计时。
+- **三项竖排变体（FIX-01-D01）**：仅临时训练有可用课包的结束前选择使用（`secondaryAction != nil`），不叠 FIX-01b。批准板为 Foundations / FIX-01c `051bd336-66e5-801f-8009-05d49220ab74`。标题 `sessionCredit.finish.title`「本次训练扣课吗？」；说明 `sessionCredit.finish.messageFormat`「当前课包剩余 N 课时。结束后进入训练总结，不能再继续记录。」。自上而下 `sessionCredit.finish.debit`（扣 1 课时并结束，`action.primary` 底 / `action.on` 字）、`sessionCredit.finish.skip`（不扣课并结束，`surface.selected` 底 / `action.primary` 字）、`session.finish.continue`（继续训练，同第二项样式）。按钮 `callout` 600、`radius.dialogAction`，宽 268（既有卡片 300 减两侧 `space.4`），默认视觉高 36（README §8 的组件尺寸，无精确 token，沿用组件常量），视觉间距 `space.2` 8；点击区高 44 = `space.8 + space.3`，相邻点击区紧接，中心距 44，从而视觉间距为 8。大字换行时随文字增长；窄屏沿用卡片收窄规则。点遮罩和 accessibility escape 调用 cancelAction，即「继续训练」同一路径，不结束、不写库。仅前两项结束训练；扣课与失败提示保持原样。
+- **2b 差异清单**：结束前标题由 `sessionCredit.adhoc.title` → 新 key `sessionCredit.finish.title`，旧 key 及结束后场景保留；三项按钮由换行 padding 撑高且点击区间另加 8 → 默认视觉高 36、视觉间距 8；遮罩由 binding 取消 → 直接调用继续训练 handler。FIX-01b 与其他两按钮消费者刻意保持。
+- **差异清单**：训练页底部：键盘可见时原仅藏休息条 → 同时移除结束按钮，防误触；canComplete 原直接结束 → 先确认，防不可逆误触；临时可用课包原结束后两出口 → 结束前三出口，允许无写入取消；时长复核、草稿/空训练分支、保存失败拦截及结束后预约自动扣课和不可用提示刻意保留。
+- **不变量**：三出口顺序 primary → secondary → cancel，全部复用组件按钮的 44pt 点击区与文字换行规则；取消不变更持久状态，选择期间不写 ledger，重复点结束不并发产生多个确认（自动：`SessionCreditSettlementTests` 新增确认场景；外观由本轮报告的真机清单验证）。
 
 ### 4.5 状态、身份与图形
 
@@ -491,6 +502,16 @@ C 类，只补规则，默认字号下外观不变：
 
 `FCMoreMenu` 已删除（README §10 C27，同时关闭 2026-10-21 走查 W-01）。原来的三处用法：分区标题行「删除分区」→ 左滑；提示行「暂不提醒 14 天」→ 左滑；记录指标页头「停用 / 恢复指标」→ 页面底部操作行。以后不要再加「…」菜单：改数据的操作用可见按钮、左滑或页面底部操作行。同类的行内系统 `Menu`（模板编辑动作行的蓝字「移出分区」，自 M1-B 起使用系统强调蓝）同时改为左滑「移入分区」。
 
+### `DS-KEYBOARD-ACCESSORY-ROW` 键盘完成行（FIX-01a）
+
+- **依据与范围**：Penpot「M1-B G5 Design」/ Foundations，板 `051bd336-66e5-801f-8009-01fdec85a2ad`，负责人 2026-11-26 批准。C 类 anatomy 补齐、D 类实现修复；训练页使用的独立 DesignSystem 控件，不迁移其他消费者。
+- **结构 / 尺寸**：一个 plain Button 包含右对齐「完成」，整行撑满父容器；普通字号高 44，Dynamic Type 需要时允许增高（README §7.3 / DS-BASE 最小触控高度约定，没有 44 的命名 token）。右内边距 `space.4`；`surface.page` 底，顶部复用 `FCListRowDivider`（README §6 的 1pt `surface.divider`）；无圆角、胶囊、玻璃、阴影。`headline` / `action.primary`，复用 `session.keyboard.done`。
+- **交互 / 状态**：全行矩形命中区，左侧空白与文字执行同一收键盘 action。页面仅键盘显示时插入一个实例；由独立、零间距的 bottom `safeAreaInset` 提供宽度和键盘避让，横向忽略 container safe area；不嵌入系统 keyboard toolbar。不修改底部结束训练操作或重量聚焦描边。
+- **无障碍**：一个 Button，名称「完成」，identifier `FCAccessibilityID.activeSessionKeyboardDone` 在 Button 上；字体随 Dynamic Type 缩放，分割线对无障碍隐藏。
+- **自动不变量**：token、plain 样式、满宽 label 的矩形命中区、最小高度、顶部分割线与可访问名称由 `ComponentCatalogTests.testKeyboardAccessoryRowContract` 覆盖（组件源码合同检查）。
+- **人工不变量**：iOS 18/26 实际键盘贴合、进出动画、焦点切换无闪烁、横屏宽度与 VoiceOver 读法。浮动 / 拆分键盘不跟随悬浮键盘位置：跟随系统 bottom safe area，在页面底部显示一整行；外接键盘无软件键盘时随系统 hide 通知移除，不因焦点单独显示。宿主真机确认系统通知及布局差异。
+- **保留 / 移除**：保留既有收键盘 action、key、identifier、聚焦描边和底部动作；移除 `.keyboard` ToolbarItemGroup 与其 FCLinkButton，替换为此整行。
+
 ### 4.9 阶段 C 空态环境动效（2026-10-30 已定稿）
 
 来源：README §9「咖啡兔」、§10 C30、§14.1 第 6 条、§14.2 `motion.ambient.*`；动画原型负责人手机上看过（2026-10-30）。分类 B（扩展已批准的 `DS-EMPTY-STATE`）。今日、课程日历两处共用，所以做成共享组件。
@@ -547,6 +568,7 @@ C 类，只补规则，默认字号下外观不变：
 | AD-06 | Live Activity 对应物：Android 持续通知或 Android 16 Live Updates（ADR-001 Q5，S5 再定） | A | 无现有组件：Live Activity 是 feature 专有 `SE-ACTIVITY`（`design/system-entry/implementation-map.md` §2），不在 §3 索引。Android 形态未决，不替负责人选 | `FineCoachWidgets/SessionLiveActivity.swift`（含 `timer` 图标 :28, :32） | `SCR-LIVE-ACTIVITY-LOCK`、`SCR-LIVE-ACTIVITY-ISLAND-MINIMAL`、`SCR-LIVE-ACTIVITY-ISLAND-EXPANDED`、`SCR-LIVE-ACTIVITY-ISLAND-COMPACT`、`SCR-LIVE-ACTIVITY-STATE-UNCONFIRMED`、`SCR-LIVE-ACTIVITY-STATE-TRAINING`、`SCR-LIVE-ACTIVITY-STATE-REST`、`SCR-LIVE-ACTIVITY-STATE-OVERDUE`（iOS 形态，Android 不一定一一对应） | 是 | 待画板（S5 前） |
 | AD-08 | App Intents 快捷指令：iOS App Shortcuts（Siri 与快捷指令 App 里的「今日」「开始训练」「继续训练」三项）→ Android 启动器 App Shortcuts（长按应用图标出现的静态或动态快捷方式）。Google Assistant App Actions 依赖 Assistant 和网络，不在范围内 | B | 无现有组件：快捷方式图标和文案是系统入口资产，不在 §3 索引，`design/system-entry/implementation-map.md` §2 也没有对应 `SE-*`。图标与 AD-01（图标映射）有关联：三个图标在 AD-01 里不含，由本条画板单独定；与 AD-04（自适应图标）有关联：快捷方式图标与应用图标同在启动器出现，两者关系待画板确认。是否登记新的 `SE-*`：待画板审过后决定 | `ios/FineCoachApp/App/SystemEntryIntents.swift:4–55`（`TodayIntent`、`StartTrainingIntent`、`ContinueTrainingIntent`，均 `openAppWhenRun`、`requiresAuthentication`）；`:46, 49, 52`（`AppShortcutsProvider` 中三项及图标）；文案资源 `ios/FineCoachApp/Resources/AppShortcuts.xcstrings` | `SCR-SHORTCUT-TODAY`、`SCR-SHORTCUT-START`、`SCR-SHORTCUT-CONTINUE`（`screens.md` 记为系统界面，未记录独立画板，需求待确认） | 是，一块：长按菜单的三项、图标和文案 | 待画板（S5 前；属于系统入口 S5） |
 | AD-09 | 训练记录组值：iOS lineLimit(1) + minimumScaleFactor(0.8)，缩到 0.8 仍放不下就截断 → Android 先缩到 token 字号的 0.8，再换行；数字与单位、× 与次数各自不拆开，任何字号都不省略、不裁切。负责人 2026-11-12，S1-D86 | D | 会话详情组值格（feature-owned，不新增 DS ID）：复用 callout / caption | ios/FineCoachApp/Features/ShareReport/ShareReportCardView.swift:246–250 | SCR-SESSION-DETAIL | 否（规则差异，无画板） | 已批准（负责人 2026-11-12，S1-D86） |
+| AD-10 | 键盘上方「完成」整行两端保留；Android 同时保留 IME Done。移除输入时的结束训练与休息计时，整行点击收键盘并清焦点 | B | `DS-KEYBOARD-ACCESSORY-ROW`：最小 44 高、`surface.page` 底、顶 1 `surface.divider`，右距 `space.4` 的 `headline` 17/600 `action.primary`「完成」；无按钮外形，整行可点 | FIX-01 决策 | 训练中组编辑 | FIX-01a `051bd336-66e5-801f-8009-01fdec85a2ad` | 负责人 2026-11-26 批准，两端保留；FIX-01-D01 登记编号 |
 
 分类备注：
 
@@ -652,6 +674,7 @@ AD-01 的 35 项完整逐行对照、三类状态与名称差异清单见 [T031]
 | DS-EMPTY-STATE | FcEmptyState | FcPages.kt | static;ambient | Components/FCAmbientEmptyScene.swift | emptyState | C 类组合；静态与 C30 动画空态，底部主按钮 |
 | DS-LAUNCH | FcLaunch | FcPages.kt | white | ../Resources/LaunchScreen.storyboard | launch | D 类 C31：纯白系统启动与 Compose 加载面，无图无字无过场；iOS 实际依据 LaunchScreen.storyboard |
 | DS-CALENDAR-DAY | FcCalendarDayCell | FcCalendarDayCell.kt | plain;selected;scheduled | Components/FCCalendarDayCell.swift | calendarDays | S2 已实现；日期格最小 touch、状态说明、选中日隐藏有课点 |
+| DS-KEYBOARD-ACCESSORY-ROW | FcKeyboardAccessoryRow | FcKeyboardAccessoryRow.kt | done | Components/FCButton.swift | keyboardAccessoryRow | AD-10：保留 IME Done；仅组输入聚焦且 IME 可见时显示；native IME 贴合与大字待负责人走查 |
 <!-- android-roster-end -->
 
 ### 8.2 D07 延期表

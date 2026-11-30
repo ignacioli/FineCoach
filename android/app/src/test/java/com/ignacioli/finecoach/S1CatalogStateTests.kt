@@ -60,6 +60,10 @@ class S1CatalogStateTests(private val id: String, private val state: String) {
             "DS-PAGE-PRIMARY" -> component.assertWidthIsEqualTo(320.dp).assertHeightIsAtLeast(44.dp)
             "DS-PAGE-SECONDARY" -> component.assertWidthIsEqualTo(320.dp).assertHeightIsEqualTo(312.dp)
             "DS-EMPTY-STATE" -> component.assertWidthIsEqualTo(320.dp).assertHeightIsEqualTo(468.dp)
+            "DS-KEYBOARD-ACCESSORY-ROW" -> {
+                component.assertWidthIsEqualTo(320.dp).assertHeightIsAtLeast(FcComponentMetrics.touch).assertHasClickAction()
+                compose.onNodeWithTag("$id-$state").assertTextEquals("完成")
+            }
             "DS-LAUNCH" -> component.assertWidthIsEqualTo(320.dp).assertHeightIsEqualTo(208.dp).assertHasNoClickAction()
             else -> error("Missing catalog geometry contract: $id")
         }
