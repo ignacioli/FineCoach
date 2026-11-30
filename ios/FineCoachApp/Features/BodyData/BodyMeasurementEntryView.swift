@@ -320,9 +320,12 @@ struct BodyMeasurementEntryView: View {
                         .foregroundStyle(FCSemanticColors.textSecondary)
                 }
 
-                FCTextField(String(localized: "bodyMeasurementEntry.valuePlaceholder"), text: $viewModel.valueText)
-                    .accessibilityIdentifier(FCAccessibilityID.bodyMeasurementEntryValueField)
-                    .keyboardType(.decimalPad)
+                FCTextField(
+                    String(localized: "bodyMeasurementEntry.valuePlaceholder"),
+                    text: $viewModel.valueText.decimalInput()
+                )
+                .accessibilityIdentifier(FCAccessibilityID.bodyMeasurementEntryValueField)
+                .keyboardType(.decimalPad)
 
                 if viewModel.isBuiltInWeight {
                     FCSegmentedSwitch(
