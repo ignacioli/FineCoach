@@ -137,6 +137,7 @@ Agent 负责分类、影响分析和整理证据；人类主要负责审阅新�
 
 | ID | 代码 | 来源 | 消费者（feature） | 状态 |
 |---|---|---|---|---|
+| `DS-KEYBOARD-ACCESSORY-ROW` | `FCKeyboardAccessoryRow` | FIX-01a（2026-11-26 批准） | ActiveSession | iOS 1.0.1 实现；宿主验证待跑 |
 | `DS-AMBIENT-SCENE` | `FCAmbientEmptyScene` | README §9 / §14.2 / C30 | Today、Calendar | 已实现，负责人 2026-10-30 模拟器与真机走查通过 |
 | `DS-BASE` | `FCPrimitives`、`FCSemanticColors`、`FCFont`、`FCTextStyle`、`FCFontWeightVariant` | README §2–§5 | 全部 | L0 全自动 |
 | `DS-BUTTON` | `FCButton`、`FCSecondaryButton`、`FCLinkButton` | §8 主按钮 / 次按钮 / 链接式按钮 | 主按钮 27 个文件；次按钮 1 个（2026-10-22 起增加分享预览「完成」、训练总结「跳过分享」）；链接按钮 13 个 | 稳定 |
@@ -490,6 +491,16 @@ C 类，只补规则，默认字号下外观不变：
 #### 已退役：`DS-MORE-MENU` 「…」菜单（2026-10-27）
 
 `FCMoreMenu` 已删除（README §10 C27，同时关闭 2026-10-21 走查 W-01）。原来的三处用法：分区标题行「删除分区」→ 左滑；提示行「暂不提醒 14 天」→ 左滑；记录指标页头「停用 / 恢复指标」→ 页面底部操作行。以后不要再加「…」菜单：改数据的操作用可见按钮、左滑或页面底部操作行。同类的行内系统 `Menu`（模板编辑动作行的蓝字「移出分区」，自 M1-B 起使用系统强调蓝）同时改为左滑「移入分区」。
+
+### `DS-KEYBOARD-ACCESSORY-ROW` 键盘完成行（FIX-01a）
+
+- **依据与范围**：Penpot「M1-B G5 Design」/ Foundations，板 `051bd336-66e5-801f-8009-01fdec85a2ad`，负责人 2026-11-26 批准。C 类 anatomy 补齐、D 类实现修复；训练页使用的独立 DesignSystem 控件，不迁移其他消费者。
+- **结构 / 尺寸**：一个 plain Button 包含右对齐「完成」，整行撑满父容器；普通字号高 44，Dynamic Type 需要时允许增高（README §7.3 / DS-BASE 最小触控高度约定，没有 44 的命名 token）。右内边距 `space.4`；`surface.page` 底，顶部复用 `FCListRowDivider`（README §6 的 1pt `surface.divider`）；无圆角、胶囊、玻璃、阴影。`headline` / `action.primary`，复用 `session.keyboard.done`。
+- **交互 / 状态**：全行矩形命中区，左侧空白与文字执行同一收键盘 action。页面仅键盘显示时插入一个实例；由独立、零间距的 bottom `safeAreaInset` 提供宽度和键盘避让，横向忽略 container safe area；不嵌入系统 keyboard toolbar。不修改底部结束训练操作或重量聚焦描边。
+- **无障碍**：一个 Button，名称「完成」，identifier `FCAccessibilityID.activeSessionKeyboardDone` 在 Button 上；字体随 Dynamic Type 缩放，分割线对无障碍隐藏。
+- **自动不变量**：token、plain 样式、满宽 label 的矩形命中区、最小高度、顶部分割线与可访问名称由 `ComponentCatalogTests.testKeyboardAccessoryRowContract` 覆盖（组件源码合同检查）。
+- **人工不变量**：iOS 18/26 实际键盘贴合、进出动画、焦点切换无闪烁、横屏宽度与 VoiceOver 读法。浮动 / 拆分键盘不跟随悬浮键盘位置：跟随系统 bottom safe area，在页面底部显示一整行；外接键盘无软件键盘时随系统 hide 通知移除，不因焦点单独显示。宿主真机确认系统通知及布局差异。
+- **保留 / 移除**：保留既有收键盘 action、key、identifier、聚焦描边和底部动作；移除 `.keyboard` ToolbarItemGroup 与其 FCLinkButton，替换为此整行。
 
 ### 4.9 阶段 C 空态环境动效（2026-10-30 已定稿）
 
