@@ -31,6 +31,22 @@ class FinishSessionUseCases(
     private val clock: AppClock,
     private val zoneID: ZoneId,
 ) {
+    /** Read-only confirmation context before completion; failures must block the finish action. */
+    suspend fun availableAdhocPackage(sessionID: SessionID): ApplicationResult<CoursePackageRecord?> = settlementValidation {
+        val content = when (val loaded = sessions.loadContent(sessionID)) {
+            is ApplicationResult.Failure -> return@settlementValidation loaded
+            is ApplicationResult.Success -> loaded.value ?: trainingFailure(ApplicationErrorCode.notFound)
+        }
+        when (val linked = sessions.linkedAppointmentID(sessionID)) {
+            is ApplicationResult.Failure -> return@settlementValidation linked
+            is ApplicationResult.Success -> if (linked.value != null) return@settlementValidation ApplicationResult.Success(null)
+        }
+        when (val result = credits.activePackage(content.session.studentID, clock.today(zoneID))) {
+            is ApplicationResult.Failure -> result
+            is ApplicationResult.Success -> ApplicationResult.Success(result.value?.takeIf { unusableReason(it, clock.today(zoneID)) == null })
+        }
+    }
+
     suspend fun gate(sessionID: SessionID): ApplicationResult<SessionFinishGate> = settlementValidation {
         when (val result = sessions.loadContent(sessionID)) {
             is ApplicationResult.Failure -> result

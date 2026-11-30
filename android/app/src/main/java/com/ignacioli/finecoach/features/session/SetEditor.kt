@@ -1,6 +1,10 @@
 package com.ignacioli.finecoach.features.session
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import com.ignacioli.finecoach.features.normalizeDecimalInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,7 +28,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun SetEditor(state: ActiveSessionUiState, exercise: SessionExerciseRecord, target: TrainingSetRecord?,
-    unilateral: Boolean, assisted: Boolean, onDismiss: () -> Unit) {
+    unilateral: Boolean, assisted: Boolean, onInputFocusChanged: (Boolean) -> Unit = {}, onDismiss: () -> Unit) {
     val initial = target ?: state.entryPrefill?.takeIf { it.sessionExerciseID == exercise.sessionExerciseID } ?: (exercise.sets.lastOrNull { it.state == SetRecordingState.completed } ?: exercise.sets.lastOrNull() ?: state.previous[exercise.sessionExerciseID])
         .takeIf { exercise.recordModeSnapshot == RecordMode.weightReps || exercise.recordModeSnapshot == RecordMode.reps }
     var weight by remember { mutableStateOf(initial?.weightValue?.toPlainString() ?: "") }
@@ -39,6 +43,7 @@ fun SetEditor(state: ActiveSessionUiState, exercise: SessionExerciseRecord, targ
     val sideEntry = exercise.recordModeSnapshot == RecordMode.weightReps && (unilateral || initial?.side == SetSide.bilateral)
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
     LaunchedEffect(state.entryPrefillVersion) {
         val restored = state.entryPrefill?.takeIf { target == null && it.sessionExerciseID == exercise.sessionExerciseID }
         if (restored != null) {
@@ -51,22 +56,22 @@ fun SetEditor(state: ActiveSessionUiState, exercise: SessionExerciseRecord, targ
         }
     }
     val numberKeyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done)
-    val done = KeyboardActions(onDone = { keyboard?.hide() })
+    val done = KeyboardActions(onDone = { keyboard?.hide(); focus.clearFocus() })
     BackHandler { if (!state.busy) onDismiss() }
     key(exercise.sessionExerciseID, target?.trainingSetID) {
-        Column(Modifier.fillMaxWidth().testTag(if (target == null) "set-add-editor-content" else "set-editor-content"),
+        Column(Modifier.fillMaxWidth().onFocusChanged { onInputFocusChanged(it.hasFocus) }.focusGroup().testTag(if (target == null) "set-add-editor-content" else "set-editor-content"),
             verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
             if (assisted) FcListRow("辅助重量")
             if (exercise.recordModeSnapshot == RecordMode.weightReps) {
                 if (sideEntry && split) {
-                    SetNumber("左侧重量", left, { left = it }, SetValueStepping.Field.weight, "set-left")
-                    SetNumber("右侧重量", right, { right = it }, SetValueStepping.Field.weight, "set-right")
-                } else SetNumber(if (sideEntry) "每侧重量 kg" else "重量 kg", weight, { weight = it }, SetValueStepping.Field.weight, "set-weight")
+                    SetNumber("左侧重量", left, { left = normalizeDecimalInput(it) }, SetValueStepping.Field.weight, "set-left")
+                    SetNumber("右侧重量", right, { right = normalizeDecimalInput(it) }, SetValueStepping.Field.weight, "set-right")
+                } else SetNumber(if (sideEntry) "每侧重量 kg" else "重量 kg", weight, { weight = normalizeDecimalInput(it) }, SetValueStepping.Field.weight, "set-weight")
             }
             // S1-D42: the stepping hint is helper text of the last field row, space.1 below it (P0-a2).
             if (exercise.recordModeSnapshot != RecordMode.cardio) Column(verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
                 when (exercise.recordModeSnapshot) {
-                    RecordMode.weightReps, RecordMode.reps -> SetNumber("次数", reps, { reps = it }, SetValueStepping.Field.reps, "set-reps")
+                    RecordMode.weightReps, RecordMode.reps -> SetNumber("次数", reps, { reps = normalizeDecimalInput(it) }, SetValueStepping.Field.reps, "set-reps")
                     RecordMode.duration -> FcTextField("时长（秒或分秒）", duration, { duration = it }, Modifier.testTag("set-duration"), enabled = !state.busy, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = done)
                     RecordMode.cardio -> Unit
                 }
@@ -87,15 +92,15 @@ fun SetEditor(state: ActiveSessionUiState, exercise: SessionExerciseRecord, targ
                 }
             }
             if (initial?.side == SetSide.left || initial?.side == SetSide.right) {
-                FcTextField("左侧", left, { left = it }, Modifier.testTag("set-left"), keyboardOptions = numberKeyboard, keyboardActions = done)
-                FcTextField("右侧", right, { right = it }, Modifier.testTag("set-right"), keyboardOptions = numberKeyboard, keyboardActions = done)
+                FcTextField("左侧", left, { left = normalizeDecimalInput(it) }, Modifier.testTag("set-left"), keyboardOptions = numberKeyboard, keyboardActions = done)
+                FcTextField("右侧", right, { right = normalizeDecimalInput(it) }, Modifier.testTag("set-right"), keyboardOptions = numberKeyboard, keyboardActions = done)
             }
             if (exercise.recordModeSnapshot == RecordMode.cardio) {
                 Column(Modifier.fillMaxWidth()) {
                     CardioValue("时长", "时长，如 5 分 30 秒 / 5m30s", duration, { duration = it }, "", true, "set-duration", !state.busy, KeyboardOptions(imeAction = ImeAction.Done), done)
-                    CardioValue("距离", "距离（km）", distance, { distance = it }, "km", true, "set-distance", !state.busy, numberKeyboard, done)
-                    CardioValue("速度", "速度（选填）", speed, { speed = it }, "km/h", false, "set-speed", !state.busy, numberKeyboard, done)
-                    CardioValue("阻力", "阻力（选填）", resistance, { resistance = it }, "", false, "set-resistance", !state.busy, numberKeyboard, done)
+                    CardioValue("距离", "距离（km）", distance, { distance = normalizeDecimalInput(it) }, "km", true, "set-distance", !state.busy, numberKeyboard, done)
+                    CardioValue("速度", "速度（选填）", speed, { speed = normalizeDecimalInput(it) }, "km/h", false, "set-speed", !state.busy, numberKeyboard, done)
+                    CardioValue("阻力", "阻力（选填）", resistance, { resistance = normalizeDecimalInput(it) }, "", false, "set-resistance", !state.busy, numberKeyboard, done)
                 }
                 FcHintBar("时长与距离均大于 0，才可标记完成", Modifier.testTag("set-cardio-validation-hint"))
             }
@@ -131,11 +136,12 @@ private fun CardioValue(label: String, title: String, value: String, change: (St
 @Composable
 private fun SetNumber(title: String, text: String, change: (String) -> Unit, field: SetValueStepping.Field, tag: String) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
     FcLabelValueRow(title, labelModifier = Modifier) {
         FcStepperField(title, text, change, SetValueStepping.canStepDown(text, field),
             painterResource(R.drawable.ic_ms_remove), painterResource(R.drawable.ic_ms_add),
             { change(SetValueStepping.stepped(text, field, false)) }, { change(SetValueStepping.stepped(text, field, true)) }, tag = tag,
-            keyboardOptions = KeyboardOptions(keyboardType = if (field == SetValueStepping.Field.reps) KeyboardType.Number else KeyboardType.Decimal, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }))
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); focus.clearFocus() }))
     }
 }

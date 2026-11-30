@@ -29,6 +29,25 @@ class BodyDataEntryLayoutTests {
     private fun exists(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     @After fun close() { compose.runOnUiThread { compose.activity.setContent {} }; f.close() }
 
+    @Test fun commaInputStaysEditableAndSavesCanonicalDecimal() {
+        val cases = BodyDataUseCases(BodyDataRepository(f.db, f.clock), f.clock, f.zone) { UUID.randomUUID() }
+        val state = BodyDataState(f.studentID, cases)
+        val metric = BuiltInBodyMetric.weight.id
+        f.test { state.load(); state.open(metric) }
+        compose.setContent { FineCoachTheme { BodyDataScreen(state) {} } }
+        node("body-value").performTextReplacement("36,"); node("body-value").assertTextEquals("36.")
+        node("body-value").performTextReplacement("1,2,3"); node("body-save").performClick()
+        compose.waitUntil(15_000) { state.error }
+        check(state.history.isEmpty())
+        node("body-value").performTextReplacement("36,5"); node("body-save").performClick()
+        compose.waitUntil(15_000) { state.history.size == 1 }
+        f.test {
+            val saved = f.ok(cases.history(f.studentID, metric)).single()
+            check(saved.value.canonicalString == "36.5")
+            check(saved.enteredUnit == "kg")
+        }
+    }
+
     @Test fun sameDayEditDeleteConfirmationAndDisplayUnitDoNotRewriteStorage() {
         val cases = BodyDataUseCases(BodyDataRepository(f.db, f.clock), f.clock, f.zone) { UUID.randomUUID() }
         val state = BodyDataState(f.studentID, cases)

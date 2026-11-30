@@ -9,7 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import com.ignacioli.finecoach.core.application.*
@@ -70,6 +70,79 @@ class FinishSessionEntryLayoutTests {
         compose.waitUntil(15_000) { !finish.busy && !active.busy && !summary.busy }
         lateinit var result: SessionContentRecord; f.test { result = f.ok(f.sessions.loadContent(id))!! }; return result
     }
+    @Test fun simpleConfirmationContinueScrimAndBackNeverWriteThenAcceptCompletes() {
+        lateinit var original: SessionContentRecord
+        f.test { original = f.content() }; show(original); await("session-finish-confirm-cancel")
+        click("session-finish-confirm-cancel"); assertEquals(1, returned)
+        assertEquals(original, read(original.session.sessionID))
+        f.test { finish.prepare() }; await("session-finish-confirm-scrim")
+        node("session-finish-confirm-scrim").performTouchInput { click(androidx.compose.ui.geometry.Offset(2f, 2f)) }
+        compose.waitUntil(15_000) { returned == 2 }; assertEquals(original, read(original.session.sessionID))
+        f.test { finish.prepare() }; await("session-finish-confirm-cancel")
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(15_000) { returned == 3 }; assertEquals(original, read(original.session.sessionID))
+        f.test { finish.prepare() }; await("session-finish-confirm-accept"); click("session-finish-confirm-accept")
+        compose.waitUntil(15_000) { summaryID != null }
+        assertEquals(SessionState.completed, read(original.session.sessionID).session.state)
+        f.test { assertEquals(0L, f.count("credit_adjustments")) }
+    }
+    @Test fun creditConfirmationContinueAndScrimNeverWrite() {
+        lateinit var original: SessionContentRecord
+        f.test { f.coursePackage(); original = f.content() }; show(original); await("session-finish-credit-cancel")
+        click("session-finish-credit-cancel"); assertEquals(1, returned)
+        assertEquals(original, read(original.session.sessionID))
+        f.test { finish.prepare() }; await("session-finish-credit-scrim")
+        node("session-finish-credit-scrim").performTouchInput { click(androidx.compose.ui.geometry.Offset(2f, 2f)) }
+        compose.waitUntil(15_000) { returned == 2 }
+        assertEquals(original, read(original.session.sessionID))
+        f.test { finish.prepare() }; await("session-finish-credit-cancel")
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(15_000) { returned == 3 }; assertEquals(original, read(original.session.sessionID))
+        f.test { assertEquals(0L, f.count("credit_adjustments")) }
+    }
+    @Test fun zeroBalanceUsesSimpleConfirmationAndPreservesExistingUnusableNotice() {
+        lateinit var original: SessionContentRecord
+        f.test {
+            val pack = f.coursePackage(total = 1)
+            f.ok(f.credits.recordManualCorrection(pack.coursePackageID, CreditDirection.debit, 1, "虚构调整"))
+            original = f.content()
+        }
+        show(original); await("session-finish-confirm-accept")
+        node("session-finish-credit").assertDoesNotExist(); assertEquals(original, read(original.session.sessionID))
+        click("session-finish-confirm-accept"); await("finish-skip")
+        assertTrue(finish.outcome is SessionCreditOutcome.PackageUnusable)
+        click("finish-skip"); compose.waitUntil(15_000) { summaryID != null }
+        f.test { assertEquals(1L, f.count("credit_adjustments")) }
+    }
+    @Test fun unresolvedCreditContinueReturnsToFinishPageBeforeExplicitSkip() {
+        lateinit var original: SessionContentRecord
+        f.test { f.coursePackage(); original = f.content(pending = true) }; show(original); await("finish-discard")
+        click("finish-discard"); await("session-finish-credit-cancel"); click("session-finish-credit-cancel")
+        assertEquals(0, returned); assertEquals(original, read(original.session.sessionID))
+        node("finish-discard").assertIsDisplayed().performClick(); await("session-finish-credit-secondary")
+        click("session-finish-credit-secondary"); compose.waitUntil(15_000) { summaryID != null }
+        assertEquals(1, read(original.session.sessionID).exercises.single().sets.size)
+        f.test { assertEquals(0L, f.count("credit_adjustments")) }
+    }
+    @Test fun packageQueryFailureBlocksCompletionUntilExplicitRetryAndConfirmation() {
+        lateinit var original: SessionContentRecord
+        var failQuery = true
+        f.test {
+            f.coursePackage(); original = f.content()
+            val repo = object : CoursePackageRepositoryPort by f.packages {
+                override suspend fun active(studentID: StudentID, asOf: java.time.LocalDate): ApplicationResult<CoursePackageRecord?> =
+                    if (failQuery) ApplicationResult.Failure(ApplicationError(ApplicationErrorCode.persistenceFailed)) else f.packages.active(studentID, asOf)
+            }
+            finish = FinishSessionUiState(active, FinishSessionUseCases(f.sessions, active.useCases,
+                CreditUseCases(repo, f.clock, f.ids, f.zone), f.history, f.clock, f.zone), f.sessions)
+        }
+        show(original); await("finish-error"); node("session-finish-confirm-accept").assertDoesNotExist()
+        assertEquals(original, read(original.session.sessionID)); assertNull(summaryID)
+        failQuery = false; click("finish-retry"); await("session-finish-credit-accept")
+        assertEquals(original, read(original.session.sessionID)); click("session-finish-credit-accept")
+        compose.waitUntil(15_000) { summaryID != null }
+        f.test { assertEquals(1L, f.count("credit_adjustments")) }
+    }
     @Test fun emptyAbandonAndCancelNeverCreateLedgerOrCompletedHistory() {
         lateinit var original: SessionContentRecord
         f.test { original = f.content(completed = false) }; show(original); await("finish-abandon")
@@ -90,22 +163,22 @@ class FinishSessionEntryLayoutTests {
     }
     @Test fun explicitDebitIsDurableAndRepeatedConfirmationRemainsOneLedgerEntry() {
         lateinit var original: SessionContentRecord
-        f.test { f.coursePackage(); original = f.content() }; show(original); await("finish-credit-accept")
-        assertEquals(SessionState.completed, read(original.session.sessionID).session.state)
+        f.test { f.coursePackage(); original = f.content() }; show(original); await("session-finish-credit-accept")
+        assertEquals(SessionState.inProgress, read(original.session.sessionID).session.state)
         f.test { assertEquals(0L, f.count("credit_adjustments")) }
-        click("finish-credit-accept"); compose.waitUntil(15_000) { summaryID != null }
+        click("session-finish-credit-accept"); compose.waitUntil(15_000) { summaryID != null }
         f.test { assertEquals(1L, f.count("credit_adjustments")); f.ok(f.finisher.debitAdhoc(original.session.sessionID, f.ok(f.credits.activePackage(f.studentID, f.today))!!.coursePackageID)); assertEquals(1L, f.count("credit_adjustments")) }
     }
     @Test fun skipAndDialogCancellationWriteNoDebit() {
         lateinit var original: SessionContentRecord
-        f.test { f.coursePackage(); original = f.content() }; show(original); await("finish-credit-cancel"); click("finish-credit-cancel")
+        f.test { f.coursePackage(); original = f.content() }; show(original); await("session-finish-credit-secondary"); click("session-finish-credit-secondary")
         compose.waitUntil(15_000) { summaryID != null }
         f.test { assertEquals(0L, f.count("credit_adjustments")); assertEquals(SessionState.completed, f.ok(f.sessions.find(original.session.sessionID))!!.state) }
     }
     @Test fun debitFailurePreservesCompletedTrainingAndRetryNeverAutoDebits() {
         lateinit var original: SessionContentRecord
-        f.test { f.coursePackage(); original = f.content() }; show(original); await("finish-credit-accept")
-        f.test { f.failWrites("credit_adjustments", "INSERT") }; click("finish-credit-accept"); await("finish-error")
+        f.test { f.coursePackage(); original = f.content() }; show(original); await("session-finish-credit-accept")
+        f.test { f.failWrites("credit_adjustments", "INSERT") }; click("session-finish-credit-accept"); await("finish-error")
         assertNull(summaryID); assertEquals(SessionState.completed, read(original.session.sessionID).session.state)
         f.test { assertEquals(0L, f.count("credit_adjustments")); f.clearFailure() }
         click("finish-retry"); await("finish-credit-accept"); f.test { assertEquals(0L, f.count("credit_adjustments")) }
@@ -128,7 +201,7 @@ class FinishSessionEntryLayoutTests {
     }
     @Test fun failedCheckpointCompletionRetryUsesOriginalPendingCommand() {
         lateinit var original: SessionContentRecord
-        f.test { original = f.content(); f.failWrites("sessions", "UPDATE") }; show(original); await("finish-error")
+        f.test { original = f.content(); f.failWrites("sessions", "UPDATE") }; show(original); await("session-finish-confirm-accept"); click("session-finish-confirm-accept"); await("finish-error")
         assertEquals(SessionState.inProgress, read(original.session.sessionID).session.state)
         assertNull(summaryID); f.test { f.clearFailure() }; click("finish-retry")
         compose.waitUntil(15_000) { summaryID != null }
@@ -140,13 +213,13 @@ class FinishSessionEntryLayoutTests {
             original.session.revision, original.session.draftPayload().copy(durationNeedsReview = true))))) }
         show(original); await("duration-review-input"); text("duration-review-input", "12分钟"); click("duration-review-cancel")
         assertEquals(original, read(original.session.sessionID)); assertEquals(1, returned)
-        click("duration-review-confirm"); compose.waitUntil(15_000) { summaryID != null }
+        click("duration-review-confirm"); await("session-finish-confirm-accept"); click("session-finish-confirm-accept"); compose.waitUntil(15_000) { summaryID != null }
         assertEquals("720", read(original.session.sessionID).session.coachAdjustedDurationSeconds!!.toPlainString())
     }
     @Test fun expiredPackageOffersVisibleManualAdjustmentWithoutAutomaticDebit() {
         lateinit var original: SessionContentRecord
         f.test { f.coursePackage(endDate = f.today.minusDays(1)); original = f.content() }; show(original)
-        await("finish-adjust"); node("finish-skip").assertIsDisplayed()
+        await("session-finish-confirm-accept"); click("session-finish-confirm-accept"); await("finish-adjust"); node("finish-skip").assertIsDisplayed()
         f.test { assertEquals(0L, f.count("credit_adjustments")) }; click("finish-skip")
         compose.waitUntil(15_000) { summaryID != null }
         f.test { assertEquals(0L, f.count("credit_adjustments")) }
