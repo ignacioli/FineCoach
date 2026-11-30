@@ -1652,3 +1652,9 @@ R8（S3-D24）：按 Penpot 实际图层顺序与新导出同步核心 PNG/layer
 R9（S3-D24 附记）：S3-D23 新增 chart.line 对比度用例后，G1 当前总数为 **40**（TokenParity 6 + Typography 7 + Contrast 18 + Generator 9）；build.gradle.kts 只同步 Contrast 期望数 17→18 并保留严格校验。s0G1 **40/0/0/0**、s0G6 **92/0/0/0**、s0Room **26/0/0/0**；s0G2 尚未执行，agent-test.sh allowlist 拒绝该 task（exit 2），待调度者补脚本支持。上文 Phase 2/5 的 G1=39 是当时历史实测，保留；本轮证据见 T053 R9。未 commit。
 
 R10 / T052–T053 **PASS（S3-D25，2026-11-26）**：负责人「全部批准」三张核心屏、两张 P7 sheet 与模拟器集中走查；[T051](docs/s3/T051.md) 独立复核、[T052](docs/s3/T052.md) 人工验收、[T053](docs/s3/T053.md) checkpoint 全部 PASS。批准前缀 trends `7cba6e19d4ba`、今日 S3 `1196b169470e`、详情 S3 `bf38a26bba84`，完整 hash 已进入 png/baselines.json/APPROVALS/coreBaselineScreens；旧十条历史锁保留，manifest 13 条、当前核心清单 11 项。现有 baseline-check CLI（与 s2BaselineManifest 内部命令相同）及三项新 baseline finalizer PASS；完整 **1289/0/0/0**，三屏各 **1/0/0/0**，P7 **28/0/0/0**，G3 **42/0/0/0**，G4 **12/0/0/0**，s0Conformance **1/0/0/0**，diff-check PASS。宿主全量证据为 s3-p6-host-r9.log（G2 113/0，补足 R9 写手 wrapper 限制）；R10 不冒称重新运行宿主全量/设备批次。批准原话、走查、旧基线保留规则和逐门日志见上述文档；未 commit 或修改只读 specs/tasks。
+
+## S4：分享与互通
+
+需求与验收见 specs `FineCoach/007-android-port/s4-share-interop/spec.md`（S4-D01）；执行记录见 [`docs/s4/`](docs/s4/README.md)；golden 见 [`shared/contracts/`](../shared/contracts/README.md)。
+
+各检查点（T015、T025、T035、T042、T054、T063）的证据在完成时追加到本章节。
