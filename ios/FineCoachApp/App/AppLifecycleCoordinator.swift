@@ -19,7 +19,11 @@ public final class AppLifecycleCoordinator: ObservableObject {
         // Settles a linked finish interrupted before its Appointment and
         // credit were written (idempotent; settled ones are skipped).
         await environment.sessionCreditSettlement?.repairInterruptedLinkedSessions()
-        await environment.widgetSnapshotPublisher?.refresh()
+        // Run after Session recovery/settlement so deleting legacy orphan
+        // Appointments cannot interfere with linked-session repair. No UI or
+        // startup error: an unmarked failure is retried at the next activation.
+        let repaired = (try? await environment.studentUseCases?.cleanupOrphanScheduling()) ?? false
+        if !repaired { await environment.widgetSnapshotPublisher?.refresh() }
     }
 
     public func sceneWillResignActive(environment: AppEnvironment) async {

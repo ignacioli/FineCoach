@@ -486,7 +486,9 @@ public final class AppEnvironment: ObservableObject {
             repository: repository,
             clock: clock,
             ids: idGenerator,
-            widgetSnapshots: publisher
+            widgetSnapshots: publisher,
+            notifications: NotificationScheduler(
+                notificationCenter: notificationCenter, calendarProvider: SystemLocalCalendarProvider())
         )
         exerciseUseCases = ExerciseLibraryUseCases(
             repository: exercises,
@@ -563,7 +565,9 @@ public final class AppEnvironment: ObservableObject {
             rootURL: root,
             writer: controller.writer,
             clock: clock,
-            ids: idGenerator
+            ids: idGenerator,
+            notifications: NotificationScheduler(
+                notificationCenter: notificationCenter, calendarProvider: SystemLocalCalendarProvider())
         )
     }
 
