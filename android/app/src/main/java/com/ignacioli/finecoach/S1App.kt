@@ -397,6 +397,9 @@ private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> 
     val summaryTemplates = remember(id) { HistoryTemplateState(graph.templates, graph.clock, graph.ids) }
     var finishing by remember { mutableStateOf(false) }
     var summarizing by remember { mutableStateOf(false) }
+    val training = remember(id) { movableContentOf {
+        ActiveSessionScreen(active, id, exercises, templates, onBack, { finishing = true }, students = graph.studentRepository)
+    } }
     LaunchedEffect(id) {
         val existing = graph.sessions.find(id)
         if (existing is ApplicationResult.Success && existing.value?.state == SessionState.completed) summarizing = true
@@ -410,9 +413,10 @@ private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> 
         summarizing -> SessionSummaryScreen(summary, id, onToday, onToday) { summary.detail?.let { HistoryTemplateEntry(summaryTemplates, it.content) } }
         finishing -> {
             val state = remember(id) { FinishSessionUiState(active, graph.finisher, graph.sessions) }
-            FinishSessionScreen(state, { finishing = false }, onToday, { summarizing = true }, onAdjust)
+            FinishSessionScreen(state, { finishing = false }, onToday, { summarizing = true }, onAdjust,
+                trainingBackground = training)
         }
-        else -> ActiveSessionScreen(active, id, exercises, templates, onBack, { finishing = true }, students = graph.studentRepository)
+        else -> training()
     }
     }
 }

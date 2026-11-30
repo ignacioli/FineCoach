@@ -128,7 +128,8 @@ public struct CoreDataStudentRepository: Sendable {
         }
     }
 
-    public func delete(id: StableUUID, confirmedDisplayName: String) async throws {
+    @discardableResult
+    public func delete(id: StableUUID, confirmedDisplayName: String) async throws -> [StableUUID] {
         try await writer.transaction { context in
             let object = try StudentManagedObjectMapping.requireStudent(id: id.rawValue, in: context)
             let student = try StudentManagedObjectMapping.makeStudent(from: object)
@@ -146,8 +147,65 @@ public struct CoreDataStudentRepository: Sendable {
                 key: StudentManagedObjectMapping.archiveStudentIDKey(for: id.rawValue),
                 in: context
             )
+            let appointments = try AppointmentManagedObjectMapping.fetchAppointments(
+                studentID: id.rawValue, in: context)
+            let seriesRequest = NSFetchRequest<NSManagedObject>(
+                entityName: RecurrenceSeriesManagedObjectMapping.entityName)
+            seriesRequest.predicate = NSPredicate(format: "studentID == %@", id.rawValue as CVarArg)
+            let series = try context.fetch(seriesRequest)
+            let appointmentIDs = try Self.deleteSchedulingRows(appointments: appointments, series: series, in: context)
             context.delete(object)
+            return appointmentIDs
         }
+    }
+
+    static let orphanSchedulingCleanupKey = "repair.ios101.orphanScheduling.completed"
+
+    /// A nil result means the launch repair was already completed. Archived Students
+    /// are included in the membership set; status never limits orphan removal.
+    func removeOrphanScheduling(force: Bool = false) async throws -> [StableUUID]? {
+        try await writer.transaction { context in
+            if !force,
+                try StudentManagedObjectMapping.settingValue(key: Self.orphanSchedulingCleanupKey, in: context)
+                    == "true"
+            {
+                return nil
+            }
+            let students = try context.fetch(
+                NSFetchRequest<NSManagedObject>(entityName: StudentManagedObjectMapping.entityName))
+            let studentIDs = Set(try students.map { try Self.requiredUUID("id", from: $0) })
+            func orphans(entity: String) throws -> [NSManagedObject] {
+                try context.fetch(NSFetchRequest<NSManagedObject>(entityName: entity)).filter {
+                    !studentIDs.contains(try Self.requiredUUID("studentID", from: $0))
+                }
+            }
+            return try Self.deleteSchedulingRows(
+                appointments: orphans(entity: AppointmentManagedObjectMapping.entityName),
+                series: orphans(entity: RecurrenceSeriesManagedObjectMapping.entityName),
+                in: context
+            )
+        }
+    }
+
+    func markOrphanSchedulingCleanupCompleted() async throws {
+        try await writer.transaction { context in
+            try StudentManagedObjectMapping.writeSetting(
+                key: Self.orphanSchedulingCleanupKey, value: "true", in: context)
+        }
+    }
+
+    private static func requiredUUID(_ key: String, from object: NSManagedObject) throws -> UUID {
+        guard let value = object.value(forKey: key) as? UUID else { throw DomainError.incompatibleInput }
+        return value
+    }
+
+    private static func deleteSchedulingRows(
+        appointments: [NSManagedObject], series: [NSManagedObject], in context: NSManagedObjectContext
+    ) throws -> [StableUUID] {
+        let ids = try appointments.map { StableUUID(try requiredUUID("id", from: $0)) }
+        for object in appointments + series { context.delete(object) }
+        // Course packages and ledger UUID references are historical (S2-D07).
+        return ids
     }
 
     /// Compatibility for single-session call sites: the oldest in-progress

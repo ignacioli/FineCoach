@@ -106,7 +106,14 @@ public struct CoreDataAppointmentRepository: Sendable {
     public func appointments(localDates: [LocalDate]) async throws -> [Appointment] {
         let dateStrings = localDates.map(\.canonicalString)
         return try await writer.read { context in
-            try AppointmentManagedObjectMapping.fetchAppointments(dateStrings: dateStrings, in: context)
+            // Launch repair is asynchronous. Date-based UI reads must not
+            // expose legacy orphan rows while that repair is still pending.
+            let request = NSFetchRequest<NSDictionary>(entityName: StudentManagedObjectMapping.entityName)
+            request.resultType = .dictionaryResultType
+            request.propertiesToFetch = ["id"]
+            let studentIDs = Set(try context.fetch(request).compactMap { $0["id"] as? UUID })
+            return try AppointmentManagedObjectMapping.fetchAppointments(dateStrings: dateStrings, in: context)
+                .filter { ($0.value(forKey: "studentID") as? UUID).map { studentIDs.contains($0) } ?? false }
                 .map { try AppointmentManagedObjectMapping.makeAppointment(from: $0) }
         }
     }

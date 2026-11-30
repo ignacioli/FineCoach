@@ -61,6 +61,7 @@
 
             let package = try await env.creditLedgerUseCases.createActivePackage(
                 studentID: env.studentID,
+                observedActivePackageID: nil,
                 name: "十次课",
                 totalCredits: 5,
                 startDate: nil,

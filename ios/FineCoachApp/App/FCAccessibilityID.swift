@@ -371,6 +371,7 @@ public enum FCAccessibilityID {
     public static let coursePackageEditorName = "coursePackageEditor.name"
     public static let coursePackageEditorTotalCredits = "coursePackageEditor.totalCredits"
     public static let coursePackageEditorSave = "coursePackageEditor.save"
+    public static let coursePackageEditorRetry = "coursePackageEditor.retry"
     public static let coursePackageEditorConfirmEndActive = "coursePackageEditor.confirmEndActive"
     public static let coursePackageListEndConfirm = "coursePackages.endConfirm"
 

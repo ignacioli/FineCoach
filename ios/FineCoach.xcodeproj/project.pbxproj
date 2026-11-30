@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DA101001 /* DecimalTextInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA101002 /* DecimalTextInput.swift */; };
 		AE64CD89403A0905A94D02F8 /* ArchiveHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6128566D2A6F0494C3A37F0 /* ArchiveHomeView.swift */; };
 		2EB5C00C6D445150E526AA04 /* ArchiveRecordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B7A2883C4316AECA3A7CA1B /* ArchiveRecordsView.swift */; };
 		05C2369F4D79432D8D8EC0D9 /* ArchiveSessionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF82CC5E06E0C132715F455 /* ArchiveSessionDetailView.swift */; };
@@ -484,6 +485,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		DA101002 /* DecimalTextInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecimalTextInput.swift; sourceTree = "<group>"; };
 		C6128566D2A6F0494C3A37F0 /* ArchiveHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveHomeView.swift; sourceTree = "<group>"; };
 		0B7A2883C4316AECA3A7CA1B /* ArchiveRecordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveRecordsView.swift; sourceTree = "<group>"; };
 		1DF82CC5E06E0C132715F455 /* ArchiveSessionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveSessionDetailView.swift; sourceTree = "<group>"; };
@@ -1139,6 +1141,7 @@
 		A404 /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				DA101002 /* DecimalTextInput.swift */,
 				E30000000000000000000000 /* Insights */,
 				7D3FEF9B40201DA58B26C698 /* ArchiveImport */,
 				6FAE837533B1926DF296B96A /* ArchiveExport */,
@@ -2369,6 +2372,7 @@
 				B113 /* NormalizedName.swift in Sources */,
 				B114 /* DecimalValue.swift in Sources */,
 				B713 /* DurationTextParser.swift in Sources */,
+				DA101001 /* DecimalTextInput.swift in Sources */,
 				B115 /* Student.swift in Sources */,
 				B116 /* Session.swift in Sources */,
 				B117 /* SessionExercise.swift in Sources */,
@@ -2789,7 +2793,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = FineCoachApp/FineCoach.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = L5VL8A64P3;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2799,7 +2803,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.finecoach.app;
 				PRODUCT_NAME = FineCoach;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -2813,7 +2817,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = FineCoachApp/FineCoach.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = L5VL8A64P3;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2823,7 +2827,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.finecoach.app;
 				PRODUCT_NAME = FineCoach;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -2912,14 +2916,14 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FINECOACH_WIDGET_EXTENSION";
 				CODE_SIGN_ENTITLEMENTS = FineCoachWidgets/FineCoachWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = L5VL8A64P3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FineCoachWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "精练教练";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.finecoach.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2934,14 +2938,14 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FINECOACH_WIDGET_EXTENSION";
 				CODE_SIGN_ENTITLEMENTS = FineCoachWidgets/FineCoachWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = L5VL8A64P3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FineCoachWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "精练教练";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.finecoach.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

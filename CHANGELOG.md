@@ -2,11 +2,26 @@
 
 Notable changes to FineCoach are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow [Semantic Versioning](https://semver.org/). The version is the app's `MARKETING_VERSION`.
 
+Versioning rule: PATCH (x.y.Z) is for fixes and small interaction corrections; MINOR (x.Y.0) is for new capabilities, new screens or a new language, with backward-compatible data migration; MAJOR (X.0.0) is for incompatible changes, such as a new version of the FCBK or FCPA format or dropping support for an older system. iOS and Android follow the same rule but are numbered independently. The English interface ships in iOS 1.1.0.
+
 ## [Unreleased]
+
+## [1.0.1] - 2026-11-30
+
+Fixes only. Build 1.0.1 (5).
+
+### Fixed
+
+- Set and body-data fields accept a comma as the decimal separator, as typed on keyboards in regions that use one.
+- Body data in kg, cm and % shows at most one decimal place, rounded half up.
+- The keyboard's Done control is a full-width row above the keyboard instead of a small floating button.
+- During a session, Finish is hidden while the keyboard is up, and finishing asks for confirmation first. For an unscheduled session with a usable course package, the choice to deduct a credit is offered before the session ends, together with an option to keep training.
+- Creating a course package never ends the current package silently. If the current package can't be loaded, saving is blocked with a retry option; if the current package changed before saving, nothing is written and the coach confirms again.
+- Deleting a student also deletes their classes and recurring series, and removes their pending reminders. Classes left behind by students deleted in 1.0.0 are cleaned up once on first launch and after restoring a backup. Credit history is kept.
 
 ## [1.0.0] - 2026-11-25
 
-First App Store release (Simplified Chinese only; English follows in 1.1). Builds 0.3.0 (1) and (2) went to TestFlight only and were never tagged, so their changes are included here.
+First App Store release (Simplified Chinese only; English follows in 1.1.0). Builds 0.3.0 (1) and (2) went to TestFlight only and were never tagged, so their changes are included here.
 
 ### Added
 

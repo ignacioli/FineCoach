@@ -37,17 +37,20 @@ public struct FCConfirmationDialog: View {
     private let message: String
     private let cancelAction: Action
     private let confirmAction: Action
+    private let secondaryAction: Action?
 
     public init(
         title: String,
         message: String,
         cancelAction: Action,
-        confirmAction: Action
+        confirmAction: Action,
+        secondaryAction: Action? = nil
     ) {
         self.title = title
         self.message = message
         self.cancelAction = cancelAction
         self.confirmAction = confirmAction
+        self.secondaryAction = secondaryAction
     }
 
     /// Growth rules (components.md §4.7 `DS-CONFIRM-DIALOG`), all inside the
@@ -70,14 +73,23 @@ public struct FCConfirmationDialog: View {
             messageView
                 .layoutPriority(-1)
 
-            ViewThatFits(in: .horizontal) {
-                FCDialogEqualWidthRow(spacing: FCPrimitives.space2) {
-                    dialogButton(cancelAction, isPrimary: false, wraps: false)
-                    dialogButton(confirmAction, isPrimary: true, wraps: false)
-                }
-                VStack(spacing: FCPrimitives.space2) {
+            if let secondaryAction {
+                // 44pt hit rows abut: 36pt visuals leave the approved 8pt gap.
+                VStack(spacing: 0) {
                     dialogButton(confirmAction, isPrimary: true, wraps: true)
+                    dialogButton(secondaryAction, isPrimary: false, wraps: true)
                     dialogButton(cancelAction, isPrimary: false, wraps: true)
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    FCDialogEqualWidthRow(spacing: FCPrimitives.space2) {
+                        dialogButton(cancelAction, isPrimary: false, wraps: false)
+                        dialogButton(confirmAction, isPrimary: true, wraps: false)
+                    }
+                    VStack(spacing: FCPrimitives.space2) {
+                        dialogButton(confirmAction, isPrimary: true, wraps: true)
+                        dialogButton(cancelAction, isPrimary: false, wraps: true)
+                    }
                 }
             }
         }
@@ -132,7 +144,7 @@ public struct FCConfirmationDialog: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: wraps)
                 .padding(.horizontal, FCPrimitives.space2)
-                .padding(.vertical, wraps ? FCPrimitives.space2 : 0)
+                .padding(.vertical, wraps && secondaryAction == nil ? FCPrimitives.space2 : 0)
                 .frame(maxWidth: .infinity, minHeight: 36)
                 .background(isPrimary ? FCSemanticColors.actionPrimary : FCSemanticColors.surfaceSelected)
                 .clipShape(RoundedRectangle(cornerRadius: FCPrimitives.radiusDialogAction))
@@ -145,6 +157,14 @@ public struct FCConfirmationDialog: View {
         } else {
             button
         }
+    }
+
+    /// Only the three-action variant opts into the cancel handler; legacy
+    /// two-action presentations retain their binding-based dismissal.
+    func dismissThreeActionDialog() -> Bool {
+        guard secondaryAction != nil else { return false }
+        cancelAction.handler()
+        return true
     }
 }
 
@@ -230,16 +250,22 @@ private struct FCConfirmationDialogModifier: ViewModifier {
                     if isPresented {
                         FCSemanticColors.overlayScrim
                             .ignoresSafeArea()
-                            .onTapGesture { isPresented = false }
+                            .onTapGesture { dismiss() }
                             .accessibilityHidden(true)
                         dialog()
                             .accessibilityAddTraits(.isModal)
-                            .accessibilityAction(.escape) { isPresented = false }
+                            .accessibilityAction(.escape) { dismiss() }
                             .transition(.opacity)
                     }
                 }
                 .animation(.easeOut(duration: 0.2), value: isPresented)
             }
+    }
+
+    private func dismiss() {
+        if !dialog().dismissThreeActionDialog() {
+            isPresented = false
+        }
     }
 }
 

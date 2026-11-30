@@ -112,6 +112,33 @@ final class ComponentCatalogTests: XCTestCase {
 
     // MARK: - Sources
 
+    func testKeyboardAccessoryRowContract() throws {
+        let file = try source("ios/FineCoachApp/DesignSystem/Components/FCButton.swift")
+        let start = try XCTUnwrap(file.range(of: "public struct FCKeyboardAccessoryRow: View"))
+        let end = try XCTUnwrap(file.range(of: "public struct FCButton: View"))
+        let row = String(file[start.lowerBound..<end.lowerBound])
+
+        // One semantic button owns the entire rectangular label, including
+        // blank space. Padding must precede the full-width hit area.
+        XCTAssertEqual(row.components(separatedBy: "Button(action: action)").count - 1, 1)
+        let padding = try XCTUnwrap(row.range(of: ".padding(.trailing, FCPrimitives.space4)"))
+        let frame = try XCTUnwrap(row.range(of: ".frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)"))
+        let hitArea = try XCTUnwrap(row.range(of: ".contentShape(Rectangle())"))
+        XCTAssertLessThan(padding.lowerBound, frame.lowerBound)
+        XCTAssertLessThan(frame.lowerBound, hitArea.lowerBound)
+        XCTAssertTrue(row.contains(".buttonStyle(.plain)"))
+        XCTAssertTrue(row.contains(".fcFont(.headline)"))
+        XCTAssertTrue(row.contains(".foregroundStyle(FCSemanticColors.actionPrimary)"))
+        XCTAssertTrue(row.contains(".background(FCSemanticColors.surfacePage)"))
+        XCTAssertTrue(row.contains(".overlay(alignment: .top)"))
+        XCTAssertTrue(row.contains("FCListRowDivider()\n                .accessibilityHidden(true)"))
+        XCTAssertTrue(row.contains(".accessibilityLabel(Text(String(localized: \"session.keyboard.done\")))"))
+        XCTAssertTrue(row.contains(".accessibilityIdentifier(FCAccessibilityID.activeSessionKeyboardDone)"))
+        for forbidden in ["Capsule()", "RoundedRectangle", ".glassEffect", ".toolbar", ".clipShape"] {
+            XCTAssertFalse(row.contains(forbidden), "keyboard row must remain a plain rectangular action")
+        }
+    }
+
     private struct IndexRow {
         let id: String
         let codeColumn: String

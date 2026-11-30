@@ -15,7 +15,7 @@ class ComponentCatalogTests {
         File(app, "src/test/java/com/ignacioli/finecoach/CalendarEntryLayoutTests.kt").readText()
     private val approved = setOf("BASE", "BUTTON", "TITLE-ACTION", "SEGMENTED", "CHIP", "TOGGLE", "STEPPER", "TEXT-FIELD",
         "LIST-ROW", "SECTION", "LABEL-VALUE-ROW", "PAGE-HEADER", "HUB-ROW", "INLINE-RESULT", "ACTION-ROW", "UNDO-ROW",
-        "BOTTOM-SHEET", "CONFIRM-DIALOG", "STATUS", "SAVE-STATUS", "AVATAR", "SYMBOL", "HINT-BAR", "HERO-CARD", "AMBIENT-SCENE", "SET-ROW", "EQUIPMENT-ICON", "PAGE-PRIMARY", "PAGE-SECONDARY", "EMPTY-STATE", "LAUNCH", "CALENDAR-DAY").map { "DS-$it" }.toSet()
+        "BOTTOM-SHEET", "CONFIRM-DIALOG", "STATUS", "SAVE-STATUS", "AVATAR", "SYMBOL", "HINT-BAR", "HERO-CARD", "AMBIENT-SCENE", "SET-ROW", "EQUIPMENT-ICON", "PAGE-PRIMARY", "PAGE-SECONDARY", "EMPTY-STATE", "LAUNCH", "CALENDAR-DAY", "KEYBOARD-ACCESSORY-ROW").map { "DS-$it" }.toSet()
     private val deferred = setOf("BODY-DIAGRAM").map { "DS-$it" }.toSet()
 
     private fun rows(start: String, end: String): List<List<String>> = doc.substringAfter("<!-- $start -->", "")
@@ -24,10 +24,10 @@ class ComponentCatalogTests {
 
     @Test fun approvedRosterIsExactAndUnique() {
         val rows = rows("android-roster-start", "android-roster-end")
-        assertEquals(32, rows.size)
+        assertEquals(33, rows.size)
         assertEquals(approved, rows.map { it[0] }.toSet())
         assertEquals(approved, (S0CatalogEntries + S1CatalogEntries).map { it.id }.toSet())
-        assertEquals(32, (S0CatalogEntries + S1CatalogEntries).size)
+        assertEquals(33, (S0CatalogEntries + S1CatalogEntries).size)
     }
 
     @Test fun everyTypeFileAndIosSourceExists() {

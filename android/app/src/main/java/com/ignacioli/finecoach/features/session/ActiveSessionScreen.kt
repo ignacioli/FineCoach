@@ -1,6 +1,9 @@
 package com.ignacioli.finecoach.features.session
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
@@ -68,6 +71,9 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
         state.expireRecentUndo(recent)
     }
     val imeVisible = WindowInsets.isImeVisible
+    var setInputFocused by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
     var wasImeVisible by remember { mutableStateOf(false) }
     LaunchedEffect(imeVisible) {
         if (wasImeVisible && !imeVisible) state.keyboardHidden(id)
@@ -85,7 +91,8 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
         scope.launch { if (action() is ApplicationResult.Success) done() }
     }
     fun openEditor(row: SessionExerciseRecord, set: TrainingSetRecord? = null) { editing = set; editor = row }
-    FcPlatformShell(back, Modifier.imePadding()) {
+    Box(Modifier.fillMaxSize().imePadding().testTag("session-viewport")) {
+    FcPlatformShell(back) {
 
         FcScrollBody(Modifier.testTag("active-session-content"),
             verticalArrangement = Arrangement.spacedBy(if (state.saveState == FcSaveState.Saved) FcSpacing.space3 else FcSpacing.space4)) {
@@ -137,7 +144,7 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
                             Spacer(Modifier.height(FcSpacing.space3))
                             key(set.trainingSetID) { SetEditor(state, row, set,
                                 row.sourceID?.let { exercises.preference(it).isUnilateral } == true,
-                                row.sourceID?.let { exercises.preference(it).isAssisted } == true) { editing = null } }
+                                row.sourceID?.let { exercises.preference(it).isAssisted } == true, onInputFocusChanged = { setInputFocused = it }) { editing = null } }
                         }
                     }
                     if (state.deleted?.sessionExerciseID == row.sessionExerciseID && state.deleted!!.orderIndex.toInt() >= row.sets.size)
@@ -146,7 +153,7 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
                         Spacer(Modifier.height(FcSpacing.space3))
                         key(row.sessionExerciseID, "new") { SetEditor(state, row, null,
                             row.sourceID?.let { exercises.preference(it).isUnilateral } == true,
-                            row.sourceID?.let { exercises.preference(it).isAssisted } == true) { editor = null } }
+                            row.sourceID?.let { exercises.preference(it).isAssisted } == true, onInputFocusChanged = { setInputFocused = it }) { editor = null } }
                     }
                     Spacer(Modifier.height(if (editor?.sessionExerciseID == row.sessionExerciseID) FcSpacing.space1 else FcSpacing.space4))
                     FcListRowDivider(Modifier.testTag("session-divider-${row.sessionExerciseID.value}"))
@@ -175,15 +182,22 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
                 }
             }
         }
-        FcPinnedAction(above = {
+        if (!imeVisible) FcPinnedAction(above = {
             restSlot()
             RestTimerView(state.rests, id, state.clock, !WindowInsets.isImeVisible)
         }) {
         FcButton("结束训练", Modifier.testTag("session-finish"), content != null && !state.busy && state.saveState != FcSaveState.Failed,
             labelModifier = Modifier) {
-            if (content?.session?.durationNeedsReview == true) review = true else onFinish()
+            onFinish()
         }
         }
+        if (imeVisible && setInputFocused) Spacer(Modifier.height(FcComponentMetrics.touch))
+    }
+    if (imeVisible && setInputFocused) {
+        FcKeyboardAccessoryRow(Modifier.align(Alignment.BottomCenter).testTag("session-keyboard-done")) {
+            keyboard?.hide(); focus.clearFocus()
+        }
+    }
     }
     if (addSheet) FcBottomSheet("添加动作", { addSheet = false }, skipPartiallyExpanded = true) {
         Row(Modifier.fillMaxWidth().testTag("session-add-tabs"), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {

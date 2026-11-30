@@ -19,7 +19,7 @@ struct SetEditor: View {
                 VStack(alignment: .leading, spacing: FCPrimitives.space3) {
                     stepperField(
                         title: String(localized: "session.field.weight"),
-                        text: $viewModel.weight,
+                        text: $viewModel.weight.decimalInput(),
                         field: .weight,
                         keyboardType: .decimalPad,
                         fieldIdentifier: FCAccessibilityID.activeSessionWeight,
@@ -53,32 +53,36 @@ struct SetEditor: View {
                     incrementIdentifier: FCAccessibilityID.activeSessionRepsIncrement
                 )
             } else if exercise.recordModeSnapshot == .cardio {
-                FCTextField(String(localized: "session.field.durationFlexible"), text: $viewModel.duration)
-                    .keyboardType(.default)
-                    .accessibilityIdentifier(FCAccessibilityID.activeSessionDuration)
-                FCTextField(String(localized: "session.field.distance"), text: $viewModel.distance)
+                FCTextField(
+                    String(localized: "session.field.durationFlexible"), text: $viewModel.duration.decimalInput()
+                )
+                .keyboardType(.default)
+                .accessibilityIdentifier(FCAccessibilityID.activeSessionDuration)
+                FCTextField(String(localized: "session.field.distance"), text: $viewModel.distance.decimalInput())
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier(FCAccessibilityID.activeSessionDistance)
-                FCTextField(String(localized: "session.field.speed"), text: $viewModel.speed)
+                FCTextField(String(localized: "session.field.speed"), text: $viewModel.speed.decimalInput())
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier(FCAccessibilityID.activeSessionSpeed)
-                FCTextField(String(localized: "session.field.resistance"), text: $viewModel.resistance)
+                FCTextField(String(localized: "session.field.resistance"), text: $viewModel.resistance.decimalInput())
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier(FCAccessibilityID.activeSessionResistance)
             } else {
-                FCTextField(String(localized: "session.field.durationFlexible"), text: $viewModel.duration)
-                    .keyboardType(.default)
-                    .accessibilityIdentifier(FCAccessibilityID.activeSessionDuration)
+                FCTextField(
+                    String(localized: "session.field.durationFlexible"), text: $viewModel.duration.decimalInput()
+                )
+                .keyboardType(.default)
+                .accessibilityIdentifier(FCAccessibilityID.activeSessionDuration)
             }
 
             // Left/right entry has no toggle of its own any more (P0-D8);
             // a set recorded on one side before keeps showing it when it is
             // edited, so no data is hidden.
             if viewModel.side == .left || viewModel.side == .right {
-                FCTextField(String(localized: "session.field.left"), text: $viewModel.left)
+                FCTextField(String(localized: "session.field.left"), text: $viewModel.left.decimalInput())
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier(FCAccessibilityID.activeSessionLeft)
-                FCTextField(String(localized: "session.field.right"), text: $viewModel.right)
+                FCTextField(String(localized: "session.field.right"), text: $viewModel.right.decimalInput())
                     .keyboardType(.decimalPad)
                     .accessibilityIdentifier(FCAccessibilityID.activeSessionRight)
             }
@@ -117,12 +121,15 @@ struct SetEditor: View {
     private var sideEntry: some View {
         VStack(alignment: .leading, spacing: FCPrimitives.space3) {
             if viewModel.splitSides {
-                sideStepper(.left, title: String(localized: "session.field.leftWeight"), text: $viewModel.left)
-                sideStepper(.right, title: String(localized: "session.field.rightWeight"), text: $viewModel.right)
+                sideStepper(
+                    .left, title: String(localized: "session.field.leftWeight"), text: $viewModel.left.decimalInput())
+                sideStepper(
+                    .right, title: String(localized: "session.field.rightWeight"), text: $viewModel.right.decimalInput()
+                )
             } else {
                 stepperField(
                     title: String(localized: "session.field.perSideWeight"),
-                    text: $viewModel.weight,
+                    text: $viewModel.weight.decimalInput(),
                     field: .weight,
                     keyboardType: .decimalPad,
                     fieldIdentifier: FCAccessibilityID.activeSessionWeight,

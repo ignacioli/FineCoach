@@ -54,6 +54,22 @@ class LinkedFinishEntryLayoutTests {
     }
     @After fun close() { compose.runOnUiThread { compose.activity.setContent {} }; compose.waitForIdle(); f.close() }
     private fun show() { compose.setContent { FineCoachTheme { FinishSessionScreen(finish,{},{},{summary=it},{}) } }; await { finish.gate!=null } }
+    @Test fun linkedCanCompleteRequiresConfirmationBeforeAutomaticDebit() {
+        f.test {
+            content = f.ok(f.sessions.saveContent(SaveSessionContentCommand(content.session.sessionID, content.session.revision,
+                content.sections, content.exercises.map { it.copy(sets = it.sets.filter { set -> set.state == SetRecordingState.completed }) })))
+            active.load(content.session.sessionID)
+        }
+        show(); await { finish.confirming }
+        node("session-finish-credit").assertDoesNotExist()
+        node("session-finish-confirm-cancel").assertIsDisplayed().performClick()
+        f.test {
+            assertEquals(SessionState.inProgress, f.ok(f.sessions.find(content.session.sessionID))!!.state)
+            assertEquals(0L, f.count("credit_adjustments")); finish.prepare()
+        }
+        await { finish.confirming }; node("session-finish-confirm-accept").performClick(); await { summary != null }
+        f.test { assertEquals(1L, f.count("credit_adjustments")); assertEquals(AppointmentStatus.completed, f.ok(cases.find(row.id))!!.status) }
+    }
     @Test fun linkedCompletionUsesVisibleDiscardAndDeductsOnceWithoutAdhocChoice() {
         show(); node("finish-credit-accept").assertDoesNotExist()
         assertEquals(node("finish-content").getUnclippedBoundsInRoot().width,node("finish-discard").getUnclippedBoundsInRoot().width)

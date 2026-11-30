@@ -80,12 +80,16 @@ final class BodyMeasurementEntryViewModel: ObservableObject {
     }
 
     /// Converts a canonical `BodyMeasurement.value` into the currently
-    /// selected display unit for history rows -- built-in weight/length only;
-    /// percent and custom metrics show their stored value/unit unchanged
-    /// (M1B-FR-025).
+    /// selected display unit for history/undo rows (M1B-FR-025, S3-D22).
+    /// This never formats the raw `valueText` being edited.
     func displayValue(for measurement: BodyMeasurement) -> String {
+        func text(_ value: DecimalValue, unit: String) -> String {
+            let formatted = BodyMeasurementDisplayFormatting.value(
+                value, unit: unit, isBuiltIn: metric?.kind == .builtIn)
+            return "\(formatted) \(unit)"
+        }
         guard let metric, metric.kind == .builtIn else {
-            return "\(measurement.value.canonicalString) \(measurement.enteredUnit)"
+            return text(measurement.value, unit: measurement.enteredUnit)
         }
         switch metric.unitRuleKind {
         case .weight:
@@ -93,15 +97,15 @@ final class BodyMeasurementEntryViewModel: ObservableObject {
                 (try? BuiltInUnitConversion.weight(
                     canonicalKilograms: measurement.value, displayedAs: weightDisplayUnit))
                 ?? measurement.value
-            return "\(converted.canonicalString) \(weightDisplayUnit.rawValue)"
+            return text(converted, unit: weightDisplayUnit.rawValue)
         case .length:
             let converted =
                 (try? BuiltInUnitConversion.length(
                     canonicalCentimeters: measurement.value, displayedAs: lengthDisplayUnit))
                 ?? measurement.value
-            return "\(converted.canonicalString) \(lengthDisplayUnit.rawValue)"
+            return text(converted, unit: lengthDisplayUnit.rawValue)
         case .percent, .customUnit:
-            return "\(measurement.value.canonicalString) \(measurement.enteredUnit)"
+            return text(measurement.value, unit: measurement.enteredUnit)
         }
     }
 
@@ -320,9 +324,12 @@ struct BodyMeasurementEntryView: View {
                         .foregroundStyle(FCSemanticColors.textSecondary)
                 }
 
-                FCTextField(String(localized: "bodyMeasurementEntry.valuePlaceholder"), text: $viewModel.valueText)
-                    .accessibilityIdentifier(FCAccessibilityID.bodyMeasurementEntryValueField)
-                    .keyboardType(.decimalPad)
+                FCTextField(
+                    String(localized: "bodyMeasurementEntry.valuePlaceholder"),
+                    text: $viewModel.valueText.decimalInput()
+                )
+                .accessibilityIdentifier(FCAccessibilityID.bodyMeasurementEntryValueField)
+                .keyboardType(.decimalPad)
 
                 if viewModel.isBuiltInWeight {
                     FCSegmentedSwitch(

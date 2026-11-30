@@ -1,5 +1,46 @@
 import SwiftUI
 
+/// FIX-01a: a full-width keyboard action without system toolbar chrome.
+/// The caller owns keyboard visibility and the bottom safe-area inset.
+public struct FCKeyboardAccessoryRow: View {
+    private let action: () -> Void
+
+    public init(action: @escaping () -> Void) {
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            Text(String(localized: "session.keyboard.done"))
+                .fcFont(.headline)
+                .foregroundStyle(FCSemanticColors.actionPrimary)
+                .padding(.trailing, FCPrimitives.space4)
+                // README has no named height token; use its 44pt touch minimum.
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(FCSemanticColors.surfacePage)
+        .overlay(alignment: .top) {
+            FCListRowDivider()
+                .accessibilityHidden(true)
+        }
+        .accessibilityLabel(Text(String(localized: "session.keyboard.done")))
+        .accessibilityIdentifier(FCAccessibilityID.activeSessionKeyboardDone)
+    }
+}
+
+#if DEBUG
+    #Preview("Keyboard accessory row") {
+        FCKeyboardAccessoryRow {}
+    }
+
+    #Preview("Keyboard accessory row · Dynamic Type") {
+        FCKeyboardAccessoryRow {}
+            .environment(\.dynamicTypeSize, .accessibility5)
+    }
+#endif
+
 /// The primary (filled) button (`design/design-system/README.md` §8: "主按钮（页面底部）",
 /// 358×52, `radius.md`, `action.primary` bg, pressed `action.pressed`, `headline` white text).
 /// Fills available width — the 358pt figure is the artwork's page content width

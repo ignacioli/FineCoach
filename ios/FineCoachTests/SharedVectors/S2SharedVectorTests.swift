@@ -197,7 +197,8 @@ final class S2SharedVectorTests: XCTestCase {
                 let credits = CreditLedgerUseCases(
                     repository: CoreDataCoursePackageRepository(writer: persistence.writer), clock: clock, ids: ids)
                 let package = try await credits.createActivePackage(
-                    studentID: student.id, name: nil, totalCredits: 5, startDate: nil, endDate: nil)
+                    studentID: student.id, observedActivePackageID: nil, name: nil, totalCredits: 5, startDate: nil,
+                    endDate: nil)
                 let row = try await cases.createSingle(
                     studentID: student.id, date: day, startTime: LocalTime(hour: 9, minute: 0), overrideConflict: false)
                 _ = try await cases.markAbsent(appointmentID: row.id, creditChoice: .charged)
