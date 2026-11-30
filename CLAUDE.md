@@ -283,3 +283,12 @@ let code, doc, and Penpot drift apart.
   merging the result back; tasks that touch either of those two files
   should stay strictly sequential — pbxproj and xcdatamodel files are
   XML and do not merge cleanly.
+
+## Bug and feature tracking
+
+Every new bug or feature request, for either platform, follows the issue
+workflow in the private specs repository: `specs/FineCoach/AGENTS.md`
+§Issue workflow (PM-D01–PM-D04). The decision log keeps the reasons; the
+issue tracks the work. Never put issue numbers, issue links, or closing
+keywords for those private issues in this public repository's commits,
+pull requests, or files.
