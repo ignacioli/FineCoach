@@ -5,17 +5,21 @@ public struct StudentUseCases: Sendable {
     private let clock: any Clock
     private let widgetSnapshots: any WidgetSnapshotPublishing
     private let ids: any IDGenerator
+    private let notifications: NotificationScheduler
 
     public init(
         repository: CoreDataStudentRepository,
         clock: any Clock,
         ids: any IDGenerator,
-        widgetSnapshots: any WidgetSnapshotPublishing = NoopWidgetSnapshotPublisher()
+        widgetSnapshots: any WidgetSnapshotPublishing = NoopWidgetSnapshotPublisher(),
+        notifications: NotificationScheduler = NotificationScheduler(
+            notificationCenter: SystemNotificationAdapter(), calendarProvider: SystemLocalCalendarProvider())
     ) {
         self.repository = repository
         self.clock = clock
         self.ids = ids
         self.widgetSnapshots = widgetSnapshots
+        self.notifications = notifications
     }
 
     public func create(draft: StudentDraft) async throws -> Student {
@@ -60,7 +64,20 @@ public struct StudentUseCases: Sendable {
     }
 
     public func delete(id: StableUUID, confirmedDisplayName: String) async throws {
-        try await repository.delete(id: id, confirmedDisplayName: confirmedDisplayName)
+        let removedIDs = try await repository.delete(id: id, confirmedDisplayName: confirmedDisplayName)
+        await notifications.remove(appointmentIDs: removedIDs)
+        await widgetSnapshots.refresh()
+    }
+
+    @discardableResult
+    func cleanupOrphanScheduling(force: Bool = false) async throws -> Bool {
+        guard let removedIDs = try await repository.removeOrphanScheduling(force: force) else { return false }
+        await notifications.remove(appointmentIDs: removedIDs)
+        await widgetSnapshots.refresh()
+        // Only mark after deletion committed and its external side effects ran. A
+        // failure here leaves the idempotent repair eligible for the next launch.
+        try await repository.markOrphanSchedulingCleanupCompleted()
+        return true
     }
 
     public func inProgressTraining() async throws -> InProgressTrainingSummary? {

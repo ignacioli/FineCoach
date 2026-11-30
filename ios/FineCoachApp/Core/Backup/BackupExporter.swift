@@ -36,6 +36,7 @@ public struct BackupCoordinator: Sendable {
     private let random: any SecureRandomSource
     private let fileAdapter: SecurityScopedFileAdapter
     private let protectedFileStore: ProtectedFileStore
+    private let notifications: NotificationScheduler
 
     public init(
         rootURL: URL,
@@ -44,7 +45,9 @@ public struct BackupCoordinator: Sendable {
         ids: any IDGenerator,
         random: any SecureRandomSource = SecureRandomGenerator(),
         fileAdapter: SecurityScopedFileAdapter = SecurityScopedFileAdapter(),
-        protectedFileStore: ProtectedFileStore = ProtectedFileStore()
+        protectedFileStore: ProtectedFileStore = ProtectedFileStore(),
+        notifications: NotificationScheduler = NotificationScheduler(
+            notificationCenter: SystemNotificationAdapter(), calendarProvider: SystemLocalCalendarProvider())
     ) {
         self.rootURL = rootURL.standardizedFileURL
         self.writer = writer
@@ -53,6 +56,7 @@ public struct BackupCoordinator: Sendable {
         self.random = random
         self.fileAdapter = fileAdapter
         self.protectedFileStore = protectedFileStore
+        self.notifications = notifications
     }
 
     public func exportInventory(_ request: BackupExportRequest) async throws -> BackupExportResult {
@@ -253,7 +257,12 @@ public struct BackupCoordinator: Sendable {
         )
         do {
             let active = try await candidate.writer.transaction { context in
-                try CandidateGenerationBuilder.apply(candidateInventory, in: context)
+                let active = try CandidateGenerationBuilder.apply(candidateInventory, in: context)
+                // A backup's repair marker must never suppress cleanup of its
+                // own legacy rows, including after an interrupted restore.
+                try StudentManagedObjectMapping.removeSetting(
+                    key: CoreDataStudentRepository.orphanSchedulingCleanupKey, in: context)
+                return active
             }
             try candidate.detachPersistentStores()
             try writeRecovery(active: active, generationUUID: newUUID, at: directory.recoveryURL(for: newUUID))
@@ -310,6 +319,19 @@ public struct BackupCoordinator: Sendable {
                 throw backupError
             }
             throw BackupError.invalidState
+        }
+        // This is outside restore's rollback boundary: only a committed restore
+        // reaches here. Repair failure is silent and leaves the marker absent.
+        // The UI rebinds the live stack and refreshes the widget from this new
+        // generation in BackupRestoreFlowViewModel, never from the old writer.
+        if let restored = try? PersistenceController(
+            storeURL: directory.databaseURL(for: newUUID), protectedFileStore: protectedFileStore)
+        {
+            let students = StudentUseCases(
+                repository: CoreDataStudentRepository(writer: restored.writer), clock: clock, ids: ids,
+                notifications: notifications)
+            try? await students.cleanupOrphanScheduling(force: true)
+            try? restored.detachPersistentStores()
         }
     }
 
