@@ -13,6 +13,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
+import androidx.compose.ui.unit.height
 import com.ignacioli.finecoach.designsystem.*
 import java.io.File
 import org.junit.Assert.*
@@ -78,6 +79,33 @@ class ComponentContractTests {
         compose.runOnIdle { assertEquals(3, calls) }
         val source = File(requireNotNull(System.getProperty("finecoach.storageProjectDirectory")), "src/main/java/com/ignacioli/finecoach/designsystem/FcControls.kt").readText()
         assertTrue(source.contains("pressed -> FcColors.actionPressed")); assertFalse(source.contains(".alpha("))
+    }
+
+    @Test fun keyboardAccessoryRow() {
+        var calls = 0
+        var fontScale by mutableFloatStateOf(1f)
+        compose.setContent {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(density.density, fontScale)) {
+                FineCoachTheme {
+                    Column(Modifier.fillMaxWidth().testTag("parent")) {
+                        FcKeyboardAccessoryRow(Modifier.testTag("done")) { calls++ }
+                    }
+                }
+            }
+        }
+        full("done"); touch("done")
+        node("done").assertHeightIsEqualTo(44.dp).assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        compose.onNodeWithTag("done").assertTextEquals("完成")
+        // The blank leading area must invoke the same action as the text.
+        node("done").performTouchInput { click(androidx.compose.ui.geometry.Offset(1f, center.y)) }
+        compose.runOnIdle { assertEquals(1, calls); fontScale = 3f }
+        full("done"); touch("done")
+        assertTrue(node("done").getUnclippedBoundsInRoot().height > 44.dp)
+        compose.onNodeWithTag("done").assertTextEquals("完成").performClick()
+        compose.runOnIdle { assertEquals(2, calls) }
     }
 
     @Test fun titleActions() {

@@ -2,9 +2,9 @@
 
 依据：FIX-01、IOS-101-D02、FIX-01-D01；批准画板 FIX-01a/b/c 及同目录 `layers.json`（390×844）。
 
-## Feature-owned anatomy
+## 组件组合
 
-训练页 keyboard done row（AD-10）：只在组编辑有焦点且 IME 可见时显示；占 shell 可用宽、44dp 高、`surface.page` 底，顶部 1dp `surface.divider`。右侧 `headline`「完成」为 `action.primary`，右边距 `space.4`。整行点击隐藏键盘并清焦点；IME Done 同样保留。移除 IME 可见时的 pinned finish 和 rest；收起后恢复。其他表单不显示此行。结束确认复用 `DS-CONFIRM-DIALOG`，三项竖排 anatomy 见 components.md。
+训练页复用 `DS-KEYBOARD-ACCESSORY-ROW`（AD-10，anatomy 见 components.md）：只在组编辑有焦点且 IME 可见时显示；占 shell 可用宽、最小 44dp 高（随字号增高）、`surface.page` 底，顶部 1dp `surface.divider`。右侧 `headline`「完成」为 `action.primary`，右边距 `space.4`。整行点击隐藏键盘并清焦点；IME Done 同样保留。移除 IME 可见时的 pinned finish 和 rest；收起后恢复。其他表单不显示此行。结束确认复用 `DS-CONFIRM-DIALOG`，三项竖排 anatomy 见 components.md。
 
 ## Entry and layout map
 
@@ -19,7 +19,7 @@ screen | visible control | testTag | mutation | width owner | test
 训练中组编辑 | 阻力 | set-resistance | 同上 | DS-LABEL-VALUE-ROW 值 slot | 同上
 身体数据 | 数值 | body-value | 编辑文本 | FcTextField | BodyDataEntryLayoutTests.commaInputStaysEditableAndSavesCanonicalDecimal
 身体数据 | 保存 | body-save | 原 recordMeasurement | FcButton | 同上
-训练中 | 完成整行 | session-keyboard-done | 无；请求收键盘、清焦点 | 外层 session-viewport Box，填满 shell 可用宽 | ActiveSessionEntryLayoutTests.keyboardInsetsLeaveConfirmationReachableAndFullWidth
+训练中 | 完成整行 | session-keyboard-done | 无；请求收键盘、清焦点 | DS-KEYBOARD-ACCESSORY-ROW（FcKeyboardAccessoryRow），填满 session-viewport / shell 可用宽 | ActiveSessionEntryLayoutTests.keyboardInsetsLeaveConfirmationReachableAndFullWidth
 训练中组编辑 | IME Done | 原输入框 tag | 无；请求收键盘、清焦点 | 系统 IME | 同上
 训练中 | 结束训练 | session-finish | 只读 gate / 当前课包，确认前不写库 | FcPinnedAction / FcButton | TodayNavigationEntryLayoutTests.existingSessionFinishSaveSummaryRefreshesTodayAndHistoryWithoutLosingSets
 FIX-01b | 继续训练 | session-finish-confirm-cancel | 无，回训练 | DS-CONFIRM-DIALOG | FinishSessionEntryLayoutTests.simpleConfirmationContinueScrimAndBackNeverWriteThenAcceptCompletes
@@ -103,3 +103,34 @@ exit=2
 - 计数 / 文档：`android/app/build.gradle.kts` 仅更新 G2 计数；`design/design-system/components.md` 只加三项竖排与 AD-10 两处；新增本文件。
 
 以上 production 路径均相对 `android/app/src/main/java/com/ignacioli/finecoach/`，测试路径相对 `android/app/src/test/java/com/ignacioli/finecoach/`。共19个文件（16个 tracked 修改、3个新增），全部在白名单内。
+
+## r2 执行记录（2026-11-30）
+
+分类与依据：C / D；复用 components.md 的 `DS-KEYBOARD-ACCESSORY-ROW` FIX-01a anatomy，目标设计不变，不新增设计决定。
+影响范围：新增共享 `FcKeyboardAccessoryRow`，仅替换训练页已有消费者；catalog 注册 `done` 状态，approved roster 从 32 增至 33；AD-10 与 entry map 指向共享组件。
+设计决定：移除 feature-owned 内联结构与固定 44dp 高度，改为最小 44dp、随字体增高；普通字号保留 44dp、顶部 1dp divider、surface.page、space.4 右距与 headline/action.primary。整行矩形 Button，保留原 tag、显示条件、hide/clearFocus 和 IME Done；没有新 L3 决定，未进行人工视觉检查。
+实施与验证：`ComponentContractTests.keyboardAccessoryRow` 覆盖满宽、≥44dp、名称「完成」、Button 语义、左空白点击及 3× 字号增高；`S1CatalogStateTests` 新增 done 状态；训练入口测试 24 项通过；组件与状态重测 77 项通过（0 failure/error/skip），日志 `.handoff/logs/agent-test-android-fix01-20261130-011306.log`。完整单测 1301 tests、1 failure、0 error、0 skip（123 suites，唯一失败为下述 iOS 来源缺失）；G1 40、G3 42、G4 12、p7SideBySide 28 均 PASS，已核对各自 JUnit XML。G2 runner 拒绝（task not allowed / exit 2），未执行；旧 s0G2 XML 不作为本轮证据。
+结果：PARTIAL；iOS 只读目录经 ls 与文件名检索均无 `Components/FCKeyboardAccessoryRow.swift`，保留规定 roster 路径，未放宽 `everyTypeFileAndIosSourceExists`；该测试已实际失败。需 dispatcher 整合对应 iOS 源文件后复验。未 commit、未跑 host gate / 设备 / xcodebuild，未修改 baseline、manifest、ownerException 或 deferred 表。
+
+### r2 验证证据
+
+以下日志均在 primary checkout 的 `.handoff/logs/`；使用 agent-test.sh 与 r1 相同的 writable JVM home / Maven cache 参数，不改 wrapper。
+
+| 检查 | 实际结果 | 日志文件 |
+|---|---|---|
+| 相关四类 | 107 tests，3 failures，0 skip；iOS 文件缺失 1 项、新测试误读 unmerged semantics 2 项 | agent-test-android-fix01-20261130-011131.log |
+| 修正后组件 / 状态 | 77 tests，0 failure/error/skip | agent-test-android-fix01-20261130-011306.log |
+| 完整 testDebugUnitTest | **FAIL**：1301 tests，1 failure，0 error，0 skip；everyTypeFileAndIosSourceExists | agent-test-android-fix01-20261130-011344.log |
+| s0G1 | PASS：40 tests，0 failure/error/skip | agent-test-android-fix01-20261130-011748.log |
+| s0G3 | PASS：42 tests，0 failure/error/skip | agent-test-android-fix01-20261130-011755.log |
+| s0G4 | PASS：12 tests，0 failure/error/skip | agent-test-android-fix01-20261130-011819.log |
+| p7SideBySide | PASS：28 tests，0 failure/error/skip | agent-test-android-fix01-20261130-011825.log |
+| s0G2 | BLOCKED：runner stdout `AGENT-TEST: task not allowed`，exit 2；runner 未创建日志 | 本节记录原始 stdout；dispatcher host 复跑 |
+
+首轮 compilation failure 保留于 `agent-test-android-fix01-20261130-011042.log`：测试缺 `androidx.compose.ui.unit.height` extension import，已修正。后续失败明确定位为测试读取层次错误：几何在 unmerged node 验证，Button 名称在 merged node 验证；未减少断言。完整单测中的 `ComponentCatalogTests` 6 项仅来源存在性失败，原 authority-index union、33 项 roster 和代表状态合同均通过；`ComponentContractTests` 38、`S1CatalogStateTests` 39、`ActiveSessionEntryLayoutTests` 24 全通过。G2 期望总数由 114 增至 115（仅 ComponentContractTests 37→38）；S0 66-state matrix 不变。
+
+与 r1 的差异：普通字号外观参数不变；固定 44dp 改为 ≥44dp、随大字增长（合同测试以 3× 字号证明）；无按钮外形。语义补为 Button，不改变 action。未修改 iOS、baseline、manifest、ownerException、deferred 表或 §3 索引。最终 git diff --check PASS，9 个 task-owned 文件；未 stage / commit。
+
+需 dispatcher 处理：worktree 缺 roster 指定的 iOS `Components/FCKeyboardAccessoryRow.swift`，在 iOS 只读与本轮白名单内无法修复；请确认并整合该源码的正确提交后复跑完整单测及 host G2，随后独立 review。没有新增产品决定请求。
+
+调度方整合（2026-11-30）：iOS 实现 `FCKeyboardAccessoryRow` 位于 `ios/FineCoachApp/DesignSystem/Components/FCButton.swift`（无独立文件），roster 的 iOS 源码列已改为 `Components/FCButton.swift`；上面两处 PARTIAL 由此解除，结果以 host gate 为准。

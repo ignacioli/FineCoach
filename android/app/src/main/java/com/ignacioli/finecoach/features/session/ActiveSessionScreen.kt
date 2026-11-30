@@ -1,8 +1,6 @@
 package com.ignacioli.finecoach.features.session
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -196,13 +194,8 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
         if (imeVisible && setInputFocused) Spacer(Modifier.height(FcComponentMetrics.touch))
     }
     if (imeVisible && setInputFocused) {
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(FcComponentMetrics.touch)
-            .background(FcColors.surfacePage).clickable { keyboard?.hide(); focus.clearFocus() }
-            .testTag("session-keyboard-done")) {
-            FcListRowDivider()
-            Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = FcSpacing.space4), contentAlignment = Alignment.CenterEnd) {
-                FcText("完成", style = FcTypography.headline, color = FcColors.actionPrimary)
-            }
+        FcKeyboardAccessoryRow(Modifier.align(Alignment.BottomCenter).testTag("session-keyboard-done")) {
+            keyboard?.hide(); focus.clearFocus()
         }
     }
     }
