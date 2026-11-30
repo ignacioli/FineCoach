@@ -139,6 +139,17 @@
         }
       }
     },
+    "sessionCredit.finish.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次训练扣课吗？"
+          }
+        }
+      }
+    },
     "sessionCredit.finish.messageFormat": {
       "extractionState": "manual",
       "localizations": {
