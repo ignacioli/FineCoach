@@ -37,17 +37,20 @@ public struct FCConfirmationDialog: View {
     private let message: String
     private let cancelAction: Action
     private let confirmAction: Action
+    private let secondaryAction: Action?
 
     public init(
         title: String,
         message: String,
         cancelAction: Action,
-        confirmAction: Action
+        confirmAction: Action,
+        secondaryAction: Action? = nil
     ) {
         self.title = title
         self.message = message
         self.cancelAction = cancelAction
         self.confirmAction = confirmAction
+        self.secondaryAction = secondaryAction
     }
 
     /// Growth rules (components.md §4.7 `DS-CONFIRM-DIALOG`), all inside the
@@ -70,14 +73,22 @@ public struct FCConfirmationDialog: View {
             messageView
                 .layoutPriority(-1)
 
-            ViewThatFits(in: .horizontal) {
-                FCDialogEqualWidthRow(spacing: FCPrimitives.space2) {
-                    dialogButton(cancelAction, isPrimary: false, wraps: false)
-                    dialogButton(confirmAction, isPrimary: true, wraps: false)
-                }
+            if let secondaryAction {
                 VStack(spacing: FCPrimitives.space2) {
                     dialogButton(confirmAction, isPrimary: true, wraps: true)
+                    dialogButton(secondaryAction, isPrimary: false, wraps: true)
                     dialogButton(cancelAction, isPrimary: false, wraps: true)
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    FCDialogEqualWidthRow(spacing: FCPrimitives.space2) {
+                        dialogButton(cancelAction, isPrimary: false, wraps: false)
+                        dialogButton(confirmAction, isPrimary: true, wraps: false)
+                    }
+                    VStack(spacing: FCPrimitives.space2) {
+                        dialogButton(confirmAction, isPrimary: true, wraps: true)
+                        dialogButton(cancelAction, isPrimary: false, wraps: true)
+                    }
                 }
             }
         }

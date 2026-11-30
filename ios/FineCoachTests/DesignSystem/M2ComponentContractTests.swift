@@ -320,6 +320,22 @@ final class M2ComponentContractTests: XCTestCase {
             dialog.contains("} else {\n            button"), "nil keeps the button free of an empty identifier")
     }
 
+    func testConfirmationDialogThreeActionsStackPrimarySecondaryCancelAndKeepSharedTouchTargets() throws {
+        let dialog = try componentSource("FCConfirmationDialog.swift")
+        XCTAssertTrue(dialog.contains("secondaryAction: Action? = nil"))
+        let start = try XCTUnwrap(dialog.range(of: "if let secondaryAction {"))
+        let end = try XCTUnwrap(dialog.range(of: "} else {", range: start.upperBound..<dialog.endIndex))
+        let stack = String(dialog[start.lowerBound..<end.lowerBound])
+        XCTAssertTrue(stack.contains("VStack(spacing: FCPrimitives.space2)"))
+        let primary = try XCTUnwrap(stack.range(of: "dialogButton(confirmAction, isPrimary: true, wraps: true)"))
+        let secondary = try XCTUnwrap(stack.range(of: "dialogButton(secondaryAction, isPrimary: false, wraps: true)"))
+        let cancel = try XCTUnwrap(stack.range(of: "dialogButton(cancelAction, isPrimary: false, wraps: true)"))
+        XCTAssertLessThan(primary.lowerBound, secondary.lowerBound)
+        XCTAssertLessThan(secondary.lowerBound, cancel.lowerBound)
+        XCTAssertTrue(dialog.contains(".frame(maxWidth: .infinity, minHeight: 36)"))
+        XCTAssertTrue(dialog.contains(".frame(minHeight: 44)"))
+    }
+
     func testConfirmationDialogOwnsItsSizeAndCallersPassNone() throws {
         let dialog = try componentSource("FCConfirmationDialog.swift")
         XCTAssertFalse(dialog.contains(".frame(width: 300)"), "width is a maximum, not a fixed frame")
