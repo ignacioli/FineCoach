@@ -114,6 +114,7 @@
             try await createStudents(environment)
             let packageA = try await environment.credits.createActivePackage(
                 studentID: studentA,
+                observedActivePackageID: nil,
                 name: "十次课",
                 totalCredits: 5,
                 startDate: nil,
@@ -121,6 +122,7 @@
             )
             let packageB = try await environment.credits.createActivePackage(
                 studentID: studentB,
+                observedActivePackageID: nil,
                 name: "十次课",
                 totalCredits: 5,
                 startDate: nil,

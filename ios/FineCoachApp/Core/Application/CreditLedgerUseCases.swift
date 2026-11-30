@@ -24,11 +24,12 @@ public struct CreditLedgerUseCases: Sendable {
 
     // MARK: - Package lifecycle (M1B-FR-012)
 
-    /// Creates a new active package for a Student, ending whatever package
-    /// is currently active for them first (M1B-FR-012: "已有active时新建须先结束当前").
+    /// Creates a new active package only if the current package still matches
+    /// the caller's observed context (including nil). Ends that package first.
     /// History of the ended package is retained, never deleted.
     public func createActivePackage(
         studentID: StableUUID,
+        observedActivePackageID: StableUUID?,
         name: String?,
         totalCredits: Int,
         startDate: LocalDate?,
@@ -49,7 +50,7 @@ public struct CreditLedgerUseCases: Sendable {
             createdAtUTC: now,
             updatedAtUTC: now
         )
-        return try await repository.activatePackage(draft, now: now)
+        return try await repository.activatePackage(draft, observedActivePackageID: observedActivePackageID, now: now)
     }
 
     public func endPackage(packageID: StableUUID) async throws -> CoursePackage {
