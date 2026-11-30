@@ -93,6 +93,9 @@ class BodyDataState(val studentID: StudentID, private val useCases: BodyDataUseC
         val metric = selected ?: return
         val stored = try {
             canonicalEntry(metric, draft.trim())
+        } catch (_: com.ignacioli.finecoach.core.domain.training.DomainException) {
+            error = true
+            return
         } catch (_: IllegalArgumentException) {
             error = true
             return

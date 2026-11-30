@@ -1,6 +1,9 @@
 package com.ignacioli.finecoach.features.body
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.ignacioli.finecoach.features.normalizeDecimalInput
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
@@ -60,7 +63,7 @@ fun BodyDataScreen(state: BodyDataState, onBack: () -> Unit) {
                 }
                 val entryUnit = state.displayUnit ?: selected.currentUnit
                 FcTextField(if (selected.kind == BodyMetricKind.custom || selected.unitRuleKind == BodyMetricUnitRuleKind.percent) "数值" else entryUnit,
-                    state.draft, { state.draft = it }, Modifier.testTag("body-value"))
+                    state.draft, { state.draft = normalizeDecimalInput(it) }, Modifier.testTag("body-value"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 FcButton("保存", Modifier.testTag("body-save"), state.draft.isNotBlank() && !state.busy) { scope.launch { state.save() } }
                 if (state.history.size >= 2) {
                     FcText(state.measurementLabel(state.history.first()), Modifier.testTag("body-chart-label").then(if (inspecting) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier), style = FcTypography.caption, color = FcColors.textSecondary)

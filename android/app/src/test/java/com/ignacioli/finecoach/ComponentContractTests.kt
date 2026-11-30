@@ -403,6 +403,21 @@ class ComponentContractTests {
         node("long-sheet-7").assertIsDisplayed().assertHasClickAction()
     }
 
+    @Test fun stackedConfirmationActionsFillContentAndKeepTouchTargets() {
+        var selected = ""
+        show { FcConfirmationDialog("本次训练扣课吗？", "虚构说明。", "扣 1 课时并结束", { selected = "debit" },
+            { selected = "continue" }, cancelTitle = "继续训练", tag = "stacked", secondaryTitle = "不扣课并结束",
+            onSecondary = { selected = "skip" }) }
+        val tags = listOf("stacked-accept", "stacked-secondary", "stacked-cancel")
+        tags.forEach { full(it, "stacked-actions"); touch(it); node(it).assertIsDisplayed().assertHasClickAction() }
+        val bounds = tags.map { node(it).getUnclippedBoundsInRoot() }
+        assertEquals(bounds[0].bottom, bounds[1].top)
+        assertEquals(bounds[1].bottom, bounds[2].top)
+        node(tags[0]).performClick(); assertEquals("debit", selected)
+        node(tags[1]).performClick(); assertEquals("skip", selected)
+        node(tags[2]).performClick(); assertEquals("continue", selected)
+    }
+
     @Test fun confirmation() {
         var confirmed = 0
         var open by mutableStateOf(true)
