@@ -326,7 +326,7 @@ final class M2ComponentContractTests: XCTestCase {
         let start = try XCTUnwrap(dialog.range(of: "if let secondaryAction {"))
         let end = try XCTUnwrap(dialog.range(of: "} else {", range: start.upperBound..<dialog.endIndex))
         let stack = String(dialog[start.lowerBound..<end.lowerBound])
-        XCTAssertTrue(stack.contains("VStack(spacing: FCPrimitives.space2)"))
+        XCTAssertTrue(stack.contains("VStack(spacing: 0)"), "44pt hit rows leave 8pt between 36pt visuals")
         let primary = try XCTUnwrap(stack.range(of: "dialogButton(confirmAction, isPrimary: true, wraps: true)"))
         let secondary = try XCTUnwrap(stack.range(of: "dialogButton(secondaryAction, isPrimary: false, wraps: true)"))
         let cancel = try XCTUnwrap(stack.range(of: "dialogButton(cancelAction, isPrimary: false, wraps: true)"))
@@ -334,6 +334,61 @@ final class M2ComponentContractTests: XCTestCase {
         XCTAssertLessThan(secondary.lowerBound, cancel.lowerBound)
         XCTAssertTrue(dialog.contains(".frame(maxWidth: .infinity, minHeight: 36)"))
         XCTAssertTrue(dialog.contains(".frame(minHeight: 44)"))
+        XCTAssertTrue(dialog.contains("wraps && secondaryAction == nil ? FCPrimitives.space2 : 0"))
+        XCTAssertTrue(dialog.contains("isPrimary ? FCSemanticColors.actionOn : FCSemanticColors.actionPrimary"))
+        XCTAssertTrue(dialog.contains("isPrimary ? FCSemanticColors.actionPrimary : FCSemanticColors.surfaceSelected"))
+    }
+
+    @MainActor
+    func testThreeActionScrimCallsOnlyContinueAndLegacyDismissalKeepsBindingPath() throws {
+        var continued = 0
+        var finished = 0
+        let cancel = FCConfirmationDialog.Action(title: "Continue") { continued += 1 }
+        let confirm = FCConfirmationDialog.Action(title: "Finish") { finished += 1 }
+        let triple = FCConfirmationDialog(
+            title: "Title", message: "Message", cancelAction: cancel,
+            confirmAction: confirm, secondaryAction: confirm
+        )
+        XCTAssertTrue(triple.dismissThreeActionDialog())
+        XCTAssertEqual(continued, 1)
+        XCTAssertEqual(finished, 0)
+        let legacy = FCConfirmationDialog(
+            title: "Title", message: "Message", cancelAction: cancel, confirmAction: confirm
+        )
+        XCTAssertFalse(legacy.dismissThreeActionDialog())
+        XCTAssertEqual(continued, 1)
+        XCTAssertEqual(finished, 0)
+        let source = try componentSource("FCConfirmationDialog.swift")
+        XCTAssertTrue(source.contains(".onTapGesture { dismiss() }"))
+        XCTAssertTrue(source.contains(".accessibilityAction(.escape) { dismiss() }"))
+        XCTAssertTrue(source.contains("if !dialog().dismissThreeActionDialog()"))
+    }
+
+    func testFinishCreditTitleKeepsPostFinishTitleAndApprovedMessage() throws {
+        let root = appRoot()
+        let source = try String(
+            contentsOf: root.appendingPathComponent("Features/ActiveSession/ActiveSessionView.swift"), encoding: .utf8
+        )
+        XCTAssertTrue(
+            source.contains(
+                "title: isBeforeFinish\n                    ? String(localized: \"sessionCredit.finish.title\")\n                    : String(localized: \"sessionCredit.adhoc.title\")"
+            ))
+        let data = try Data(contentsOf: root.appendingPathComponent("Resources/Localizable.xcstrings"))
+        let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
+        func chinese(_ key: String) throws -> String {
+            let entry = try XCTUnwrap(strings[key] as? [String: Any])
+            let locales = try XCTUnwrap(entry["localizations"] as? [String: Any])
+            let locale = try XCTUnwrap(locales["zh-Hans"] as? [String: Any])
+            let unit = try XCTUnwrap(locale["stringUnit"] as? [String: Any])
+            return try XCTUnwrap(unit["value"] as? String)
+        }
+        XCTAssertEqual(try chinese("sessionCredit.finish.title"), "本次训练扣课吗？")
+        XCTAssertEqual(try chinese("sessionCredit.adhoc.title"), "这节临时课要扣课吗？")
+        XCTAssertEqual(
+            try chinese("sessionCredit.finish.messageFormat"),
+            "当前课包剩余 %lld 课时。结束后进入训练总结，不能再继续记录。"
+        )
     }
 
     func testConfirmationDialogOwnsItsSizeAndCallersPassNone() throws {

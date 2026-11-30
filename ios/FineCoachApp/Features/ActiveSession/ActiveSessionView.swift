@@ -405,7 +405,9 @@ struct ActiveSessionView: View {
         case .adhocChoice(_, let balance):
             let isBeforeFinish = viewModel.session?.state == .inProgress
             return FCConfirmationDialog(
-                title: String(localized: "sessionCredit.adhoc.title"),
+                title: isBeforeFinish
+                    ? String(localized: "sessionCredit.finish.title")
+                    : String(localized: "sessionCredit.adhoc.title"),
                 message: isBeforeFinish
                     ? String.localizedStringWithFormat(
                         String(localized: "sessionCredit.finish.messageFormat"), balance
