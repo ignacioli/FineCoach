@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 
 @testable import FineCoach
@@ -6,6 +7,122 @@ import XCTest
 /// valid range, and the rest countdown starts at 120 s, adjusts by 15 s and
 /// never runs below zero.
 final class SetEntryAssistTests: XCTestCase {
+    // MARK: - Locale-dependent decimal input (IOS-101-D01)
+
+    func testDecimalInputAcceptsCommaAndPointWithoutChangingCanonicalStorage() throws {
+        for text in ["36,5", "36.5"] {
+            let entered = decimalInputText(text)
+            let set = try TrainingSet.makeDraft(
+                id: StableUUID(UUID()), sessionExerciseID: StableUUID(UUID()), orderIndex: 0,
+                input: TrainingSetInput(
+                    recordMode: .weightReps, weightValue: entered, repetitionCount: "8", unit: .kilograms),
+                now: start
+            ).confirmed(now: start)
+            XCTAssertEqual(set.weightValue?.canonicalString, "36.5")
+            XCTAssertTrue(SetValueStepping.canStepDown(entered, field: .weight))
+            XCTAssertEqual(SetValueStepping.stepped(entered, field: .weight, up: true), "39")
+        }
+    }
+
+    func testDecimalInputPreservesTrailingSeparatorWhileTyping() throws {
+        var text = "12"
+        let binding = Binding(get: { text }, set: { text = $0 }).decimalInput()
+        binding.wrappedValue = "36,"
+        XCTAssertEqual(text, "36.")
+        XCTAssertEqual(binding.wrappedValue, "36.")
+        XCTAssertEqual(try DecimalValue(text), try DecimalValue("36."))
+        binding.wrappedValue = "36,5"
+        XCTAssertEqual(text, "36.5")
+        XCTAssertEqual(try DecimalValue(text).canonicalString, "36.5")
+    }
+
+    func testDecimalInputLeadingSeparatorAndGroupingPolicy() throws {
+        XCTAssertEqual(try DecimalValue(decimalInputText(",5")), try DecimalValue(".5"))
+        XCTAssertEqual(try DecimalValue(decimalInputText("1,000")).canonicalString, "1")
+    }
+
+    func testDecimalInputMultipleSeparatorsStayInvalid() {
+        for text in ["3,6,5", "3,6.5", "3.6,5", "3.6.5"] {
+            let entered = decimalInputText(text)
+            XCTAssertEqual(entered, "3.6.5")
+            XCTAssertThrowsError(try DecimalValue(entered)) { error in
+                XCTAssertEqual(error as? DomainError, .invalidDecimal)
+            }
+            XCTAssertThrowsError(
+                try TrainingSet.makeDraft(
+                    id: StableUUID(UUID()), sessionExerciseID: StableUUID(UUID()), orderIndex: 0,
+                    input: TrainingSetInput(
+                        recordMode: .weightReps, weightValue: entered, repetitionCount: "8", unit: .kilograms),
+                    now: start
+                ))
+        }
+    }
+
+    func testDecimalInputPreservesSignsWhitespaceAndEmptyText() throws {
+        for text in ["-36.5", " 36.5 \n", "", " ", "-", ".", "3 6"] {
+            XCTAssertEqual(decimalInputText(text), text)
+        }
+        XCTAssertEqual(try DecimalValue(decimalInputText(" -36,5 \n")), try DecimalValue(" -36.5 \n"))
+        for text in ["", " ", "-", ".", "3 6"] {
+            XCTAssertThrowsError(try DecimalValue(decimalInputText(text)))
+        }
+    }
+
+    func testDecimalInputFeedsDurationAndSideWeightParsers() async throws {
+        let entered = decimalInputText("36,5")
+        XCTAssertEqual(DurationTextParser.parseSeconds(entered), "36.5")
+        await MainActor.run {
+            XCTAssertEqual(ActiveSessionViewModel.recordedWeight(entered, "40", assisted: false), "40")
+            XCTAssertEqual(ActiveSessionViewModel.recordedWeight(entered, "40", assisted: true), "36.5")
+        }
+    }
+
+    func testStoredDecimalStillRejectsComma() {
+        XCTAssertThrowsError(try DecimalValue("36,5")) { error in
+            XCTAssertEqual(error as? DomainError, .invalidDecimal)
+        }
+    }
+
+    func testDecimalInputFeedsEveryCardioDecimalField() throws {
+        let entered = decimalInputText("36,5")
+        let set = try TrainingSet.makeDraft(
+            id: StableUUID(UUID()), sessionExerciseID: StableUUID(UUID()), orderIndex: 0,
+            input: TrainingSetInput(
+                recordMode: .cardio,
+                durationSeconds: DurationTextParser.parseSeconds(entered) ?? entered,
+                unit: .seconds, distanceValue: entered, speedValue: entered, resistanceValue: entered),
+            now: start
+        ).confirmed(now: start)
+        XCTAssertEqual(set.durationSeconds?.canonicalString, "36.5")
+        XCTAssertEqual(set.distanceValue?.canonicalString, "36.5")
+        XCTAssertEqual(set.speedValue?.canonicalString, "36.5")
+        XCTAssertEqual(set.resistanceValue?.canonicalString, "36.5")
+    }
+
+    func testDecimalInputFeedsBodyMeasurementUnits() throws {
+        let entered = try DecimalValue(decimalInputText("36,5"))
+        let point = try DecimalValue("36.5")
+        for unit in BuiltInUnitConversion.WeightDisplayUnit.allCases {
+            XCTAssertEqual(
+                try BuiltInUnitConversion.canonicalKilograms(fromDisplayed: entered, unit: unit),
+                try BuiltInUnitConversion.canonicalKilograms(fromDisplayed: point, unit: unit))
+        }
+        for unit in BuiltInUnitConversion.LengthDisplayUnit.allCases {
+            XCTAssertEqual(
+                try BuiltInUnitConversion.canonicalCentimeters(fromDisplayed: entered, unit: unit),
+                try BuiltInUnitConversion.canonicalCentimeters(fromDisplayed: point, unit: unit))
+        }
+        // Percent and custom-unit entry pass the decimal through without conversion.
+        XCTAssertEqual(entered.canonicalString, point.canonicalString)
+    }
+
+    private func decimalInputText(_ input: String) -> String {
+        var text = ""
+        let binding = Binding(get: { text }, set: { text = $0 }).decimalInput()
+        binding.wrappedValue = input
+        return text
+    }
+
     // MARK: - SetValueStepping
 
     func testWeightStepsByTwoPointFive() {
