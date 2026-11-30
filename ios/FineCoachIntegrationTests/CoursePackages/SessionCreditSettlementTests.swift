@@ -90,6 +90,7 @@
         ) async throws -> CoursePackage {
             try await env.credits.createActivePackage(
                 studentID: env.studentID,
+                observedActivePackageID: nil,
                 name: "十次课",
                 totalCredits: totalCredits,
                 startDate: nil,

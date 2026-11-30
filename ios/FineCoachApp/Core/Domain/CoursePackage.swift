@@ -10,6 +10,14 @@ public enum CoursePackageStatus: String, Codable, Sendable {
     case ended
 }
 
+public enum CoursePackageActivationError: Error, Equatable, LocalizedError, Sendable {
+    case activePackageChanged
+
+    public var errorDescription: String? {
+        String(localized: "coursePackageEditor.activePackageChanged")
+    }
+}
+
 /// A course package (课包): a Student's pool of purchased training credits
 /// (data-model §2.3). Deliberately has NO price/payment/debt/refund fields --
 /// that is explicitly out of scope for M1-B and MUST NOT be added here.

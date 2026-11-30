@@ -278,7 +278,7 @@ enum ArchiveExportFixtures {
             try CoursePackage(
                 id: packageID, studentID: studentID, name: try ValidatedText(excludedPackageName), totalCredits: 10,
                 startDate: try LocalDate(year: 2026, month: 8, day: 1), createdAtUTC: now, updatedAtUTC: now),
-            now: now)
+            observedActivePackageID: nil, now: now)
         let capturedNow = now
         _ = try await packages.recordIdempotentAdjustment(
             packageID: packageID, sourceEventKey: "export-fixture-1", now: now

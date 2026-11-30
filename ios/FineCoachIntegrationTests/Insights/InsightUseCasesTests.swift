@@ -104,12 +104,14 @@
             let archived = try await student(env, age: 21, name: "虚构归档丁")
             let expired = try await student(env, age: 0, name: "虚构过期戊")
             let package = try await env.credits.createActivePackage(
-                studentID: low.id, name: nil, totalCredits: 3, startDate: nil, endDate: nil)
+                studentID: low.id, observedActivePackageID: nil, name: nil, totalCredits: 3, startDate: nil,
+                endDate: nil)
             _ = try await env.credits.debitOnSessionComplete(packageID: package.id, sessionID: StableUUID(UUID()))
             _ = try await env.credits.createActivePackage(
-                studentID: archived.id, name: nil, totalCredits: 2, startDate: nil, endDate: nil)
+                studentID: archived.id, observedActivePackageID: nil, name: nil, totalCredits: 2, startDate: nil,
+                endDate: nil)
             let expiredPackage = try await env.credits.createActivePackage(
-                studentID: expired.id, name: nil, totalCredits: 8, startDate: nil,
+                studentID: expired.id, observedActivePackageID: nil, name: nil, totalCredits: 8, startDate: nil,
                 endDate: LocalDate(date: now, calendar: calendar).addingDays(-1, calendar: calendar))
             let activeExpired = try await env.credits.activePackage(studentID: expired.id)
             XCTAssertEqual(activeExpired?.id, expiredPackage.id)
@@ -133,7 +135,8 @@
             XCTAssertEqual(rebuilt, output)
             _ = try await reopened.credits.endPackage(packageID: package.id)
             _ = try await reopened.credits.createActivePackage(
-                studentID: low.id, name: nil, totalCredits: 10, startDate: nil, endDate: nil)
+                studentID: low.id, observedActivePackageID: nil, name: nil, totalCredits: 10, startDate: nil,
+                endDate: nil)
             _ = try await book(reopened, studentID: inactive.id)
             let refreshed = try await reopened.insights.load(now: now)
             XCTAssertEqual(refreshed.map(\.kind), [.packageExpired])
@@ -144,7 +147,8 @@
             let env = try makeEnvironment()
             let student = try await student(env, age: 21, name: "虚构暂停己")
             _ = try await env.credits.createActivePackage(
-                studentID: student.id, name: nil, totalCredits: 2, startDate: nil, endDate: nil)
+                studentID: student.id, observedActivePackageID: nil, name: nil, totalCredits: 2, startDate: nil,
+                endDate: nil)
             let initial = try await env.insights.load(now: now)
             XCTAssertEqual(initial.map(\.kind), [.packageLow, .inactive])
             try await env.insights.snooze(try XCTUnwrap(initial.first), now: now)
@@ -165,7 +169,8 @@
             let env = try makeEnvironment()
             let person = try await student(env, age: 21, name: "虚构撤销学员")
             _ = try await env.credits.createActivePackage(
-                studentID: person.id, name: nil, totalCredits: 2, startDate: nil, endDate: nil)
+                studentID: person.id, observedActivePackageID: nil, name: nil, totalCredits: 2, startDate: nil,
+                endDate: nil)
             let initial = try await env.insights.load(now: now)
             let target = try XCTUnwrap(initial.first { $0.kind == .packageLow })
             try await env.insights.snooze(target, now: now)
@@ -219,7 +224,8 @@
             let env = try makeEnvironment()
             let person = try await student(env, age: 21, name: "虚构跨页学员")
             _ = try await env.credits.createActivePackage(
-                studentID: person.id, name: nil, totalCredits: 2, startDate: nil, endDate: nil)
+                studentID: person.id, observedActivePackageID: nil, name: nil, totalCredits: 2, startDate: nil,
+                endDate: nil)
             let todayBefore = try await env.insights.load(now: now)
             let detailBefore = try await env.insights.studentInsights(studentID: person.id, now: now)
             let target = try XCTUnwrap(todayBefore.first(where: { $0.kind == .packageLow }))

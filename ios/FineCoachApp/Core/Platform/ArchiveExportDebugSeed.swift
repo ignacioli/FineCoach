@@ -36,7 +36,8 @@ import os
                 let stagnant = try await students.create(
                     draft: StudentDraft(displayName: "吴停滞", sex: .undisclosed))
                 _ = try await credits.createActivePackage(
-                    studentID: stagnant.id, name: nil, totalCredits: 20, startDate: nil, endDate: nil)
+                    studentID: stagnant.id, observedActivePackageID: nil, name: nil, totalCredits: 20, startDate: nil,
+                    endDate: nil)
                 for (index, days) in [40, 33, 20, 13, 6].enumerated() {
                     setDaysAgo(days)
                     let active = try await sessions.startOrOpen(studentID: stagnant.id)
@@ -50,16 +51,18 @@ import os
                 let low = try await students.create(
                     draft: StudentDraft(displayName: "郑快用完", sex: .undisclosed))
                 _ = try await credits.createActivePackage(
-                    studentID: low.id, name: nil, totalCredits: 1, startDate: nil, endDate: nil)
+                    studentID: low.id, observedActivePackageID: nil, name: nil, totalCredits: 1, startDate: nil,
+                    endDate: nil)
                 let expiring = try await students.create(
                     draft: StudentDraft(displayName: "钱快到期", sex: .undisclosed))
                 _ = try await credits.createActivePackage(
-                    studentID: expiring.id, name: nil, totalCredits: 8, startDate: nil,
+                    studentID: expiring.id, observedActivePackageID: nil, name: nil, totalCredits: 8, startDate: nil,
                     endDate: today.addingDays(3, calendar: calendar))
                 let exhausted = try await students.create(
                     draft: StudentDraft(displayName: "林已用完", sex: .undisclosed))
                 let package = try await credits.createActivePackage(
-                    studentID: exhausted.id, name: nil, totalCredits: 1, startDate: nil, endDate: nil)
+                    studentID: exhausted.id, observedActivePackageID: nil, name: nil, totalCredits: 1, startDate: nil,
+                    endDate: nil)
                 setDaysAgo(1)
                 let appointment = try await appointments.createSingle(
                     studentID: exhausted.id, date: today.addingDays(-1, calendar: calendar),
@@ -278,7 +281,7 @@ import os
                     injuryNotes: "", privateCoachNote: "合成测试备注：喜欢早上训练。",
                     phone: "13800138001", wechatID: "synthetic_lisiyuan"))
             let siyuanPackage = try await credits.createActivePackage(
-                studentID: siyuan.id, name: "私教 10 次卡", totalCredits: 10,
+                studentID: siyuan.id, observedActivePackageID: nil, name: "私教 10 次卡", totalCredits: 10,
                 startDate: today.addingDays(-30, calendar: calendar),
                 endDate: today.addingDays(60, calendar: calendar))
             for (index, days) in [24, 17, 10, 3].enumerated() {
@@ -310,7 +313,7 @@ import os
                     displayName: "陈嘉怡", sex: .female, trainingGoal: "合成测试目标：体态改善",
                     phone: "13800138002", wechatID: "synthetic_chenjiayi"))
             let jiayiPackage = try await credits.createActivePackage(
-                studentID: jiayi.id, name: "体验 3 次卡", totalCredits: 3,
+                studentID: jiayi.id, observedActivePackageID: nil, name: "体验 3 次卡", totalCredits: 3,
                 startDate: today.addingDays(-20, calendar: calendar),
                 endDate: today.addingDays(30, calendar: calendar))
             for days in [14, 8, 2] {
@@ -335,7 +338,7 @@ import os
                     trainingGoal: "合成测试目标：一个很长很长很长很长很长很长很长很长很长的训练目标描述，用来检查多行换行。",
                     phone: "13800138003", wechatID: "synthetic_long_name"))
             let longPackage = try await credits.createActivePackage(
-                studentID: longName.id, name: "已过期的五次卡", totalCredits: 5,
+                studentID: longName.id, observedActivePackageID: nil, name: "已过期的五次卡", totalCredits: 5,
                 startDate: today.addingDays(-60, calendar: calendar),
                 endDate: today.addingDays(-3, calendar: calendar))
             setDaysAgo(40)
@@ -577,7 +580,8 @@ import os
                 let main = try await students.create(
                     draft: StudentDraft(displayName: "林晓峰", sex: .male, trainingGoal: "增肌，力量提升"))
                 let mainPackage = try await credits.createActivePackage(
-                    studentID: main.id, name: "私教 24 次卡", totalCredits: 24, startDate: nil, endDate: nil)
+                    studentID: main.id, observedActivePackageID: nil, name: "私教 24 次卡", totalCredits: 24,
+                    startDate: nil, endDate: nil)
                 for week in 0..<8 {
                     let upper = week % 2 == 0
                     _ = try await session(
@@ -636,7 +640,8 @@ import os
                     let student = try await students.create(
                         draft: StudentDraft(displayName: name, sex: sex, trainingGoal: goal))
                     _ = try await credits.createActivePackage(
-                        studentID: student.id, name: nil, totalCredits: total, startDate: nil, endDate: nil)
+                        studentID: student.id, observedActivePackageID: nil, name: nil, totalCredits: total,
+                        startDate: nil, endDate: nil)
                     for (daysAgo, plan) in history {
                         _ = try await session(student.id, daysAgo: daysAgo, plan)
                     }

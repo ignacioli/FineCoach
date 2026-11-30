@@ -15,14 +15,25 @@ final class CoursePackageEditorViewModel: ObservableObject {
     @Published var isSaving = false
     @Published var didSave = false
     /// The Student's currently-active package, if any (M1B-FR-012: saving
-    /// this editor atomically ends it). Loaded up front purely so the UI can
-    /// warn the coach before that happens -- never influences whether Save
-    /// is allowed, only whether it needs an extra confirmation step.
-    @Published var existingActivePackage: CoursePackage?
+    /// this editor atomically ends it). The save transaction must still find
+    /// this same package, including nil, before making any changes.
+    @Published private(set) var existingActivePackage: CoursePackage?
     /// Ledger-derived, never the stale `remainingCreditsCache` (same rule as
     /// `CoursePackageListViewModel.balance(for:)`).
-    @Published var existingActivePackageBalance: Int = 0
+    @Published private(set) var existingActivePackageBalance: Int = 0
     @Published var isConfirmingEndActive = false
+    @Published private(set) var isLoadingActivePackage = false
+    @Published private(set) var activePackageLoadFailed = false
+    @Published private(set) var hasLoadedActivePackage = false
+
+    var canSave: Bool {
+        hasLoadedActivePackage && !isLoadingActivePackage && !isSaving
+    }
+
+    private var requiresEndConfirmation: Bool {
+        guard let existingActivePackage else { return false }
+        return !existingActivePackage.isExpired(asOf: today) && existingActivePackageBalance != 0
+    }
 
     let studentID: StableUUID
     private let useCases: CreditLedgerUseCases
@@ -40,16 +51,33 @@ final class CoursePackageEditorViewModel: ObservableObject {
         self.endDate = today
     }
 
-    /// Best-effort: a lookup failure must never block creating a package, it
-    /// only means the coach won't see the heads-up warning this time.
     func loadExistingActivePackage() async {
-        guard let active = try? await useCases.activePackage(studentID: studentID) else {
+        guard !isSaving, !isLoadingActivePackage else { return }
+        await reloadActivePackage()
+    }
+
+    private func reloadActivePackage() async {
+        isLoadingActivePackage = true
+        hasLoadedActivePackage = false
+        activePackageLoadFailed = false
+        isConfirmingEndActive = false
+        defer { isLoadingActivePackage = false }
+        do {
+            let active = try await useCases.activePackage(studentID: studentID)
+            let balance: Int
+            if let active {
+                balance = try await useCases.balance(packageID: active.id)
+            } else {
+                balance = 0
+            }
+            existingActivePackage = active
+            existingActivePackageBalance = balance
+            hasLoadedActivePackage = true
+        } catch {
             existingActivePackage = nil
-            return
+            existingActivePackageBalance = 0
+            activePackageLoadFailed = true
         }
-        existingActivePackage = active
-        existingActivePackageBalance =
-            (try? await useCases.balance(packageID: active.id)) ?? active.remainingCreditsCache
     }
 
     /// When the Student already has an active package that is STILL in
@@ -61,15 +89,13 @@ final class CoursePackageEditorViewModel: ObservableObject {
     /// is not a real, reversible-feeling loss -- MUST NOT require an extra
     /// confirmation step (M1B-FR-012).
     func save() async {
+        guard canSave else { return }
         errorMessage = nil
         guard totalCredits > 0 else {
             errorMessage = String(localized: "coursePackageEditor.creditsInvalid")
             return
         }
-        if let existingActivePackage,
-            !existingActivePackage.isExpired(asOf: today),
-            existingActivePackageBalance != 0
-        {
+        if requiresEndConfirmation {
             isConfirmingEndActive = true
             return
         }
@@ -79,6 +105,7 @@ final class CoursePackageEditorViewModel: ObservableObject {
     /// Called only after the coach taps the explicit confirm button in the
     /// confirmation dialog.
     func confirmEndActiveAndSave() async {
+        guard canSave, isConfirmingEndActive else { return }
         isConfirmingEndActive = false
         await performSave()
     }
@@ -89,12 +116,17 @@ final class CoursePackageEditorViewModel: ObservableObject {
         do {
             _ = try await useCases.createActivePackage(
                 studentID: studentID,
+                observedActivePackageID: existingActivePackage?.id,
                 name: name.isEmpty ? nil : name,
                 totalCredits: totalCredits,
                 startDate: hasStartDate ? startDate : nil,
                 endDate: hasEndDate ? endDate : nil
             )
             didSave = true
+        } catch CoursePackageActivationError.activePackageChanged {
+            errorMessage = String(localized: "coursePackageEditor.activePackageChanged")
+            await reloadActivePackage()
+            isConfirmingEndActive = hasLoadedActivePackage && requiresEndConfirmation
         } catch {
             errorMessage =
                 (error as? LocalizedError)?.errorDescription
@@ -208,9 +240,20 @@ struct CoursePackageEditorView: View {
                         .padding(.vertical, FCPrimitives.space2)
                 }
 
+                if viewModel.activePackageLoadFailed {
+                    Text(String(localized: "coursePackageEditor.activePackageLoadFailed"))
+                        .fcFont(.callout, weight: .regular)
+                        .foregroundStyle(FCSemanticColors.statusDestructive)
+                        .padding(.vertical, FCPrimitives.space2)
+                    FCLinkButton(title: String(localized: "coursePackageEditor.retry")) {
+                        Task { await viewModel.loadExistingActivePackage() }
+                    }
+                    .accessibilityIdentifier(FCAccessibilityID.coursePackageEditorRetry)
+                }
+
                 FCButton(
                     title: String(localized: "coursePackageEditor.save"),
-                    isEnabled: !viewModel.isSaving
+                    isEnabled: viewModel.canSave
                 ) {
                     Task { await viewModel.save() }
                 }
@@ -240,7 +283,6 @@ struct CoursePackageEditorView: View {
                     title: String(localized: "coursePackageEditor.confirmEndActive.confirm"),
                     accessibilityIdentifier: FCAccessibilityID.coursePackageEditorConfirmEndActive
                 ) {
-                    viewModel.isConfirmingEndActive = false
                     Task { await viewModel.confirmEndActiveAndSave() }
                 }
             )
@@ -249,11 +291,15 @@ struct CoursePackageEditorView: View {
 
     private var endActiveConfirmationMessage: String {
         guard let existingActivePackage = viewModel.existingActivePackage else { return "" }
-        return String(
+        let message = String(
             format: String(localized: "coursePackageEditor.confirmEndActive.messageFormat"),
             existingActivePackage.displayName,
             viewModel.existingActivePackageBalance
         )
+        if let errorMessage = viewModel.errorMessage {
+            return errorMessage + "\n\n" + message
+        }
+        return message
     }
 
     /// Which date row has its calendar expanded under it -- the same

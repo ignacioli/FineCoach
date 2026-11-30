@@ -4101,6 +4101,39 @@
         }
       }
     },
+    "coursePackageEditor.activePackageChanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前课包已变化，需要重新确认。"
+          }
+        }
+      }
+    },
+    "coursePackageEditor.activePackageLoadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取当前课包失败，再试一次。"
+          }
+        }
+      }
+    },
+    "coursePackageEditor.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        }
+      }
+    },
     "coursePackageEditor.activeWarningFormat": {
       "extractionState": "manual",
       "localizations": {
