@@ -1,5 +1,6 @@
-import FineCoach
 import XCTest
+
+@testable import FineCoach
 
 /// Covers T035/T036 invariants: same-day upsert-as-edit semantics (including
 /// a cross-timezone midnight boundary via the injected `LocalCalendarProvider`
@@ -95,6 +96,101 @@ final class BodyMeasurementComparisonTests: XCTestCase {
     }
 
     // MARK: - Unit-switch semantics (M1B-FR-025/D-005)
+
+    func testBuiltInBodyDisplayUsesOneDecimalHalfUpAndNormalizesZero() throws {
+        let cases = [
+            ("72", "72"), ("72.0", "72"), ("72.25", "72.3"),
+            ("72.24", "72.2"), ("72.05", "72.1"), ("0", "0"),
+            ("-0", "0"), ("-0.04", "0"), ("-0.05", "-0.1"), ("-72.25", "-72.3"),
+        ]
+        for unit in ["kg", "cm", "%"] {
+            for (raw, expected) in cases {
+                let stored = try DecimalValue(raw)
+                let before = stored.canonicalString
+                XCTAssertEqual(
+                    BodyMeasurementDisplayFormatting.value(stored, unit: unit, isBuiltIn: true), expected)
+                XCTAssertEqual(stored.canonicalString, before)
+            }
+        }
+    }
+
+    func testCustomBodyDisplayPreservesPrecisionEvenForBuiltInUnitNames() throws {
+        let stored = try DecimalValue("72.250123")
+        for unit in ["kg", "cm", "%", "lb", "in", "自定义单位"] {
+            XCTAssertEqual(
+                BodyMeasurementDisplayFormatting.value(stored, unit: unit, isBuiltIn: false),
+                stored.canonicalString)
+        }
+    }
+
+    @MainActor
+    func testBodyListAndHistorySharePrecisionWithoutChangingInputOrStoredMeasurements() throws {
+        let directory = try TemporaryProtectedDirectory()
+        let controller = try PersistenceController(
+            storeURL: directory.url.appendingPathComponent("body-display.sqlite"), inMemory: true)
+        let useCases = BodyDataUseCases(
+            repository: CoreDataBodyDataRepository(writer: controller.writer), clock: TestClock(utcDate: now),
+            calendarProvider: TestCalendarProvider(timeZone: TimeZone(secondsFromGMT: 0)!), ids: SystemIDGenerator())
+        let suite = "BodyDisplayTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = BodyDataUnitPreferences(defaults: defaults)
+        let list = BodyDataListViewModel(studentID: studentID, useCases: useCases, unitPreferences: preferences)
+        let cases: [(BuiltInBodyMetric, DecimalValue, String, String)] = [
+            (
+                .weight,
+                try BuiltInUnitConversion.canonicalKilograms(fromDisplayed: DecimalValue("160"), unit: .pounds), "72.6",
+                "160"
+            ),
+            (
+                .height,
+                try BuiltInUnitConversion.canonicalCentimeters(fromDisplayed: DecimalValue("70"), unit: .inches),
+                "177.8", "70"
+            ),
+            (.bodyFatPercent, try DecimalValue("18.25"), "18.3", "18.3"),
+            (.waist, try DecimalValue("72.25"), "72.3", "28.44"),
+        ]
+        for (builtIn, stored, metricText, imperialText) in cases {
+            let metric = try builtIn.makeDefinition(now: now)
+            let measurement = try BodyMeasurement(
+                id: makeID(1), studentID: studentID, metricID: metric.id,
+                localCalendarDay: LocalDate(year: 2026, month: 9, day: 1), value: stored,
+                enteredUnit: builtIn.canonicalUnit, createdAtUTC: now, updatedAtUTC: now)
+            let before = measurement.value.canonicalString
+            let entry = BodyMeasurementEntryViewModel(
+                studentID: studentID, metricID: metric.id, useCases: useCases, unitPreferences: preferences)
+            entry.metric = metric
+            entry.valueText = "72.2500"
+            list.latestByMetric[metric.id] = measurement
+            entry.setWeightDisplayUnit(.kilograms)
+            entry.setLengthDisplayUnit(.centimeters)
+            XCTAssertEqual(list.latestDisplay(for: metric).value, metricText)
+            XCTAssertEqual(entry.displayValue(for: measurement), "\(metricText) \(builtIn.canonicalUnit)")
+            entry.setWeightDisplayUnit(.pounds)
+            entry.setLengthDisplayUnit(.inches)
+            let imperialUnit = builtIn.unitRuleKind == .weight ? "lb" : (builtIn.unitRuleKind == .length ? "in" : "%")
+            XCTAssertEqual(list.latestDisplay(for: metric).value, imperialText)
+            XCTAssertEqual(entry.displayValue(for: measurement), "\(imperialText) \(imperialUnit)")
+            entry.setWeightDisplayUnit(.kilograms)
+            entry.setLengthDisplayUnit(.centimeters)
+            XCTAssertEqual(list.latestDisplay(for: metric).value, metricText)
+            XCTAssertEqual(entry.displayValue(for: measurement), "\(metricText) \(builtIn.canonicalUnit)")
+            XCTAssertEqual(entry.valueText, "72.2500")
+            XCTAssertEqual(measurement.value.canonicalString, before)
+        }
+        let custom = try BodyMetricDefinition.makeCustom(
+            id: metricID, studentID: studentID, name: "虚构指标", unit: "kg", now: now)
+        let measurement = try BodyMeasurement(
+            id: makeID(2), studentID: studentID, metricID: custom.id,
+            localCalendarDay: LocalDate(year: 2026, month: 9, day: 1), value: DecimalValue("72.250123"),
+            enteredUnit: "kg", createdAtUTC: now, updatedAtUTC: now)
+        let entry = BodyMeasurementEntryViewModel(
+            studentID: studentID, metricID: custom.id, useCases: useCases, unitPreferences: preferences)
+        entry.metric = custom
+        list.latestByMetric[custom.id] = measurement
+        XCTAssertEqual(list.latestDisplay(for: custom).value, "72.250123")
+        XCTAssertEqual(entry.displayValue(for: measurement), "72.250123 kg")
+    }
 
     func testBuiltInUnitConversionIsDisplayOnlyAndRoundTrips() throws {
         let canonicalKg = try DecimalValue("70")
