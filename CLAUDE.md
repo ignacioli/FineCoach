@@ -80,9 +80,14 @@ ignored toolchain directories; the script chooses the subtrees.
   to the Feature-screen structural-assertion restriction. iOS is unchanged.
   Android build and test commands will be recorded in `AGENTS.md` at S0-02.
 - Store distribution and a manual VoiceOver script are not acceptance
-  gates unless the product owner adds them. Do not set
-  `ITSAppUsesNonExemptEncryption` to `NO` or claim an encryption
-  exemption.
+  gates unless the product owner adds them.
+- `ITSAppUsesNonExemptEncryption` is `NO` in `FineCoach-Info.plist`
+  by product-owner decision (2026-11-30, option B in
+  `docs/distribution/testflight-readiness.md` D3): the app only uses
+  Apple-provided encryption (CryptoKit, CommonCrypto) for local files.
+  Adding any other encryption (a third-party or proprietary algorithm,
+  or encrypted network transfer) needs a new product-owner decision
+  on this key before it ships.
 
 ## Checkpoint completion — structural evidence per checkpoint, human walkthrough per milestone
 

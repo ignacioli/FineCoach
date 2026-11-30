@@ -50,7 +50,7 @@
 - `IPHONEOS_DEPLOYMENT_TARGET = 18.0`，`TARGETED_DEVICE_FAMILY = 1`（只支持 iPhone，`project.pbxproj:2724`）。
 - 显示名 `精练教练`，分类 `public.app-category.sports`，开发语言 `zh-Hans`（`project.pbxproj:2753-2755`）。
 - AppIcon 有 1024×1024 的浅色、深色、着色三版（`AppIcon.appiconset/Contents.json`）。
-- `FineCoach-Info.plist` 和生成的 Info.plist 键里**没有** `ITSAppUsesNonExemptEncryption`。按硬约束，本轮不添加。
+- `FineCoach-Info.plist` 和生成的 Info.plist 键里**没有** `ITSAppUsesNonExemptEncryption`。按硬约束，本轮不添加。（2026-11-30 已按 D3 选项 B 添加为 `NO`。）
 - `FineCoach-Info.plist` 里 `com.finecoach.backup` 同时出现在 `UTExportedTypeDeclarations` 和 `UTImportedTypeDeclarations`。这不影响本轮，列为后续观察项；上传校验是否告警，待第一次归档时确认。
 
 ## 3. 动作库署名
@@ -86,7 +86,7 @@
   - 备份调用在 `Core/Backup/BackupImporter.swift:15,53,65`，档案调用在 `Core/Archive/ArchiveFileCodec.swift:201-205,332,498`。
 - 另外有两处只用 `SHA256` 做标识派生，不做加密：`ArchiveIdentityService.swift:68`、`ArchiveComparisonAdapter.swift:43`。
 - App 没有任何网络传输，所以加密只保护落在文件里的用户数据。
-- 工程里没有 `ITSAppUsesNonExemptEncryption`，所以每次上传后，App Store Connect 都会问这个问题。
+- 2026-11-30 起，`FineCoach-Info.plist` 设置 `ITSAppUsesNonExemptEncryption = NO`（见 D3 选项 B），上传后不再询问。此前（含 1.0.1 (5)）的构建都没有这个键，需要在页面上回答。
 
 ## 5. 需要负责人决定的事项
 
@@ -117,6 +117,8 @@
 - 风险：如果改的是 App 的 Bundle ID，系统会把它当成另一个 App。TestFlight 版本和本机签名版本 Bundle ID 一样时会互相覆盖安装（覆盖时数据是否保留，待核实）；改名后两者可以并存，但数据不互通，只能用「备份与恢复」迁移。
 
 ### D3. 出口合规怎么回答
+
+> **负责人决定（2026-11-30）：改用选项 B。** 负责人确认 FineCoach 不涉及「需要申报的算法」，以后大概率也不会使用，与历次问卷的回答「None of the algorithms mentioned above」一致（依据仍是 §4：只用 Apple 系统自带的 CryptoKit 和 CommonCrypto 加密本地文件，无私有算法、无第三方加密库、无网络传输）。`FineCoach-Info.plist` 写入 `ITSAppUsesNonExemptEncryption = NO`，从下一次上传起 App Store Connect 不再询问。新增任何其他加密（第三方或私有算法、加密网络传输）之前，必须由负责人重新决定这个键。
 
 > **结论记录（2026-11-20，负责人）**：build 0.3.0 (1) 在 App Store Connect 的 App Encryption Documentation 里选了「None of the algorithms mentioned above」，依据 §4 的事实：加密只用 Apple 系统自带的 CryptoKit（AES-GCM）和 CommonCrypto（PBKDF2），没有私有算法，没有自带加密库，没有网络传输。保存后该 build 状态变为 Ready to Submit。仍未在 Info.plist 里设置 `ITSAppUsesNonExemptEncryption`，所以之后每个 build 都要在页面上重新回答；这是负责人的声明，需要在加密或豁免状态变化时重新审视。
 
