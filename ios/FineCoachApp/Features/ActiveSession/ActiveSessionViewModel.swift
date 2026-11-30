@@ -47,8 +47,8 @@ struct RecordFloatRequest: Equatable, Sendable {
     let sequence: Int
 }
 
-/// The coach-facing credit question or notice shown after a Session
-/// finishes (M1B-FR-013/014). Appointment-linked debits need no prompt.
+/// The coach-facing pre-finish ad-hoc question or post-finish notice.
+/// Appointment-linked debits need no credit-choice prompt.
 enum SessionCreditPrompt: Equatable {
     /// Ad-hoc Session: debit the current active package or not.
     case adhocChoice(CoursePackage, balance: Int)
@@ -162,9 +162,16 @@ final class ActiveSessionViewModel: ObservableObject {
     /// explicit id addressing -- at most one row may be expanded at a
     /// time; setting this to a different id auto-collapses the other).
     @Published var editingSetID: StableUUID?
-    /// Set after finishing when the coach must answer a credit question;
+    /// Ad-hoc confirmation before finish, or a settlement notice afterward;
     /// the summary page is pushed only once this is resolved.
     @Published var creditPrompt: SessionCreditPrompt?
+    @Published private(set) var finishConfirmationPresented = false
+    @Published private(set) var isPreparingFinish = false
+
+    private enum ConfirmedFinishChoice {
+        case debit(CoursePackage)
+        case skip
+    }
     /// "上次" per Exercise for this Student (experience P0-D1). Loaded once
     /// with the Session; a failed read only hides the reference.
     @Published private(set) var lastPerformances: LastExercisePerformanceLookup = .empty
@@ -769,8 +776,10 @@ final class ActiveSessionViewModel: ObservableObject {
         session?.exercises.first { $0.sets.contains { $0.id == setID } }
     }
 
-    func requestFinish() {
-        guard let session else {
+    func requestFinish() async {
+        guard let session, session.state == .inProgress, !isPreparingFinish,
+            !isMutationInFlight, !finishConfirmationPresented, creditPrompt == nil, presentedSheet == nil
+        else {
             return
         }
         if case .failed = saveStatus {
@@ -782,10 +791,48 @@ final class ActiveSessionViewModel: ObservableObject {
         }
         let gate = session.finishGate
         if gate == .canComplete {
-            Task { await finishNow() }
+            isPreparingFinish = true
+            await prepareFinishConfirmation()
             return
         }
         presentedSheet = .finish(gate)
+    }
+
+    /// Read-only preparation; does not pause the rest timer or mutate drafts.
+    private func prepareFinishConfirmation() async {
+        defer { isPreparingFinish = false }
+        guard let session, session.state == .inProgress, session.finishGate == .canComplete,
+            !finishConfirmationPresented, creditPrompt == nil
+        else { return }
+        if case .failed = saveStatus { return }
+        do {
+            if let choice = try await creditSettlement?.adhocChoiceBeforeFinish(session) {
+                creditPrompt = .adhocChoice(choice.package, balance: choice.balance)
+            } else {
+                finishConfirmationPresented = true
+            }
+        } catch {
+            present(error)
+        }
+    }
+
+    func cancelFinishConfirmation() {
+        guard !isMutationInFlight else { return }
+        finishConfirmationPresented = false
+        if session?.state == .inProgress { creditPrompt = nil }
+    }
+
+    func confirmFinish() async {
+        guard finishConfirmationPresented, !isMutationInFlight else { return }
+        if case .failed = saveStatus { return }
+        finishConfirmationPresented = false
+        await finishNow()
+    }
+
+    func finishWithoutCreditDebit() async {
+        guard case .adhocChoice = creditPrompt, session?.state == .inProgress, !isMutationInFlight else { return }
+        if case .failed = saveStatus { return }
+        await run { try await self.finishNowThrowing(choice: .skip) }
     }
 
     func confirmDurationReview(_ seconds: String) async {
@@ -797,7 +844,7 @@ final class ActiveSessionViewModel: ObservableObject {
             )
         }
         if session?.finishGate == .canComplete, session?.coachAdjustedDurationSeconds != nil {
-            requestFinish()
+            await requestFinish()
         }
     }
 
@@ -839,13 +886,30 @@ final class ActiveSessionViewModel: ObservableObject {
         await run { try await self.finishNowThrowing() }
     }
 
-    private func finishNowThrowing() async throws {
+    private func finishNowThrowing(choice: ConfirmedFinishChoice? = nil) async throws {
         let finished = try await signposts.measureSessionFinish {
             try await self.useCases.finish(sessionID: self.sessionID)
         }
         // Set before `session` so the view holds the summary push until the
         // coach has answered (M1B-FR-013/014).
-        creditPrompt = await settleCredits(for: finished)
+        switch choice {
+        case .debit(let package):
+            do {
+                if let outcome = try await creditSettlement?.settleConfirmedAdhocDebit(finished, package: package),
+                    case .packageUnusable(let current, let reason) = outcome
+                {
+                    creditPrompt = .unusable(current, reason)
+                } else {
+                    creditPrompt = nil
+                }
+            } catch {
+                creditPrompt = .failed(package)
+            }
+        case .skip:
+            creditPrompt = nil
+        case nil:
+            creditPrompt = await settleCredits(for: finished)
+        }
         session = finished
         expireDeletedSetUndo()
         clearRest()
@@ -884,9 +948,15 @@ final class ActiveSessionViewModel: ObservableObject {
     /// "扣 1 课时" on the ad-hoc question. Returns whether the prompt is
     /// resolved; on failure the prompt turns into the matching notice.
     func debitAdhocSession() async -> Bool {
+        guard !isMutationInFlight else { return false }
         guard case .adhocChoice(let package, _) = creditPrompt, let session, let creditSettlement else {
             creditPrompt = nil
             return true
+        }
+        if session.state == .inProgress {
+            if case .failed = saveStatus { return false }
+            let finished = await run { try await self.finishNowThrowing(choice: .debit(package)) }
+            return finished && creditPrompt == nil
         }
         do {
             try await creditSettlement.debitAdhocSession(packageID: package.id, sessionID: session.id)
@@ -902,6 +972,7 @@ final class ActiveSessionViewModel: ObservableObject {
 
     /// "不扣课" / scrim tap: nothing is written to the ledger.
     func skipCreditDebit() {
+        guard !isMutationInFlight else { return }
         creditPrompt = nil
     }
 

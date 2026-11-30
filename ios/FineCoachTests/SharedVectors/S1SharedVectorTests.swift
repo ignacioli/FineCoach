@@ -135,7 +135,9 @@ final class S1SharedVectorTests: XCTestCase {
                 try await studentCases.create(draft: StudentDraft(displayName: "虚构甲", sex: .female))
             }
             func package(_ s: StableUUID) async throws -> CoursePackage {
-                try await credits.createActivePackage(studentID: s, name: nil, totalCredits: a["totalCredits"] as! Int, startDate: nil, endDate: nil)
+                try await credits.createActivePackage(
+                    studentID: s, observedActivePackageID: nil, name: nil, totalCredits: a["totalCredits"] as! Int,
+                    startDate: nil, endDate: nil)
             }
             func complete(_ s: StableUUID) async throws -> Session {
                 let session = try await sessions.startOrOpen(studentID: s)

@@ -137,6 +137,7 @@ Agent 负责分类、影响分析和整理证据；人类主要负责审阅新�
 
 | ID | 代码 | 来源 | 消费者（feature） | 状态 |
 |---|---|---|---|---|
+| `DS-KEYBOARD-ACCESSORY-ROW` | `FCKeyboardAccessoryRow` | FIX-01a（2026-11-26 批准） | ActiveSession | iOS 1.0.1 实现；宿主验证待跑 |
 | `DS-AMBIENT-SCENE` | `FCAmbientEmptyScene` | README §9 / §14.2 / C30 | Today、Calendar | 已实现，负责人 2026-10-30 模拟器与真机走查通过 |
 | `DS-BASE` | `FCPrimitives`、`FCSemanticColors`、`FCFont`、`FCTextStyle`、`FCFontWeightVariant` | README §2–§5 | 全部 | L0 全自动 |
 | `DS-BUTTON` | `FCButton`、`FCSecondaryButton`、`FCLinkButton` | §8 主按钮 / 次按钮 / 链接式按钮 | 主按钮 27 个文件；次按钮 1 个（2026-10-22 起增加分享预览「完成」、训练总结「跳过分享」）；链接按钮 13 个 | 稳定 |
@@ -328,6 +329,15 @@ P7 15/36/37 D 类修复：37 原因复用上述多行最小高；15 cardio 与 3
 - **不变量**：按钮视觉保持 36 高，点击区补足到 44（自动：源码中有 `minHeight: 44`）；取消在左、确认在右（人工）；固定宽 300，见 CG-6。
 - **复用边界**：所有破坏性或不可逆操作的确认都用它；不使用系统 `.alert` / `.confirmationDialog`。
 
+##### iOS 1.0.1 · FIX-01 结束训练（IOS-101-D02）
+
+- **批准来源**：FIX-01a `051bd336-66e5-801f-8009-01fdec85a2ad`（输入时隐藏结束按钮与休息条）、FIX-01b `051bd336-66e5-801f-8009-01fdec94c379`（结束确认）；三出口画板 FIX-01c `051bd336-66e5-801f-8009-05d49220ab74`。复用 `FCConfirmationDialog`，三出口通过可选次要 action 扩展现有组件，不新增组件或 token。
+- **FIX-01b 用法**：仅在 `finishGate == .canComplete`，且不是「临时训练 + 可用课包」时显示。标题 key `session.finish.confirm.title`；说明格式 key `session.finish.confirm.messageFormat`（xcstrings plural，N 为本次 completedSetCount）；左侧 `session.finish.continue` 取消，右侧 `session.action.finish` 确认。点取消或遮罩不结束、不写库、不动草稿与休息计时。
+- **三项竖排变体（FIX-01-D01）**：仅临时训练有可用课包的结束前选择使用（`secondaryAction != nil`），不叠 FIX-01b。批准板为 Foundations / FIX-01c `051bd336-66e5-801f-8009-05d49220ab74`。标题 `sessionCredit.finish.title`「本次训练扣课吗？」；说明 `sessionCredit.finish.messageFormat`「当前课包剩余 N 课时。结束后进入训练总结，不能再继续记录。」。自上而下 `sessionCredit.finish.debit`（扣 1 课时并结束，`action.primary` 底 / `action.on` 字）、`sessionCredit.finish.skip`（不扣课并结束，`surface.selected` 底 / `action.primary` 字）、`session.finish.continue`（继续训练，同第二项样式）。按钮 `callout` 600、`radius.dialogAction`，宽 268（既有卡片 300 减两侧 `space.4`），默认视觉高 36（README §8 的组件尺寸，无精确 token，沿用组件常量），视觉间距 `space.2` 8；点击区高 44 = `space.8 + space.3`，相邻点击区紧接，中心距 44，从而视觉间距为 8。大字换行时随文字增长；窄屏沿用卡片收窄规则。点遮罩和 accessibility escape 调用 cancelAction，即「继续训练」同一路径，不结束、不写库。仅前两项结束训练；扣课与失败提示保持原样。
+- **2b 差异清单**：结束前标题由 `sessionCredit.adhoc.title` → 新 key `sessionCredit.finish.title`，旧 key 及结束后场景保留；三项按钮由换行 padding 撑高且点击区间另加 8 → 默认视觉高 36、视觉间距 8；遮罩由 binding 取消 → 直接调用继续训练 handler。FIX-01b 与其他两按钮消费者刻意保持。
+- **差异清单**：训练页底部：键盘可见时原仅藏休息条 → 同时移除结束按钮，防误触；canComplete 原直接结束 → 先确认，防不可逆误触；临时可用课包原结束后两出口 → 结束前三出口，允许无写入取消；时长复核、草稿/空训练分支、保存失败拦截及结束后预约自动扣课和不可用提示刻意保留。
+- **不变量**：三出口顺序 primary → secondary → cancel，全部复用组件按钮的 44pt 点击区与文字换行规则；取消不变更持久状态，选择期间不写 ledger，重复点结束不并发产生多个确认（自动：`SessionCreditSettlementTests` 新增确认场景；外观由本轮报告的真机清单验证）。
+
 ### 4.5 状态、身份与图形
 
 #### `DS-STATUS` 状态标签与徽标
@@ -491,6 +501,16 @@ C 类，只补规则，默认字号下外观不变：
 #### 已退役：`DS-MORE-MENU` 「…」菜单（2026-10-27）
 
 `FCMoreMenu` 已删除（README §10 C27，同时关闭 2026-10-21 走查 W-01）。原来的三处用法：分区标题行「删除分区」→ 左滑；提示行「暂不提醒 14 天」→ 左滑；记录指标页头「停用 / 恢复指标」→ 页面底部操作行。以后不要再加「…」菜单：改数据的操作用可见按钮、左滑或页面底部操作行。同类的行内系统 `Menu`（模板编辑动作行的蓝字「移出分区」，自 M1-B 起使用系统强调蓝）同时改为左滑「移入分区」。
+
+### `DS-KEYBOARD-ACCESSORY-ROW` 键盘完成行（FIX-01a）
+
+- **依据与范围**：Penpot「M1-B G5 Design」/ Foundations，板 `051bd336-66e5-801f-8009-01fdec85a2ad`，负责人 2026-11-26 批准。C 类 anatomy 补齐、D 类实现修复；训练页使用的独立 DesignSystem 控件，不迁移其他消费者。
+- **结构 / 尺寸**：一个 plain Button 包含右对齐「完成」，整行撑满父容器；普通字号高 44，Dynamic Type 需要时允许增高（README §7.3 / DS-BASE 最小触控高度约定，没有 44 的命名 token）。右内边距 `space.4`；`surface.page` 底，顶部复用 `FCListRowDivider`（README §6 的 1pt `surface.divider`）；无圆角、胶囊、玻璃、阴影。`headline` / `action.primary`，复用 `session.keyboard.done`。
+- **交互 / 状态**：全行矩形命中区，左侧空白与文字执行同一收键盘 action。页面仅键盘显示时插入一个实例；由独立、零间距的 bottom `safeAreaInset` 提供宽度和键盘避让，横向忽略 container safe area；不嵌入系统 keyboard toolbar。不修改底部结束训练操作或重量聚焦描边。
+- **无障碍**：一个 Button，名称「完成」，identifier `FCAccessibilityID.activeSessionKeyboardDone` 在 Button 上；字体随 Dynamic Type 缩放，分割线对无障碍隐藏。
+- **自动不变量**：token、plain 样式、满宽 label 的矩形命中区、最小高度、顶部分割线与可访问名称由 `ComponentCatalogTests.testKeyboardAccessoryRowContract` 覆盖（组件源码合同检查）。
+- **人工不变量**：iOS 18/26 实际键盘贴合、进出动画、焦点切换无闪烁、横屏宽度与 VoiceOver 读法。浮动 / 拆分键盘不跟随悬浮键盘位置：跟随系统 bottom safe area，在页面底部显示一整行；外接键盘无软件键盘时随系统 hide 通知移除，不因焦点单独显示。宿主真机确认系统通知及布局差异。
+- **保留 / 移除**：保留既有收键盘 action、key、identifier、聚焦描边和底部动作；移除 `.keyboard` ToolbarItemGroup 与其 FCLinkButton，替换为此整行。
 
 ### 4.9 阶段 C 空态环境动效（2026-10-30 已定稿）
 
