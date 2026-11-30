@@ -102,8 +102,8 @@ final class BodyDataListViewModel: ObservableObject {
     /// A metric's latest recorded value and unit in its currently preferred
     /// display form -- built-in weight/length metrics are converted through
     /// `BuiltInUnitConversion` using the coach's saved display-unit
-    /// preference (mirrors `BodyMeasurementEntryViewModel.displayValue(for:)`);
-    /// percent and custom metrics show their stored value/unit unchanged.
+    /// preference. Built-in kg/cm/% text uses S3-D22 precision; custom
+    /// metrics show their stored value/unit unchanged.
     /// With no recorded measurement the value is "—" and the unit is the one
     /// a new entry would use (owner 2026-09-29, T069k).
     func latestDisplay(for metric: BodyMetricDefinition) -> (value: String, unit: String) {
@@ -115,17 +115,25 @@ final class BodyDataListViewModel: ObservableObject {
             let converted =
                 (try? BuiltInUnitConversion.weight(canonicalKilograms: measurement.value, displayedAs: unit))
                 ?? measurement.value
-            return (converted.canonicalString, unit.rawValue)
+            return (
+                BodyMeasurementDisplayFormatting.value(converted, unit: unit.rawValue, isBuiltIn: true), unit.rawValue
+            )
         case (.builtIn, .length):
             let unit = unitPreferences.lengthUnit
             guard let measurement else { return (String(localized: "bodyData.noValue"), unit.rawValue) }
             let converted =
                 (try? BuiltInUnitConversion.length(canonicalCentimeters: measurement.value, displayedAs: unit))
                 ?? measurement.value
-            return (converted.canonicalString, unit.rawValue)
+            return (
+                BodyMeasurementDisplayFormatting.value(converted, unit: unit.rawValue, isBuiltIn: true), unit.rawValue
+            )
         default:
             guard let measurement else { return (String(localized: "bodyData.noValue"), metric.currentUnit) }
-            return (measurement.value.canonicalString, measurement.enteredUnit)
+            return (
+                BodyMeasurementDisplayFormatting.value(
+                    measurement.value, unit: measurement.enteredUnit, isBuiltIn: metric.kind == .builtIn),
+                measurement.enteredUnit
+            )
         }
     }
 

@@ -170,6 +170,22 @@ public struct BodyMeasurementDayIndex: Equatable, Sendable {
     }
 }
 
+/// Text formatting after unit conversion (S3-D22). Never use the rounded
+/// text as input for storage or conversion; custom metrics retain their precision.
+public enum BodyMeasurementDisplayFormatting {
+    public static func value(_ value: DecimalValue, unit: String, isBuiltIn: Bool) -> String {
+        guard isBuiltIn, ["kg", "cm", "%"].contains(unit) else {
+            return value.canonicalString
+        }
+        var input = value.decimal
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &input, 1, .plain)
+        // DecimalValue removes trailing zeros and normalizes negative zero.
+        return (try? DecimalValue(NSDecimalNumber(decimal: rounded).stringValue))?.canonicalString
+            ?? value.canonicalString
+    }
+}
+
 /// Pure, read-only display conversions for built-in metrics (M1B-FR-025/
 /// D-005). These NEVER write back to storage -- callers get a converted
 /// number to *show*, and the canonical `value` on the `BodyMeasurement` is

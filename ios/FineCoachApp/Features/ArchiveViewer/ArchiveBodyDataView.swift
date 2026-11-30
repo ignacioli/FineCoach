@@ -89,10 +89,12 @@ struct ArchiveMetricHistoryView: View {
                 )
                 FCSectionLabel(String(localized: "bodyMeasurementEntry.historySection"))
                 ForEach(Array(measurements), id: \.localDay) { measurement in
-                    let quantity = metric.map { model.converter.measurement(measurement, of: $0) }
+                    let quantity = metric.map {
+                        ArchiveBodyPresentation.display(measurement, of: $0, converter: model.converter)
+                    }
                     BodyMeasurementHistoryRow(
                         dateText: measurement.localDay.canonicalString,
-                        valueText: quantity.map { "\($0.value.canonicalString) \($0.unit)" } ?? ""
+                        valueText: quantity.map { "\($0.value) \($0.unit)" } ?? ""
                     ) { EmptyView() }
                 }
             }
@@ -108,6 +110,22 @@ struct ArchiveMetricHistoryView: View {
 }
 
 enum ArchiveBodyPresentation {
+    static func display(
+        _ measurement: ArchiveBodyMeasurement, of metric: ArchiveBodyMetric, converter: ArchiveDisplayConverter
+    ) -> (value: String, unit: String) {
+        let quantity = converter.measurement(measurement, of: metric)
+        let isBuiltIn: Bool
+        if case .builtIn = metric.kind {
+            isBuiltIn = true
+        } else {
+            isBuiltIn = false
+        }
+        return (
+            BodyMeasurementDisplayFormatting.value(quantity.value, unit: quantity.unit, isBuiltIn: isBuiltIn),
+            quantity.unit
+        )
+    }
+
     static func name(_ metric: ArchiveBodyMetric) -> String {
         switch metric.kind {
         case .builtIn(let builtIn): return builtIn.displayName
@@ -122,7 +140,6 @@ enum ArchiveBodyPresentation {
         guard let latest = ((try? content.measurements(forMetricKey: metric.key)) ?? []).last else {
             return (String(localized: "bodyData.noValue"), metric.unit ?? "")
         }
-        let quantity = converter.measurement(latest, of: metric)
-        return (quantity.value.canonicalString, quantity.unit)
+        return display(latest, of: metric, converter: converter)
     }
 }

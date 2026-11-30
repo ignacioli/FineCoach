@@ -407,6 +407,29 @@ final class ArchiveViewerQueryTests: XCTestCase {
             ArchiveDisplayQuantity(value: dec("18.5"), unit: "%"))
     }
 
+    func testArchiveBodyPresentationUsesDisplayPrecisionWithoutChangingConvertedOrStoredValues() throws {
+        for builtIn in [BuiltInBodyMetric.weight, .height, .bodyFatPercent] {
+            let metric = try ArchiveBodyMetric(key: "m1", kind: .builtIn(builtIn))
+            let measurement = ArchiveBodyMeasurement(
+                metricKey: "m1", localDay: F.day(2026, 9, 1), value: dec("72.25"),
+                enteredUnit: builtIn.canonicalUnit)
+            let display = ArchiveBodyPresentation.display(measurement, of: metric, converter: settings(.kg, .cm))
+            XCTAssertEqual(display.value, "72.3")
+            XCTAssertEqual(display.unit, builtIn.canonicalUnit)
+            XCTAssertEqual(settings(.kg, .cm).measurement(measurement, of: metric).value.canonicalString, "72.25")
+            let imperial = ArchiveBodyPresentation.display(measurement, of: metric, converter: settings(.lb, .inch))
+            let expected = builtIn == .weight ? "159.28" : (builtIn == .height ? "28.44" : "72.3")
+            XCTAssertEqual(imperial.value, expected)
+            XCTAssertEqual(measurement.value.canonicalString, "72.25")
+        }
+        let metric = try ArchiveBodyMetric(key: "m2", kind: .custom, name: "虚构指标", unit: "cm")
+        let measurement = ArchiveBodyMeasurement(
+            metricKey: "m2", localDay: F.day(2026, 9, 1), value: dec("72.250123"), enteredUnit: "cm")
+        XCTAssertEqual(
+            ArchiveBodyPresentation.display(measurement, of: metric, converter: settings(.lb, .inch)).value,
+            "72.250123")
+    }
+
     func testCustomMetricsKeepTheUnitTheyWereEnteredIn() throws {
         let custom = try ArchiveBodyMetric(key: "m2", kind: .custom, name: "示例围度", unit: "cm")
         let neck = ArchiveBodyMeasurement(
