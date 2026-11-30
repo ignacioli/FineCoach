@@ -157,17 +157,17 @@ struct ActiveSessionView: View {
                 .background(FCSemanticColors.surfacePage)
             }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .toolbar {
-            // The weight and reps pads have no return key (2026-10-15).
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                FCLinkButton(title: String(localized: "session.keyboard.done")) {
+        // The outer inset reserves the keyboard-adjacent row before the
+        // existing bottom actions lay out. No system keyboard-toolbar chrome.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isKeyboardVisible {
+                FCKeyboardAccessoryRow {
                     UIApplication.shared.fcDismissKeyboard()
                 }
-                .accessibilityIdentifier(FCAccessibilityID.activeSessionKeyboardDone)
+                .ignoresSafeArea(.container, edges: .horizontal)
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(FCSemanticColors.surfacePage)
         // The single confirmation haptic for the whole page. It lives on this
         // stable ancestor -- not on a set row -- because the primary confirm
