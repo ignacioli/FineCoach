@@ -328,6 +328,14 @@ P7 15/36/37 D 类修复：37 原因复用上述多行最小高；15 cardio 与 3
 - **不变量**：按钮视觉保持 36 高，点击区补足到 44（自动：源码中有 `minHeight: 44`）；取消在左、确认在右（人工）；固定宽 300，见 CG-6。
 - **复用边界**：所有破坏性或不可逆操作的确认都用它；不使用系统 `.alert` / `.confirmationDialog`。
 
+##### iOS 1.0.1 · FIX-01 结束训练（IOS-101-D02）
+
+- **批准来源**：FIX-01a `051bd336-66e5-801f-8009-01fdec85a2ad`（输入时隐藏结束按钮与休息条）、FIX-01b `051bd336-66e5-801f-8009-01fdec94c379`（结束确认）；三出口画板 FIX-01c `051bd336-66e5-801f-8009-05d49220ab74`。复用 `FCConfirmationDialog`，三出口通过可选次要 action 扩展现有组件，不新增组件或 token。
+- **FIX-01b 用法**：仅在 `finishGate == .canComplete`，且不是「临时训练 + 可用课包」时显示。标题 key `session.finish.confirm.title`；说明格式 key `session.finish.confirm.messageFormat`（xcstrings plural，N 为本次 completedSetCount）；左侧 `session.finish.continue` 取消，右侧 `session.action.finish` 确认。点取消或遮罩不结束、不写库、不动草稿与休息计时。
+- **扣课选择**：临时训练有可用课包时，选择由结束后移到结束前；不再叠 FIX-01b。标题沿用 `sessionCredit.adhoc.title`，说明 `sessionCredit.finish.messageFormat`；按钮全宽竖排，自上而下 `sessionCredit.finish.debit`（扣 1 课时并结束，primary）、`sessionCredit.finish.skip`（不扣课并结束）、`session.finish.continue`（继续训练）。点遮罩等于继续训练。仅前两项结束训练，扣课只对已确认的原课包执行；实际不可扣时沿用结束后的失败提示。
+- **差异清单**：训练页底部：键盘可见时原仅藏休息条 → 同时移除结束按钮，防误触；canComplete 原直接结束 → 先确认，防不可逆误触；临时可用课包原结束后两出口 → 结束前三出口，允许无写入取消；时长复核、草稿/空训练分支、保存失败拦截及结束后预约自动扣课和不可用提示刻意保留。
+- **不变量**：三出口顺序 primary → secondary → cancel，全部复用组件按钮的 44pt 点击区与文字换行规则；取消不变更持久状态，选择期间不写 ledger，重复点结束不并发产生多个确认（自动：`SessionCreditSettlementTests` 新增确认场景；外观由本轮报告的真机清单验证）。
+
 ### 4.5 状态、身份与图形
 
 #### `DS-STATUS` 状态标签与徽标

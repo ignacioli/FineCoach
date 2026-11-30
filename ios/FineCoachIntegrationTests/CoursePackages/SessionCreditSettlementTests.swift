@@ -126,6 +126,301 @@
             return try await env.sessions.finish()
         }
 
+        // MARK: - FIX-01 / IOS-101-D02 pre-finish confirmation
+
+        private func readyToFinish(_ env: Environment) async throws -> ActiveSessionViewModel {
+            let model = ActiveSessionViewModel(
+                studentID: env.studentID, useCases: env.sessions, creditSettlement: env.settlement,
+                restTimerStore: RestTimerStore(), now: { self.now }
+            )
+            await model.load()
+            let active = try await env.sessions.addSessionOnlyExercise(
+                displayName: "虚构确认测试动作", recordMode: .weightReps
+            )
+            let exerciseID = try XCTUnwrap(active.exercises.last?.id)
+            let withSet = try await env.sessions.addSet(
+                exerciseID: exerciseID,
+                input: TrainingSetInput(
+                    recordMode: .weightReps, weightValue: "20", repetitionCount: "8", unit: .kilograms)
+            )
+            _ = try await env.sessions.confirmSet(setID: try XCTUnwrap(withSet.exercises.last?.sets.last?.id))
+            await model.load()
+            XCTAssertEqual(model.session?.finishGate, .canComplete)
+            return model
+        }
+
+        func testNoPackageConfirmationCancelThenConfirmFinishesOnlyOnce() async throws {
+            let env = try await makeEnvironment()
+            let model = try await readyToFinish(env)
+            let original = try XCTUnwrap(model.session)
+            let timer = RestTimerState(startedAt: now)
+            model.restTimer = timer
+            await model.requestFinish()
+            await model.requestFinish()
+            XCTAssertTrue(model.finishConfirmationPresented)
+            XCTAssertNil(model.creditPrompt)
+            XCTAssertEqual(model.session, original)
+            model.cancelFinishConfirmation()
+            await model.confirmFinish()
+            let persisted = try await env.sessions.loadActive(sessionID: original.id)
+            XCTAssertEqual(persisted?.state, .inProgress)
+            XCTAssertEqual(model.restTimer, timer)
+            await model.requestFinish()
+            await model.confirmFinish()
+            await model.confirmFinish()
+            XCTAssertEqual(model.session?.state, .completed)
+            XCTAssertNil(model.creditPrompt)
+            XCTAssertFalse(model.finishConfirmationPresented)
+            XCTAssertNil(model.restTimer)
+            let finished = try await env.history.fullSession(id: original.id)
+            XCTAssertEqual(finished.state, .completed)
+            try await env.controller.shutdownForTesting()
+        }
+
+        func testLinkedConfirmationCancelDoesNotDebitThenConfirmDebitsOnce() async throws {
+            let env = try await makeEnvironment()
+            let package = try await makePackage(env, totalCredits: 3)
+            let appointment = try await startFromAppointment(env)
+            let model = try await readyToFinish(env)
+            await model.requestFinish()
+            XCTAssertTrue(model.finishConfirmationPresented)
+            XCTAssertNil(model.creditPrompt)
+            model.cancelFinishConfirmation()
+            let before = try await env.credits.adjustments(packageID: package.id)
+            XCTAssertTrue(before.isEmpty)
+            let pending = try await env.appointments.appointment(id: appointment.id)
+            XCTAssertEqual(pending.status, .inProgress)
+            await model.requestFinish()
+            await model.confirmFinish()
+            await model.confirmFinish()
+            XCTAssertEqual(model.session?.state, .completed)
+            XCTAssertNil(model.creditPrompt)
+            let balance = try await env.credits.balance(packageID: package.id)
+            XCTAssertEqual(balance, 2)
+            let trail = try await env.credits.adjustments(packageID: package.id)
+            XCTAssertEqual(trail.map(\.reasonKind), [.sessionComplete])
+            try await env.controller.shutdownForTesting()
+        }
+
+        func testAdhocPreFinishChoiceCancelPreservesSessionAndLedgerThenDebitFinishes() async throws {
+            let env = try await makeEnvironment()
+            let package = try await makePackage(env, totalCredits: 3)
+            let model = try await readyToFinish(env)
+            let original = try XCTUnwrap(model.session)
+            model.restTimer = RestTimerState(startedAt: now)
+            let timer = model.restTimer
+            model.weight = "25"
+            await model.requestFinish()
+            await model.requestFinish()
+            XCTAssertEqual(model.creditPrompt, .adhocChoice(package, balance: 3))
+            XCTAssertFalse(model.finishConfirmationPresented)
+            XCTAssertEqual(model.session, original)
+            let previewTrail = try await env.credits.adjustments(packageID: package.id)
+            XCTAssertTrue(previewTrail.isEmpty)
+            model.cancelFinishConfirmation()
+            XCTAssertNil(model.creditPrompt)
+            XCTAssertEqual(model.session, original)
+            XCTAssertEqual(model.restTimer, timer)
+            XCTAssertEqual(model.weight, "25")
+            let active = try await env.sessions.loadActive(sessionID: original.id)
+            XCTAssertEqual(active?.state, .inProgress)
+            await model.requestFinish()
+            let resolved = await model.debitAdhocSession()
+            XCTAssertTrue(resolved)
+            _ = await model.debitAdhocSession()
+            XCTAssertEqual(model.session?.state, .completed)
+            XCTAssertNil(model.creditPrompt)
+            let trail = try await env.credits.adjustments(packageID: package.id)
+            XCTAssertEqual(trail.map(\.reasonKind), [.adhocSession])
+            let balance = try await env.credits.balance(packageID: package.id)
+            XCTAssertEqual(balance, 2)
+            try await env.controller.shutdownForTesting()
+        }
+
+        func testAdhocPreFinishSkipCompletesWithoutLedgerWrite() async throws {
+            let env = try await makeEnvironment()
+            let package = try await makePackage(env, totalCredits: 3)
+            let model = try await readyToFinish(env)
+            await model.requestFinish()
+            await model.finishWithoutCreditDebit()
+            await model.finishWithoutCreditDebit()
+            XCTAssertEqual(model.session?.state, .completed)
+            XCTAssertNil(model.creditPrompt)
+            let trail = try await env.credits.adjustments(packageID: package.id)
+            XCTAssertTrue(trail.isEmpty)
+            let note = try await env.history.creditSettlementNote(sessionID: try XCTUnwrap(model.session?.id))
+            XCTAssertNil(note)
+            try await env.controller.shutdownForTesting()
+        }
+
+        func testUnusableAdhocPackagesConfirmBeforeFinishAndKeepNotice() async throws {
+            for expired in [true, false] {
+                let env = try await makeEnvironment()
+                let package = try await makePackage(
+                    env, totalCredits: 1,
+                    endDate: expired ? try LocalDate(year: 2023, month: 11, day: 1) : nil
+                )
+                if !expired {
+                    try await env.credits.recordManualCorrection(
+                        packageID: package.id, direction: .debit, amount: 1, reasonText: "虚构余额调整"
+                    )
+                }
+                let model = try await readyToFinish(env)
+                let before = try await env.credits.adjustments(packageID: package.id)
+                let balanceBefore = try await env.credits.balance(packageID: package.id)
+                XCTAssertEqual(balanceBefore, expired ? 1 : 0)
+                await model.requestFinish()
+                XCTAssertTrue(model.finishConfirmationPresented)
+                XCTAssertNil(model.creditPrompt)
+                XCTAssertEqual(model.session?.state, .inProgress)
+                let afterRequest = try await env.credits.adjustments(packageID: package.id)
+                let balanceAfterRequest = try await env.credits.balance(packageID: package.id)
+                XCTAssertEqual(afterRequest, before)
+                XCTAssertEqual(balanceAfterRequest, balanceBefore)
+                await model.confirmFinish()
+                XCTAssertEqual(model.session?.state, .completed)
+                if case .unusable(let promptedPackage, let reason) = model.creditPrompt {
+                    XCTAssertEqual(promptedPackage.id, package.id)
+                    XCTAssertEqual(reason, expired ? .expired : .insufficientBalance)
+                } else {
+                    XCTFail("expected an unusable-package notice")
+                }
+                let after = try await env.credits.adjustments(packageID: package.id)
+                let balanceAfter = try await env.credits.balance(packageID: package.id)
+                XCTAssertEqual(after, before)
+                XCTAssertEqual(balanceAfter, balanceBefore)
+                try await env.controller.shutdownForTesting()
+            }
+        }
+
+        func testBalanceLostAfterChoiceEndsWithNoticeWithoutExtraDebit() async throws {
+            let env = try await makeEnvironment()
+            let package = try await makePackage(env, totalCredits: 1)
+            let model = try await readyToFinish(env)
+            await model.requestFinish()
+            try await env.credits.recordManualCorrection(
+                packageID: package.id, direction: .debit, amount: 1, reasonText: "虚构余额调整"
+            )
+            let resolved = await model.debitAdhocSession()
+            XCTAssertFalse(resolved)
+            XCTAssertEqual(model.session?.state, .completed)
+            XCTAssertEqual(model.creditPrompt, .unusable(package, .insufficientBalance))
+            let trail = try await env.credits.adjustments(packageID: package.id)
+            XCTAssertEqual(trail.map(\.reasonKind), [.manualCorrection])
+            try await env.controller.shutdownForTesting()
+        }
+
+        func testPackageReplacedAfterChoiceNeverDebitsReplacementOrOldPackage() async throws {
+            let env = try await makeEnvironment()
+            let offered = try await makePackage(env, totalCredits: 3)
+            let model = try await readyToFinish(env)
+            await model.requestFinish()
+            _ = try await env.credits.endPackage(packageID: offered.id)
+            let replacement = try await makePackage(env, totalCredits: 5)
+            let resolved = await model.debitAdhocSession()
+            XCTAssertFalse(resolved)
+            XCTAssertEqual(model.session?.state, .completed)
+            XCTAssertEqual(model.creditPrompt, .failed(offered))
+            for package in [offered, replacement] {
+                let trail = try await env.credits.adjustments(packageID: package.id)
+                XCTAssertTrue(trail.isEmpty)
+            }
+            try await env.controller.shutdownForTesting()
+        }
+
+        func testConfirmedAdhocDebitChecksPackageUsabilityInsideLedgerTransaction() async throws {
+            let env = try await makeEnvironment()
+            let package = try await makePackage(env, totalCredits: 3)
+            let model = try await readyToFinish(env)
+            let sessionID = try XCTUnwrap(model.session?.id)
+            _ = try await env.credits.endPackage(packageID: package.id)
+            do {
+                _ = try await env.credits.debitOnAdhocSession(
+                    packageID: package.id, sessionID: sessionID,
+                    requiringActivePackageOn: try LocalDate(year: 2023, month: 11, day: 14)
+                )
+                XCTFail("ended package must be rejected inside the transaction")
+            } catch DomainError.conflict {}
+            let expired = try await makePackage(
+                env, totalCredits: 3, endDate: try LocalDate(year: 2023, month: 11, day: 1)
+            )
+            do {
+                _ = try await env.credits.debitOnAdhocSession(
+                    packageID: expired.id, sessionID: sessionID,
+                    requiringActivePackageOn: try LocalDate(year: 2023, month: 11, day: 14)
+                )
+                XCTFail("expired package must be rejected inside the transaction")
+            } catch DomainError.conflict {}
+            for package in [package, expired] {
+                let trail = try await env.credits.adjustments(packageID: package.id)
+                XCTAssertTrue(trail.isEmpty)
+            }
+            try await env.controller.shutdownForTesting()
+        }
+
+        func testEmptyAndDraftFinishRequestsKeepExistingSheets() async throws {
+            let env = try await makeEnvironment()
+            let model = ActiveSessionViewModel(
+                studentID: env.studentID, useCases: env.sessions, creditSettlement: env.settlement)
+            await model.load()
+            await model.requestFinish()
+            guard case .finish(.abandonEmpty) = model.presentedSheet else {
+                return XCTFail("expected the existing empty-session flow")
+            }
+            model.returnToDrafts()
+            let ready = try await readyToFinish(env)
+            let exerciseID = try XCTUnwrap(ready.session?.exercises.last?.id)
+            _ = try await env.sessions.addSet(
+                exerciseID: exerciseID,
+                input: TrainingSetInput(
+                    recordMode: .weightReps, weightValue: "20", repetitionCount: "8", unit: .kilograms)
+            )
+            await ready.load()
+            await ready.requestFinish()
+            guard case .finish(.unresolvedDrafts) = ready.presentedSheet else {
+                return XCTFail("expected the existing unresolved-draft flow")
+            }
+            XCTAssertFalse(ready.finishConfirmationPresented)
+            XCTAssertNil(ready.creditPrompt)
+            XCTAssertEqual(ready.session?.state, .inProgress)
+            try await env.controller.shutdownForTesting()
+        }
+
+        func testDurationReviewStillPrecedesAnyFinishConfirmation() async throws {
+            let env = try await makeEnvironment()
+            let model = try await readyToFinish(env)
+            let session = try XCTUnwrap(model.session)
+            model.session = session.updatingTiming(
+                elapsedSeconds: session.elapsedSeconds, lastCheckpointUTC: now,
+                interruptionStartedAtUTC: nil, durationNeedsReview: true, now: now
+            )
+            await model.requestFinish()
+            guard case .durationReview = model.presentedSheet else {
+                return XCTFail("expected the existing duration-review flow")
+            }
+            XCTAssertFalse(model.finishConfirmationPresented)
+            XCTAssertNil(model.creditPrompt)
+            XCTAssertEqual(model.session?.state, .inProgress)
+            try await env.controller.shutdownForTesting()
+        }
+
+        func testFailedSaveBlocksFinishRequestAndConfirmation() async throws {
+            let env = try await makeEnvironment()
+            let model = try await readyToFinish(env)
+            model.saveStatus = .failed(revision: 1, retryable: true)
+            await model.requestFinish()
+            XCTAssertFalse(model.finishConfirmationPresented)
+            XCTAssertNil(model.creditPrompt)
+            XCTAssertEqual(model.session?.state, .inProgress)
+            model.saveStatus = .saved(revision: 1)
+            await model.requestFinish()
+            XCTAssertTrue(model.finishConfirmationPresented)
+            model.saveStatus = .failed(revision: 1, retryable: true)
+            await model.confirmFinish()
+            XCTAssertEqual(model.session?.state, .inProgress)
+            try await env.controller.shutdownForTesting()
+        }
+
         // MARK: - Appointment-linked finish
 
         func testLinkedFinishCompletesAppointmentAndDebitsExactlyOnce() async throws {

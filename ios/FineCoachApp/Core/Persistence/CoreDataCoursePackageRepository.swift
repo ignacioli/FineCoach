@@ -131,10 +131,13 @@ public struct CoreDataCoursePackageRepository: Sendable {
     /// race against a concurrent write) and the result is inserted, with the
     /// package's non-authoritative `remainingCredits` cache refreshed to
     /// match.
+    /// When `requiringActivePackageOn` is supplied, new entries also require
+    /// an active, unexpired package inside that same write transaction.
     public func recordIdempotentAdjustment(
         packageID: StableUUID,
         sourceEventKey: String,
         now: Date,
+        requiringActivePackageOn date: LocalDate? = nil,
         makeAdjustment: @escaping @Sendable (_ currentBalance: Int) throws -> CreditAdjustment
     ) async throws -> CreditAdjustment {
         try await writer.transaction { context in
@@ -149,6 +152,11 @@ public struct CoreDataCoursePackageRepository: Sendable {
                 in: context
             )
             let package = try CoursePackageManagedObjectMapping.makePackage(from: packageObject)
+            if let date {
+                guard package.status == .active, !package.isExpired(asOf: date) else {
+                    throw DomainError.conflict
+                }
+            }
             let existingAdjustments = try CoursePackageManagedObjectMapping.fetchAdjustments(
                 packageID: packageID.rawValue,
                 in: context

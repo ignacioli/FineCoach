@@ -128,7 +128,7 @@ struct ActiveSessionView: View {
             .padding(.bottom, FCPrimitives.space6)
         }
         .safeAreaInset(edge: .bottom) {
-            if viewModel.session?.state == .inProgress {
+            if viewModel.session?.state == .inProgress, !isKeyboardVisible {
                 VStack(spacing: FCPrimitives.space2) {
                     if !isKeyboardVisible, let restTimer = viewModel.restTimer {
                         RestTimerBar(
@@ -144,7 +144,7 @@ struct ActiveSessionView: View {
                         isEnabled: viewModel.canCompleteSession
                     ) {
                         UIApplication.shared.fcDismissKeyboard()
-                        viewModel.requestFinish()
+                        Task { await viewModel.requestFinish() }
                     }
                     .accessibilityIdentifier(FCAccessibilityID.activeSessionFinish)
                 }
@@ -271,6 +271,28 @@ struct ActiveSessionView: View {
         .fcConfirmationDialog(isPresented: creditPromptPresented) {
             creditDialog(viewModel.creditPrompt)
         }
+        .fcConfirmationDialog(
+            isPresented: Binding(
+                get: { viewModel.finishConfirmationPresented },
+                set: { if !$0 { viewModel.cancelFinishConfirmation() } }
+            )
+        ) {
+            FCConfirmationDialog(
+                title: String(localized: "session.finish.confirm.title"),
+                message: String.localizedStringWithFormat(
+                    String(localized: "session.finish.confirm.messageFormat"),
+                    viewModel.session?.completedSetCount ?? 0
+                ),
+                cancelAction: .init(
+                    title: String(localized: "session.finish.continue"),
+                    accessibilityIdentifier: "session.finish.continue"
+                ) { viewModel.cancelFinishConfirmation() },
+                confirmAction: .init(
+                    title: String(localized: "session.action.finish"),
+                    accessibilityIdentifier: "session.finish.confirm"
+                ) { Task { await viewModel.confirmFinish() } }
+            )
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(FCAccessibilityID.activeSessionRoot)
         .fullScreenCover(item: $viewModel.presentedSheet) { sheet in
@@ -352,7 +374,7 @@ struct ActiveSessionView: View {
         )
     }
 
-    /// Tapping the scrim is the same as "不扣课": nothing is written.
+    /// Before finish the scrim means "继续训练"; after finish it skips debit.
     private var creditPromptPresented: Binding<Bool> {
         Binding(
             get: { viewModel.creditPrompt != nil },
@@ -381,16 +403,27 @@ struct ActiveSessionView: View {
         }
         switch prompt {
         case .adhocChoice(_, let balance):
+            let isBeforeFinish = viewModel.session?.state == .inProgress
             return FCConfirmationDialog(
                 title: String(localized: "sessionCredit.adhoc.title"),
-                message: String(
-                    format: String(localized: "sessionCredit.adhoc.messageFormat"),
-                    packageName,
-                    "\(balance)"
-                ),
-                cancelAction: skip,
+                message: isBeforeFinish
+                    ? String.localizedStringWithFormat(
+                        String(localized: "sessionCredit.finish.messageFormat"), balance
+                    )
+                    : String(
+                        format: String(localized: "sessionCredit.adhoc.messageFormat"),
+                        packageName,
+                        "\(balance)"
+                    ),
+                cancelAction: isBeforeFinish
+                    ? .init(
+                        title: String(localized: "session.finish.continue"),
+                        accessibilityIdentifier: "session.finish.continue"
+                    ) { viewModel.cancelFinishConfirmation() } : skip,
                 confirmAction: .init(
-                    title: String(localized: "sessionCredit.adhoc.debit"),
+                    title: isBeforeFinish
+                        ? String(localized: "sessionCredit.finish.debit")
+                        : String(localized: "sessionCredit.adhoc.debit"),
                     accessibilityIdentifier: FCAccessibilityID.activeSessionCreditDebitConfirm
                 ) {
                     Task {
@@ -398,7 +431,17 @@ struct ActiveSessionView: View {
                             pushSummaryIfReady()
                         }
                     }
-                }
+                },
+                secondaryAction: isBeforeFinish
+                    ? .init(
+                        title: String(localized: "sessionCredit.finish.skip"),
+                        accessibilityIdentifier: "session.finish.withoutDebit"
+                    ) {
+                        Task {
+                            await viewModel.finishWithoutCreditDebit()
+                            pushSummaryIfReady()
+                        }
+                    } : nil
             )
         case .unusable(_, .expired):
             return FCConfirmationDialog(

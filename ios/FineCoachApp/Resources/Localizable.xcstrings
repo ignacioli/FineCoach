@@ -89,6 +89,78 @@
         }
       }
     },
+    "session.finish.confirm.messageFormat": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "已完成 %lld 组。结束后进入训练总结，不能再继续记录。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "session.finish.confirm.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束本次训练？"
+          }
+        }
+      }
+    },
+    "session.finish.continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续训练"
+          }
+        }
+      }
+    },
+    "sessionCredit.finish.debit": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扣 1 课时并结束"
+          }
+        }
+      }
+    },
+    "sessionCredit.finish.messageFormat": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前课包剩余 %lld 课时。结束后进入训练总结，不能再继续记录。"
+          }
+        }
+      }
+    },
+    "sessionCredit.finish.skip": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不扣课并结束"
+          }
+        }
+      }
+    },
     "shortcut.today.title": {
       "extractionState": "manual",
       "localizations": {
