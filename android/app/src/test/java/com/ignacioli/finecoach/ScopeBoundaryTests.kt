@@ -18,7 +18,8 @@ internal object ScopeBoundaryPolicy {
         // S1-D08 / T013c: only the notification adapter, Activity bridge and manifest are approved.
         "notifications" to Regex("\\b(?:NotificationManager(?:Compat)?|NotificationChannel|NotificationCompat|AlarmManager|POST_NOTIFICATIONS|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM)\\b"),
         "widgets" to Regex("\\b(?:AppWidgetProvider|AppWidgetManager|GlanceAppWidget|RemoteViews|LiveActivity)\\b|android\\.appwidget"),
-        "containers-and-sharing" to Regex("\\b(?:FcbkCodec|FcpaCodec|BackupFileCodec|ArchiveFileCodec|ShareReport|FileProvider|ACTION_SEND|ACTION_SEND_MULTIPLE|ACTION_OPEN_DOCUMENT|ACTION_CREATE_DOCUMENT)\\b", RegexOption.IGNORE_CASE),
+        "container-codecs" to Regex("\\b(?:FcbkCodec|FcpaCodec)\\b", RegexOption.IGNORE_CASE),
+        "containers-and-sharing" to Regex("\\b(?:BackupFileCodec|ArchiveFileCodec|ShareReport|FileProvider|ACTION_SEND|ACTION_SEND_MULTIPLE|ACTION_OPEN_DOCUMENT|ACTION_CREATE_DOCUMENT)\\b", RegexOption.IGNORE_CASE),
         "deferred-business-entry" to Regex("\\b(?:Appointment|Trend|Insight|Backup|Archive|ShareReport)(?:Screen|Route|Activity)\\b"),
     )
     private fun isMainActivity(path: String): Boolean = path.endsWith("MainActivity.kt")
@@ -26,6 +27,10 @@ internal object ScopeBoundaryPolicy {
     private data class ParsedCall(val signature: String, val arguments: String)
 
     internal fun stripCommentsPreservingStrings(source: String): String {
+        return stripComments(source, stripStrings = false)
+    }
+
+    private fun stripComments(source: String, stripStrings: Boolean): String {
         val out = StringBuilder(source.length)
         var index = 0
         var mode = Mode.CODE
@@ -50,13 +55,13 @@ internal object ScopeBoundaryPolicy {
                         }
                         startsWithAt("\"\"\"") -> {
                             mode = Mode.TRIPLE_QUOTED_STRING
-                            out.append("\"\"\"")
+                            out.append(if (stripStrings) " " else "\"\"\"")
                             index += 3
                         }
                         current == '"' -> {
                             mode = Mode.STRING
                             escaped = false
-                            out.append(current)
+                            out.append(if (stripStrings) ' ' else current)
                             index += 1
                         }
                         current == '\'' -> {
@@ -97,7 +102,7 @@ internal object ScopeBoundaryPolicy {
                     }
                 }
                 Mode.STRING -> {
-                    out.append(current)
+                    if (!stripStrings) out.append(current)
                     if (escaped) {
                         escaped = false
                     } else {
@@ -110,11 +115,11 @@ internal object ScopeBoundaryPolicy {
                 }
                 Mode.TRIPLE_QUOTED_STRING -> {
                     if (startsWithAt("\"\"\"")) {
-                        out.append("\"\"\"")
+                        if (!stripStrings) out.append("\"\"\"")
                         mode = Mode.CODE
                         index += 3
                     } else {
-                        out.append(current)
+                        if (!stripStrings || current == '\n') out.append(current)
                         index += 1
                     }
                 }
@@ -311,8 +316,15 @@ internal object ScopeBoundaryPolicy {
         // S2-D01: exact alarms belong only to the appointment adapter and manifest.
         val appointmentAlarmOwner = path.endsWith("/notifications/AppointmentReminders.kt") || path.endsWith("AndroidManifest.xml")
         forbidden.forEach { (kind, pattern) ->
-            val inspected = if (kind == "notifications" && notificationOwner)
-                sourceWithoutComments.replace(Regex("\\b(?:NotificationManager|NotificationChannel|AlarmManager|POST_NOTIFICATIONS)\\b"), "") else sourceWithoutComments
+            // S4 T012/T013: FCBK/FCPA codecs are approved only under core/interop/.
+            if (kind == "container-codecs" && path.contains("/core/interop/")) return@forEach
+            val inspected = when {
+                // S4 T012: frozen payload type names in interop strings are data, not sharing code.
+                kind == "containers-and-sharing" && path.contains("/core/interop/") -> stripComments(source, stripStrings = true)
+                kind == "notifications" && notificationOwner ->
+                    sourceWithoutComments.replace(Regex("\\b(?:NotificationManager|NotificationChannel|AlarmManager|POST_NOTIFICATIONS)\\b"), "")
+                else -> sourceWithoutComments
+            }
             val approved = if (appointmentAlarmOwner && kind in setOf("exact-alarms", "notifications"))
                 inspected.replace(Regex("\\b(?:SCHEDULE_EXACT_ALARM|setExactAndAllowWhileIdle)\\b"), "") else inspected
             require(!pattern.containsMatchIn(approved)) { "$kind: $path" }
@@ -432,6 +444,29 @@ class ScopeBoundaryTests {
             "ACTION_CREATE_DOCUMENT",
             "TrendRoute",
         ).forEach(::reject)
+    }
+    @Test fun interopSchemaStringsAreDataButSharingIdentifiersRemainForbidden() {
+        val interopPath = "main/java/com/ignacioli/finecoach/core/interop/FictionalSchema.kt"
+        val rawQuote = "\"\"\""
+        listOf("val type = \"ShareReport\"", "val type = ${rawQuote}ShareReport\n$rawQuote",
+            "val type = \"\\\"ShareReport\\\"\"").forEach { source ->
+            ScopeBoundaryPolicy.validateSource(interopPath, source)
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("Fictional.kt", source) }
+        }
+        listOf("FileProvider", "ACTION_SEND", "ACTION_SEND_MULTIPLE", "ACTION_OPEN_DOCUMENT", "ACTION_CREATE_DOCUMENT",
+            "ShareReport", "BackupFileCodec", "ArchiveFileCodec").forEach { identifier ->
+            listOf(identifier, "val type = \"ShareReport\"; $identifier", "val quote = '\"'; $identifier").forEach { source ->
+                assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(interopPath, source) }
+            }
+        }
+        // Other rules keep scanning strings even inside core/interop/.
+        listOf("ShareReportScreen", "ACTION_CREATE_SHORTCUT").forEach { identifier ->
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(interopPath, "\"$identifier\"") }
+        }
+        listOf("FcbkCodec", "FcpaCodec").forEach { codec ->
+            ScopeBoundaryPolicy.validateSource(interopPath, codec)
+            reject(codec)
+        }
     }
     @Test fun routesAreFrozenToS1Whitelist() {
         val sourceRoot = File(MergedPrivacyInputs.property("sourceRoot"))

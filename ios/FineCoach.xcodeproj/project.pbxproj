@@ -337,6 +337,7 @@
 		B244 /* BackupRoundTripTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A244 /* BackupRoundTripTests.swift */; };
 		B245 /* RestoreCrashRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A245 /* RestoreCrashRecoveryTests.swift */; };
 		B250 /* BackupGoldenVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A250 /* BackupGoldenVectorTests.swift */; };
+		FC0070140000000000000001 /* InteropAndroidGoldenReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC0070140000000000000002 /* InteropAndroidGoldenReaderTests.swift */; };
 		FC0070100000000000000001 /* InteropGoldenGeneratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC0070100000000000000002 /* InteropGoldenGeneratorTests.swift */; };
 		B251 /* BackupHostileInputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A251 /* BackupHostileInputTests.swift */; };
 		FC0320000000000000000002 /* PlatformCryptoParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC0320000000000000000001 /* PlatformCryptoParityTests.swift */; };
@@ -755,6 +756,7 @@
 		A246 /* RestoreFaultMatrixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestoreFaultMatrixTests.swift; sourceTree = "<group>"; };
 		A247 /* M1BBackupRoundTripTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M1BBackupRoundTripTests.swift; sourceTree = "<group>"; };
 		A250 /* BackupGoldenVectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupGoldenVectorTests.swift; sourceTree = "<group>"; };
+		FC0070140000000000000002 /* InteropAndroidGoldenReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteropAndroidGoldenReaderTests.swift; sourceTree = "<group>"; };
 		FC0070100000000000000002 /* InteropGoldenGeneratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteropGoldenGeneratorTests.swift; sourceTree = "<group>"; };
 		A251 /* BackupHostileInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupHostileInputTests.swift; sourceTree = "<group>"; };
 		FC0320000000000000000001 /* PlatformCryptoParityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformCryptoParityTests.swift; sourceTree = "<group>"; };
@@ -1847,6 +1849,7 @@
 			isa = PBXGroup;
 			children = (
 				FC0070100000000000000002 /* InteropGoldenGeneratorTests.swift */,
+				FC0070140000000000000002 /* InteropAndroidGoldenReaderTests.swift */,
 			);
 			path = Interop;
 			sourceTree = "<group>";
@@ -2633,6 +2636,7 @@
 				B933 /* ContrastHarnessTests.swift in Sources */,
 				B250 /* BackupGoldenVectorTests.swift in Sources */,
 				FC0070100000000000000001 /* InteropGoldenGeneratorTests.swift in Sources */,
+				FC0070140000000000000001 /* InteropAndroidGoldenReaderTests.swift in Sources */,
 				B251 /* BackupHostileInputTests.swift in Sources */,
 				FC0060000000000000000002 /* SharedVectorRunner.swift in Sources */,
 				FC0060000000000000000004 /* VectorFormatTests.swift in Sources */,

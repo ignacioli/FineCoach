@@ -28,6 +28,17 @@ import java.util.UUID
  * - RecurrenceTermination: payload-schema.md:386,539,553-563,673
  */
 object CanonicalJsonWire {
+    // Swift Date stores binary64 seconds relative to 2001-01-01, not Unix nanoseconds.
+    // Quantize before formatting so near-boundary inputs match both wire probes.
+    private const val REFERENCE_EPOCH_SECONDS = 978_307_200L
+    internal fun foundationSeconds(instant: Instant): Double =
+        (instant.epochSecond - REFERENCE_EPOCH_SECONDS).toDouble() + instant.nano / 1_000_000_000.0
+
+    internal fun foundationInstant(seconds: Double): Instant {
+        val whole = kotlin.math.floor(seconds).toLong()
+        val nanos = kotlin.math.round((seconds - whole) * 1_000_000_000.0).toLong()
+        return Instant.ofEpochSecond(whole + REFERENCE_EPOCH_SECONDS, nanos)
+    }
     private val CANONICAL_UUID_ANY_CASE =
         Regex("^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$")
     private val CANONICAL_UUID_UPPER =
@@ -139,12 +150,12 @@ object CanonicalJsonWire {
     fun decodeFcbkInstant(value: JsonValue): Instant {
         val raw = (value as? JsonString)?.value
             ?: throw CanonicalJsonException(CanonicalJsonErrorCode.INVALID_WIRE_VALUE, "ISO-8601 Date must be a JSON string")
-        return parseIso8601Instant(
+        return foundationInstant(foundationSeconds(parseIso8601Instant(
             raw = raw,
             allowFractionalSeconds = CanonicalJsonPendingPolicy.FCBK_DATE_DECODE_ACCEPT_FRACTIONAL_SECONDS,
             requireFractionalSeconds = false,
             allowTimezoneOffsets = CanonicalJsonPendingPolicy.FCBK_DATE_DECODE_ACCEPT_TIMEZONE_OFFSETS,
-        )
+        )))
     }
 
     /**
@@ -152,12 +163,15 @@ object CanonicalJsonWire {
      * (fcpa-v1.md:146; payload-schema.md:604,616; `ArchiveSnapshot.swift:42-45,177`).
      */
     fun encodeFcpaInstant(instant: Instant): JsonString {
-        val utc = instant.atOffset(ZoneOffset.UTC)
+        val reference = foundationSeconds(instant)
+        val whole = kotlin.math.floor(reference).toLong()
+        val utc = Instant.ofEpochSecond(whole + REFERENCE_EPOCH_SECONDS).atOffset(ZoneOffset.UTC)
         if (utc.year !in 0..9999) {
             throw CanonicalJsonException(CanonicalJsonErrorCode.INVALID_WIRE_VALUE, "ISO-8601 year out of 4-digit range: ${utc.year}")
         }
         val millis = when (CanonicalJsonPendingPolicy.FCPA_DATE_SUBMILLISECOND_POLICY) {
-            CanonicalJsonPendingPolicy.SubMillisecondTruncation.TRUNCATE_NANO_OF_SECOND -> utc.nano / 1_000_000
+            CanonicalJsonPendingPolicy.SubMillisecondTruncation.FOUNDATION_REFERENCE_DOUBLE_THEN_TRUNCATE ->
+                ((reference - whole) * 1000).toInt()
         }
         val formatted = if (CanonicalJsonPendingPolicy.FCPA_DATE_ALWAYS_INCLUDE_THREE_FRACTIONAL_DIGITS || millis != 0) {
             String.format(
@@ -192,12 +206,12 @@ object CanonicalJsonWire {
     fun decodeFcpaInstant(value: JsonValue): Instant {
         val raw = (value as? JsonString)?.value
             ?: throw CanonicalJsonException(CanonicalJsonErrorCode.INVALID_WIRE_VALUE, "ISO-8601 Date must be a JSON string")
-        return parseIso8601Instant(
+        return foundationInstant(foundationSeconds(parseIso8601Instant(
             raw = raw,
             allowFractionalSeconds = true,
             requireFractionalSeconds = !CanonicalJsonPendingPolicy.FCPA_DATE_DECODE_ACCEPT_WHOLE_SECOND_WITHOUT_FRACTION,
             allowTimezoneOffsets = CanonicalJsonPendingPolicy.FCPA_DATE_DECODE_ACCEPT_TIMEZONE_OFFSETS,
-        )
+        )))
     }
 
     private fun parseIso8601Instant(
@@ -328,7 +342,7 @@ object CanonicalJsonWire {
 
     /**
      * Encodes `RecurrenceTermination` using Swift synthesized Codable tagged-enum keys from
-     * [CanonicalJsonPendingPolicy] (pending golden lock, payload-schema.md:555,673).
+     * [CanonicalJsonPendingPolicy] (verified by both recurrenceTerminationJSON wire probes).
      */
     fun encodeRecurrenceTermination(termination: RecurrenceTermination): JsonObject = when (termination) {
         is RecurrenceTermination.EndDate -> JsonObject.build {

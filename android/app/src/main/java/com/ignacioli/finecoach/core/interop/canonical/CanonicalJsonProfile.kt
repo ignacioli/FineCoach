@@ -44,7 +44,7 @@ data class CanonicalJsonProfile(
          * Intentionally omits FCBK canonicalizer depth-16 and 64 KiB JSON-layer limits.
          */
         val FCPA: CanonicalJsonProfile = CanonicalJsonProfile(
-            keySortOrder = CanonicalJsonPendingPolicy.FCPA_KEY_SORT_ORDER,
+            keySortOrder = CanonicalJsonPendingPolicy.FCPA_MEMBER_SORT_ORDER,
             escapeLineSeparators = CanonicalJsonPendingPolicy.FCPA_ESCAPE_LINE_SEPARATORS,
             uppercaseControlHex = CanonicalJsonPendingPolicy.FCPA_CONTROL_ESCAPE_UPPERCASE_HEX,
             maxDepth = null,

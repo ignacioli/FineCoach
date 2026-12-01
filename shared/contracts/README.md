@@ -3,8 +3,8 @@
 iOS 与 Android 双向互通的固定向量（ADR-001 D2；S4 plan §3）。全部数据虚构（fictional-data）。
 
 - 目录：`fcbk/`、`fcpa/`，各含 `params.json`（固定口令、salt、nonce、UUID 种子、日期）、`ios/`（iOS 生成）、`android/`（Android 生成）、`expected/`（解开后的规范化 payload）。
-- 清单：`manifest.json`，格式 `{version, count, vectors:[{id, path, sha256, androidAdapter, iosAdapter}]}`（spec Q7）。
-- iOS 产品源码提交号：`<HOST_FILL_IOS_COMMIT>`（host 在生成并核对后填写）。
+- 清单：iOS 为 `manifest.json`，Android 为独立的 `manifest-android.json`（iOS 生成器重跑不会覆盖），格式 `{version, count, vectors:[{id, path, sha256, androidAdapter, iosAdapter}]}`（spec Q7）。
+- iOS 产品源码提交号：`38c8bec`（host 指定：生成 golden 时 iOS 产品源码的最后提交）。
 
 ## 生成命令
 
@@ -30,7 +30,7 @@ host 按既有运行约束先重启 Simulator，并从外层设置限时。`TEST
 host 仍须在两个独立 test runner 进程中运行上述命令，比较两次全部输出的 SHA-256，
 以验证跨进程确定性（不能只依据测试进程内部的重复生成断言）。
 仅 host 实际生成、自检和 digest 比较通过后，才能将 golden 入库。
-本次只提交生成器与参数，不预填二进制、digest 或 manifest。
+iOS golden 已由 host 生成入库；Android vectors 由下述 opt-in JVM 测试生成。新一轮 iOS 生成仍须由 host 独立核对。
 
 ## 输出约定
 
@@ -55,3 +55,34 @@ host 仍须在两个独立 test runner 进程中运行上述命令，比较两�
   仅比较两个副本不能证明互通。
 
 覆盖与未验证项见 `android/docs/s4/T010.md`。
+
+## Android 生成与验证（T014）
+
+从本 worktree 根目录运行，使用已批准的 JDK21/SDK/缓存配置。生成测试总会完成内存往返、同参数两次生成以及与 iOS 密文/明文的字节比较；未设变量时不写文件，也不 skip。
+
+```sh
+FC_GOLDEN_OUT="$PWD/shared/contracts" \
+  /Users/liyongqiang/gitrepo/ignacioli/FineCoach/.handoff/bin/agent-test.sh \
+  interop.InteropAndroidGoldenWriterTests
+
+/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.handoff/bin/agent-test.sh \
+  interop.FcbkGoldenTests interop.FcpaGoldenTests interop.CanonicalJsonTests \
+  interop.InteropAndroidGoldenWriterTests
+
+/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.handoff/bin/agent-test.sh --task testDebugUnitTest
+```
+
+输出仅含 `fcbk/android/`、`fcpa/android/` 各 NFC/NFD 两条全 section container 和 fictional-data sidecar、独立 `manifest-android.json`（4 entries，同清单格式）。expectedPath 引用只读的 iOS `expected/`；Android ID 添加 `-android-`，通过 format/passwordKey/expectedPath 与 iOS entry 对齐。两端 4 条成功 entry 的 SHA-256 应逐条相等；iOS manifest 另有 14 错误及 2 wire entries，不能要求两个 manifest 总数相同。写入逐文件 atomic replace，manifest 最后发布并读回；目录整体不是事务，失败不得报告生成成功。
+
+host 验证反向读取（不设 FC_GOLDEN_OUT；缺文件 FAIL，不是 skip）：
+
+```sh
+xcodebuild test \
+  -project ios/FineCoach.xcodeproj \
+  -scheme FineCoachTests \
+  -destination 'platform=iOS Simulator,id=<HOST_SIMULATOR_UDID>' \
+  -derivedDataPath /tmp/FineCoachDD-S4AndroidGolden \
+  -only-testing:FineCoachTests/InteropAndroidGoldenReaderTests
+```
+
+host 先重启 Simulator、按既有流程限时；预期 2 tests / 0 failures / 0 skips。iOS build/runtime、Android 设备/provider 和真正数据库恢复不由 JVM golden 测试替代。

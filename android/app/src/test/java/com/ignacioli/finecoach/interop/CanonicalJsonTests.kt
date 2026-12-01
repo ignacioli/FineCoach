@@ -379,12 +379,12 @@ class CanonicalJsonTests {
         }
     }
 
-    // MARK: - Pending golden verification tests (待 golden 核实)
+    // MARK: - Verified iOS golden policies
 
     @Test
-    fun pendingGolden_fcbkUuidCaseAndDecodeBoundary() {
-        // 待 golden 核实 (fcbk-v1.md:179,224; payload-schema.md:615,666):
-        // Policy currently assumes Foundation UUID Codable writes uppercase and decodes case-insensitively.
+    fun verifiedGolden_fcbkUuidCaseAndDecodeBoundary() {
+        // Verified by checked-in wire probes (fcbk-v1.md:179,224; payload-schema.md:615,666):
+        // iOS wire probes confirm Foundation UUID Codable writes uppercase and decodes case-insensitively.
         val uuid = UUID.fromString("a1b2c3d4-e5f6-4789-abcd-0123456789ef")
         val encoded = CanonicalJsonWire.encodeFcbkUuid(uuid)
         assertEquals(JsonString("A1B2C3D4-E5F6-4789-ABCD-0123456789EF"), encoded)
@@ -393,16 +393,14 @@ class CanonicalJsonTests {
     }
 
     @Test
-    fun pendingGolden_fcbkAndFcpaDateBoundaryAcceptance() {
-        // 待 golden 核实 (fcbk-v1.md:180,224; fcpa-v1.md:146,197; payload-schema.md:597,604,616):
+    fun verifiedGolden_fcbkAndFcpaDateBoundaryAcceptance() {
+        // Verified by checked-in wire probes (fcbk-v1.md:180,224; fcpa-v1.md:146,197; payload-schema.md:597,604,616):
         // FCBK decode with timezone offset (+08:00) vs fractional seconds; FCPA whole-second `.000Z` & parse boundary.
         assertEquals(
             Instant.parse("2026-10-09T00:00:00Z"),
             CanonicalJsonWire.decodeFcbkInstant(JsonString("2026-10-09T08:00:00+08:00")),
         )
-        assertCanonicalError(CanonicalJsonErrorCode.INVALID_WIRE_VALUE) {
-            CanonicalJsonWire.decodeFcbkInstant(JsonString("2026-10-09T08:00:00.500Z"))
-        }
+        assertEquals(Instant.parse("2026-10-09T08:00:00.500Z"), CanonicalJsonWire.decodeFcbkInstant(JsonString("2026-10-09T08:00:00.500Z")))
 
         assertEquals(
             JsonString("2026-10-09T08:00:00Z"),
@@ -416,20 +414,20 @@ class CanonicalJsonTests {
     }
 
     @Test
-    fun pendingGolden_fcpaSubMillisecondTruncation() {
-        // Pending golden: current policy drops sub-millisecond precision, including before the epoch.
+    fun verifiedGolden_fcpaSubMillisecondTruncation() {
+        // Foundation reference-date binary64 precision is applied before millisecond truncation.
         for ((input, expected) in listOf(
             "2026-10-09T08:00:00.789999999Z" to "2026-10-09T08:00:00.789Z",
-            "2026-10-09T08:00:00.000999999Z" to "2026-10-09T08:00:00.000Z",
-            "1969-12-31T23:59:59.999999999Z" to "1969-12-31T23:59:59.999Z",
+            "2026-10-09T08:00:00.000999999Z" to "2026-10-09T08:00:00.001Z",
+            "1969-12-31T23:59:59.999999999Z" to "1970-01-01T00:00:00.000Z",
         )) {
             assertEquals(JsonString(expected), CanonicalJsonWire.encodeFcpaInstant(Instant.parse(input)))
         }
     }
 
     @Test
-    fun pendingGolden_recurrenceTerminationTaggedEnumShape() {
-        // 待 golden 核实 (payload-schema.md:539,553-563,673):
+    fun verifiedGolden_recurrenceTerminationTaggedEnumShape() {
+        // Verified by checked-in wire probes (payload-schema.md:539,553-563,673):
         // Swift synthesized Codable tagged enum shape using `_0` associated value key.
         val byDate = RecurrenceTermination.EndDate(LocalDate.of(2026, 12, 31))
         val byDateBytes = CanonicalJsonEncoder.encodeToUtf8Bytes(CanonicalJsonWire.encodeRecurrenceTermination(byDate))
@@ -459,8 +457,8 @@ class CanonicalJsonTests {
     }
 
     @Test
-    fun pendingGolden_fcpaNonAsciiKeyOrderAndLineSeparatorEscaping() {
-        // 待 golden 核实 (fcpa-v1.md:151,197; payload-schema.md:603,618-619,673):
+    fun verifiedGolden_fcpaNonAsciiKeyOrderAndLineSeparatorEscaping() {
+        // Verified by checked-in wire probes (fcpa-v1.md:151,197; payload-schema.md:603,618-619,673):
         // FCPA Foundation JSONEncoder edge behavior for non-ASCII keys and U+2028/U+2029.
         val sample = JsonObject.of(
             "sep" to JsonString("\u2028\u2029"),
@@ -477,12 +475,69 @@ class CanonicalJsonTests {
             "\uD83D\uDE00" to JsonNumber.of(2),
         )
         assertArrayEquals(
-            """{"😀":2,"！":1}""".toByteArray(Charsets.UTF_8),
+            """{"！":1,"😀":2}""".toByteArray(Charsets.UTF_8),
             CanonicalJsonEncoder.encodeToUtf8Bytes(distinguishingKeys, CanonicalJsonProfile.FCPA),
         )
     }
 
-    // MARK: - Round-trip stability (encode -> decode -> encode)
+    @Test
+    fun replaysAllIosWireProbeInputsAndComparesObservedBytes() {
+        for (format in listOf("fcbk", "fcpa")) {
+            val probeFile = java.io.File(GoldenSupport.root, "$format/ios/$format-wire.json")
+            val manifest = GoldenSupport.json(java.io.File(GoldenSupport.root, "manifest.json"))
+            val entry = (manifest["vectors"] as JsonArray).elements.map { it as JsonObject }.single { it.string("id") == "$format-wire" }
+            assertEquals(entry.string("sha256"), GoldenSupport.sha(probeFile.readBytes()))
+            val probe = GoldenSupport.json(probeFile)
+            val params = GoldenSupport.params(format)
+            val profile = if (format == "fcbk") CanonicalJsonProfile.FCBK else CanonicalJsonProfile.FCPA
+            fun dateEncode(date: Instant): String = if (format == "fcbk") {
+                CanonicalJsonEncoder.encodeToUtf8Bytes(CanonicalJsonWire.encodeFcbkInstant(date)).toString(Charsets.UTF_8)
+            } else CanonicalJsonWire.encodeFcpaInstant(date).value
+            for (item in (probe["dateDecode"] as JsonArray).elements) {
+                val row = item as JsonObject
+                val result = runCatching {
+                    val raw = JsonString(row.string("input"))
+                    dateEncode(if (format == "fcbk") CanonicalJsonWire.decodeFcbkInstant(raw) else CanonicalJsonWire.decodeFcpaInstant(raw))
+                }
+                assertEquals(row.string("input"), (row["accepted"] as JsonBool).value, result.isSuccess)
+                if (result.isSuccess) assertEquals(row.string("encoded"), result.getOrThrow())
+            }
+            for (item in (probe["dateEncode"] as JsonArray).elements) {
+                val row = item as JsonObject
+                val seconds = params.requireNumber("epochSeconds").toLongOrNull()!! - 978307200L
+                val offset = row.requireNumber("offset").toBigDecimal().toDouble()
+                assertEquals(row.string("encoded"), dateEncode(CanonicalJsonWire.foundationInstant(seconds.toDouble() + offset)))
+            }
+            for (item in (probe["uuidDecode"] as JsonArray).elements) {
+                val row = item as JsonObject
+                val result = runCatching {
+                    val value = JsonString(row.string("input"))
+                    if (format == "fcbk") CanonicalJsonEncoder.encodeToUtf8Bytes(CanonicalJsonWire.encodeFcbkUuid(CanonicalJsonWire.decodeFcbkUuid(value))).toString(Charsets.UTF_8)
+                    else CanonicalJsonWire.encodeFcpaUuid(CanonicalJsonWire.decodeFcpaUuid(value)).value
+                }
+                assertEquals((row["accepted"] as JsonBool).value, result.isSuccess)
+                if (result.isSuccess) assertEquals(row.string("encoded"), result.getOrThrow())
+            }
+            val unicode = JsonObject.of(*(params["unicodeKeys"] as JsonArray).elements.mapIndexed { index, value ->
+                "${(value as JsonString).value}-$index" to JsonString("fictional-data-$index ${params.string("text")}")
+            }.toTypedArray())
+            assertEquals(probe.string("unicodeJSON"), CanonicalJsonEncoder.encodeToUtf8Bytes(unicode, profile).toString(Charsets.UTF_8))
+            val local = params.requireObject("localDate")
+            val terminations = listOf(
+                RecurrenceTermination.EndDate(LocalDate.of(local.requireInt("year"), local.requireInt("month"), local.requireInt("day"))),
+                RecurrenceTermination.RepeatCount(params.requireInt("recurrenceRepeatCount")),
+            )
+            val observed = (probe["recurrenceTerminationJSON"] as JsonArray).elements
+            terminations.forEachIndexed { index, value ->
+                val encoded = CanonicalJsonEncoder.encodeToUtf8Bytes(CanonicalJsonWire.encodeRecurrenceTermination(value), profile)
+                assertEquals((observed[index] as JsonString).value, encoded.toString(Charsets.UTF_8))
+                assertEquals(value, CanonicalJsonWire.decodeRecurrenceTermination(CanonicalJsonDecoder.decode(encoded, profile)))
+            }
+        }
+    }
+
+    // MARK: - Round-trip stability
+    // (encode -> decode -> encode)
 
     @Test
     fun encodeDecodeEncodeRoundTripIsByteIdenticalAcrossComplexFictionalPayloads() {

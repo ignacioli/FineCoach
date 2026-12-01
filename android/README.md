@@ -229,7 +229,7 @@ xcodebuild -project ios/FineCoach.xcodeproj -scheme FineCoachTests -destination 
 
 ## G8 聚合门
 
-在 `android/` 运行 `./gradlew :app:s0G8`。按 S0 spec §5 的 G8 映射固定以下 8 个 suite（当前合计 **78 tests**）；不使用此前 targeted 替代集合缩小覆盖。
+在 `android/` 运行 `./gradlew :app:s0G8`。按 S0 spec §5 的 G8 映射固定以下 8 个 suite（当前合计 **80 tests**）；不使用此前 targeted 替代集合缩小覆盖。
 
 | Suite（package 均为 `com.ignacioli.finecoach`） | executions |
 |---|---:|
@@ -240,7 +240,7 @@ xcodebuild -project ios/FineCoach.xcodeproj -scheme FineCoachTests -destination 
 | StoragePrivacyTests | 3 |
 | PrivacyCoverTests | 11 |
 | FictionalDataPolicyTests | 16 |
-| ScopeBoundaryTests | 19 |
+| ScopeBoundaryTests | 21 |
 
 条数按当前测试源码的 `@Test` 与 Robolectric SDK 展开声明；`PrivacyCoverTests` 为 8 方法、11 executions（3 方法分别运行 API31/32）。历史 targeted 记录中的条数保留，不作为当前聚合数量。`StoragePrivacyTests` 按 spec 同时归属 G8 与 `s0Room`，此重复归属交 dispatcher 确认，不自行移除；其余 suite 与 G1/G2/G6/Room 无重复。
 
@@ -1658,3 +1658,29 @@ R10 / T052–T053 **PASS（S3-D25，2026-11-26）**：负责人「全部批准�
 需求与验收见 specs `FineCoach/007-android-port/s4-share-interop/spec.md`（S4-D01）；执行记录见 [`docs/s4/`](docs/s4/README.md)；golden 见 [`shared/contracts/`](../shared/contracts/README.md)。
 
 各检查点（T015、T025、T035、T042、T054、T063）的证据在完成时追加到本章节。
+
+### Phase 2 · T012–T015 编解码与 golden
+
+**实现/写手证据已产出，Checkpoint PENDING。** FCBK/FCPA 纯 Kotlin 读写位于 `core/interop/{fcbk,fcpa}`；固定 PBKDF2 600000，NFC/NFD 非 ASCII 口令、分块 GCM、独立帧布局与 manifest 校验已接入。`CanonicalJsonPendingPolicy` 六项策略通过 checked-in iOS wire probes 重放固定；Date binary64 精度、FCPA Unicode key 次序与 FCBK 的差异见 [T014](docs/s4/T014.md)。这些是 codec 测试，未接数据库恢复或 viewer flow，无新 UI/entry-layout map。
+
+- iOS golden：`shared/contracts/manifest.json`，20 entries（4 success / 14 error / 2 wire）。Android：独立 `manifest-android.json`，4 success entries，位于 `{fcbk,fcpa}/android/`，expectedPath 复用只读 expected。生成时 iOS 产品 commit `38c8bec`。
+- Android 同参数两遍生成并自读，完整密文匹配 iOS；反向 iOS `InteropAndroidGoldenReaderTests` 已写、缺文件 FAIL，host XCTest 尚未执行。
+- r3 按 dispatcher 裁决：`FcbkCodec`/`FcpaCodec` 仅在 `core/interop/` 放行；该目录仅对 `containers-and-sharing` 去掉普通/raw 字符串后匹配，允许冻结 schema 类型名数据。sharing/SAF 标识符、其他目录与 deferred-entry 规则仍拦截。最新全量结果和 host 待办见 [T015](docs/s4/T015.md)；`s0G8` 的 ScopeBoundaryTests 固定计数仍需 host 同步（白名单外）。
+
+从 worktree 根执行（JDK/SDK/缓存沿用本文 canonical setup）：
+
+```sh
+# 内存验证，不写 golden、不 skip
+/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.handoff/bin/agent-test.sh \
+  interop.FcbkGoldenTests interop.FcpaGoldenTests interop.CanonicalJsonTests \
+  interop.InteropAndroidGoldenWriterTests
+
+# 仅 opt-in 写 Android vectors；不会重写 iOS manifest/golden/expected/params
+FC_GOLDEN_OUT="$PWD/shared/contracts" \
+  /Users/liyongqiang/gitrepo/ignacioli/FineCoach/.handoff/bin/agent-test.sh interop.InteropAndroidGoldenWriterTests
+
+# 交付前全量单测
+/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.handoff/bin/agent-test.sh --task testDebugUnitTest
+```
+
+iOS host 生成与反向验证完整命令在 [golden README](../shared/contracts/README.md)。host 还需按 S4 plan §5 运行 build/lint/全量 gates、独立 review；真实恢复和设备/provider 证据不由 JVM 结果替代。emoji 创建口令字素簇 parity 不在现有 wire probes 内，不能写成已验证。FCBK 唯一换机路径及 S4a 存储验收留待 Phase 3。
