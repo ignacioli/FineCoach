@@ -9,7 +9,7 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-enum class FcbkError { INVALID_HEADER, UNSUPPORTED_VERSION, INCOMPATIBLE_PAYLOAD_VERSION, AUTHENTICATION_FAILED, LIMIT_EXCEEDED, INVALID_PASSWORD, INVALID_STATE }
+enum class FcbkError { INVALID_HEADER, UNSUPPORTED_VERSION, INCOMPATIBLE_PAYLOAD_VERSION, AUTHENTICATION_FAILED, LIMIT_EXCEEDED, INVALID_STATE }
 class FcbkException(val code: FcbkError) : Exception(code.name)
 
 /** Raw JSON bytes survive reading; callers must not confuse this with a restored database. */

@@ -36,14 +36,45 @@ internal object ScopeBoundaryPolicy {
         var mode = Mode.CODE
         var escaped = false
         var blockDepth = 0
+        val templates = mutableListOf<Pair<Mode, Int>>()
 
         fun startsWithAt(token: String): Boolean = source.regionMatches(index, token, 0, token.length)
+
+        fun consumeTemplate(): Boolean {
+            if (!stripStrings || source[index] != '$') return false
+            if (source.getOrNull(index + 1) == '{') {
+                templates += mode to 1
+                mode = Mode.CODE
+                out.append(' ')
+                index += 2
+                return true
+            }
+            val start = index + 1
+            if (start >= source.length || !(source[start].isLetter() || source[start] == '_')) return false
+            index = start + 1
+            while (index < source.length && (source[index].isLetterOrDigit() || source[index] == '_')) index += 1
+            out.append(' ').append(source, start, index).append(' ')
+            return true
+        }
 
         while (index < source.length) {
             val current = source[index]
             when (mode) {
                 Mode.CODE -> {
                     when {
+                        templates.isNotEmpty() && current in "{}" -> {
+                            val (returnMode, depth) = templates.last()
+                            val nextDepth = depth + if (current == '{') 1 else -1
+                            if (nextDepth == 0) {
+                                templates.removeAt(templates.lastIndex)
+                                mode = returnMode
+                                out.append(' ')
+                            } else {
+                                templates[templates.lastIndex] = returnMode to nextDepth
+                                out.append(current)
+                            }
+                            index += 1
+                        }
                         startsWithAt("//") -> {
                             mode = Mode.LINE_COMMENT
                             index += 2
@@ -102,6 +133,7 @@ internal object ScopeBoundaryPolicy {
                     }
                 }
                 Mode.STRING -> {
+                    if (!escaped && consumeTemplate()) continue
                     if (!stripStrings) out.append(current)
                     if (escaped) {
                         escaped = false
@@ -114,6 +146,7 @@ internal object ScopeBoundaryPolicy {
                     index += 1
                 }
                 Mode.TRIPLE_QUOTED_STRING -> {
+                    if (consumeTemplate()) continue
                     if (startsWithAt("\"\"\"")) {
                         if (!stripStrings) out.append("\"\"\"")
                         mode = Mode.CODE
@@ -466,6 +499,28 @@ class ScopeBoundaryTests {
         listOf("FcbkCodec", "FcpaCodec").forEach { codec ->
             ScopeBoundaryPolicy.validateSource(interopPath, codec)
             reject(codec)
+        }
+    }
+    @Test fun interopStringTemplatesKeepExecutableSharingIdentifiers() {
+        val path = "main/java/com/ignacioli/finecoach/core/interop/FictionalSchema.kt"
+        val dollar = '$'
+        listOf("\"", "\"\"\"").forEach { quote ->
+            listOf("${dollar}{FileProvider}", "${dollar}{ACTION_SEND}", "${dollar}ACTION_SEND",
+                "${dollar}{run { ACTION_SEND }}", "${dollar}{\"${dollar}ACTION_SEND\"}",
+                "${dollar}{/* ignored } */ FileProvider}").forEach { template ->
+                assertThrows(template, IllegalArgumentException::class.java) {
+                    ScopeBoundaryPolicy.validateSource(path, "val text = $quote$template$quote")
+                }
+            }
+            listOf("${dollar}{\"ShareReport\"}", "${dollar}{/* FileProvider */ allowed}",
+                "${dollar}allowed FileProvider").forEach { template ->
+                ScopeBoundaryPolicy.validateSource(path, "val text = $quote$template$quote")
+            }
+        }
+        ScopeBoundaryPolicy.validateSource(path, "val text = \"\\${dollar}ACTION_SEND\"")
+        // A raw string does not use backslash escaping for interpolation.
+        assertThrows(IllegalArgumentException::class.java) {
+            ScopeBoundaryPolicy.validateSource(path, "val text = \"\"\"\\${dollar}ACTION_SEND\"\"\"")
         }
     }
     @Test fun routesAreFrozenToS1Whitelist() {

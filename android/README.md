@@ -229,7 +229,7 @@ xcodebuild -project ios/FineCoach.xcodeproj -scheme FineCoachTests -destination 
 
 ## G8 聚合门
 
-在 `android/` 运行 `./gradlew :app:s0G8`。按 S0 spec §5 的 G8 映射固定以下 8 个 suite（当前合计 **80 tests**）；不使用此前 targeted 替代集合缩小覆盖。
+在 `android/` 运行 `./gradlew :app:s0G8`。按 S0 spec §5 的 G8 映射固定以下 8 个 suite（当前合计 **81 tests**）；不使用此前 targeted 替代集合缩小覆盖。
 
 | Suite（package 均为 `com.ignacioli.finecoach`） | executions |
 |---|---:|
@@ -240,7 +240,7 @@ xcodebuild -project ios/FineCoach.xcodeproj -scheme FineCoachTests -destination 
 | StoragePrivacyTests | 3 |
 | PrivacyCoverTests | 11 |
 | FictionalDataPolicyTests | 16 |
-| ScopeBoundaryTests | 21 |
+| ScopeBoundaryTests | 22 |
 
 条数按当前测试源码的 `@Test` 与 Robolectric SDK 展开声明；`PrivacyCoverTests` 为 8 方法、11 executions（3 方法分别运行 API31/32）。历史 targeted 记录中的条数保留，不作为当前聚合数量。`StoragePrivacyTests` 按 spec 同时归属 G8 与 `s0Room`，此重复归属交 dispatcher 确认，不自行移除；其余 suite 与 G1/G2/G6/Room 无重复。
 
@@ -1661,11 +1661,11 @@ R10 / T052–T053 **PASS（S3-D25，2026-11-26）**：负责人「全部批准�
 
 ### Phase 2 · T012–T015 编解码与 golden
 
-**实现/写手证据已产出，Checkpoint PENDING。** FCBK/FCPA 纯 Kotlin 读写位于 `core/interop/{fcbk,fcpa}`；固定 PBKDF2 600000，NFC/NFD 非 ASCII 口令、分块 GCM、独立帧布局与 manifest 校验已接入。`CanonicalJsonPendingPolicy` 六项策略通过 checked-in iOS wire probes 重放固定；Date binary64 精度、FCPA Unicode key 次序与 FCBK 的差异见 [T014](docs/s4/T014.md)。这些是 codec 测试，未接数据库恢复或 viewer flow，无新 UI/entry-layout map。
+**host 验证与提交已完成，Cursor 复核 PASS；r6 修复见 T015。** FCBK/FCPA 纯 Kotlin 读写位于 `core/interop/{fcbk,fcpa}`；固定 PBKDF2 600000，NFC/NFD 非 ASCII 口令、分块 GCM、独立帧布局与 manifest 校验已接入。`CanonicalJsonPendingPolicy` 六项策略通过 checked-in iOS wire probes 重放固定；Date binary64 精度、FCPA Unicode key 次序与 FCBK 的差异见 [T014](docs/s4/T014.md)。这些是 codec 测试，未接数据库恢复或 viewer flow，无新 UI/entry-layout map。
 
 - iOS golden：`shared/contracts/manifest.json`，20 entries（4 success / 14 error / 2 wire）。Android：独立 `manifest-android.json`，4 success entries，位于 `{fcbk,fcpa}/android/`，expectedPath 复用只读 expected。生成时 iOS 产品 commit `38c8bec`。
-- Android 同参数两遍生成并自读，完整密文匹配 iOS；反向 iOS `InteropAndroidGoldenReaderTests` 已写、缺文件 FAIL，host XCTest 尚未执行。
-- r3 按 dispatcher 裁决：`FcbkCodec`/`FcpaCodec` 仅在 `core/interop/` 放行；该目录仅对 `containers-and-sharing` 去掉普通/raw 字符串后匹配，允许冻结 schema 类型名数据。sharing/SAF 标识符、其他目录与 deferred-entry 规则仍拦截。最新全量结果和 host 待办见 [T015](docs/s4/T015.md)；`s0G8` 的 ScopeBoundaryTests 固定计数仍需 host 同步（白名单外）。
+- Android 同参数两遍生成并自读，完整密文匹配 iOS；反向 iOS `InteropAndroidGoldenReaderTests` 已写、缺文件 FAIL，host iOS build PASS、单测773/0（含 reader 2 条）。
+- r3 按 dispatcher 裁决：`FcbkCodec`/`FcpaCodec` 仅在 `core/interop/` 放行；该目录仅对 `containers-and-sharing` 去掉普通/raw 字符串后匹配，允许冻结 schema 类型名数据。sharing/SAF 标识符、其他目录与 deferred-entry 规则仍拦截。r6 剥离字符串时保留模板插值代码，ScopeBoundary 期望22条、G8合计81。host 既有全量1340/0、s0G8 80/0；提交 `fa51cab`、`c0411a0`，合入 main `29ab021`。iOS 独立两次生成29文件逐字节一致，Android两次生成一致且等于入库版本；本轮结果见 [T015](docs/s4/T015.md)。
 
 从 worktree 根执行（JDK/SDK/缓存沿用本文 canonical setup）：
 

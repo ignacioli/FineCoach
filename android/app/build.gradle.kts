@@ -434,7 +434,7 @@ val privacyGateExpectedCounts = mapOf(
     "com.ignacioli.finecoach.StoragePrivacyTests" to 3,
     "com.ignacioli.finecoach.PrivacyCoverTests" to 11,
     "com.ignacioli.finecoach.FictionalDataPolicyTests" to 16,
-    "com.ignacioli.finecoach.ScopeBoundaryTests" to 21,
+    "com.ignacioli.finecoach.ScopeBoundaryTests" to 22,
 )
 val privacyGate = tasks.register<Test>("s0G8") {
     group = "verification"
