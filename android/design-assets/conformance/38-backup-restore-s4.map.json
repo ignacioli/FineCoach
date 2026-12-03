@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "toleranceDp": 2,
+  "originOffsetY": -52,
+  "originRule": "S1-D50 standard secondary-page origin; no anchors or owner exceptions.",
+  "viewport": {
+    "widthDp": 390,
+    "heightDp": 900,
+    "density": 2,
+    "fontScale": 1,
+    "locale": "zh-CN"
+  },
+  "elements": [
+
+  ]
+}

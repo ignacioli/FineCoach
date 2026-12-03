@@ -32,6 +32,9 @@ interface T006aStudentDao {
     @Query("DELETE FROM session_training_focus WHERE sessionID IN (SELECT id FROM sessions WHERE studentID = :id)")
     fun deleteFocus(id: UUID)
 
+    @Query("DELETE FROM backup_settings WHERE lower(`key`) = lower(:key)")
+    fun deleteBackupIdentity(key: String)
+
     @Query("DELETE FROM sessions WHERE studentID = :id")
     fun deleteSessions(id: UUID)
 

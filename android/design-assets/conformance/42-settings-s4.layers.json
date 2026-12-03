@@ -1,0 +1,181 @@
+{
+  "source": {
+    "file": "M1-B G5 Design",
+    "page": "Foundations",
+    "boardId": "051bd336-66e5-801f-8009-05d6e83c0ea4",
+    "boardName": "S4 · 42 设置（派生 S4 T002：S2 42 + D15c「备份与恢复」行；S4-D10 无副标题）",
+    "exportedAt": "2026-12-03",
+    "exporter": "penpot-mcp execute_code (host)",
+    "units": "pt relative to board origin; PNG is 2x",
+    "derivedFrom": {
+      "boardId": "fdf3c3ea-1297-80d1-8008-f6736a4ef4bf",
+      "boardName": "S2 · 42 设置; plus D15c b48ddf15-5062-8001-8008-b66942b9e634 备份与恢复 row"
+    },
+    "png": "design/m1-b-hifi/screens/42-settings-s4.png",
+    "pngPixels": [
+      780,
+      1688
+    ],
+    "status": "S4 T002 derived board, awaiting owner review; S4-D10 no last-backup subtitle; backup row single-line, centred in 64 row"
+  },
+  "board": {
+    "w": 390.00000953674316,
+    "h": 843.9999580383301,
+    "fill": "#ffffff"
+  },
+  "layers": [
+    {
+      "name": "Back",
+      "type": "text",
+      "path": "0",
+      "x": 16,
+      "y": 62,
+      "w": 8,
+      "h": 26,
+      "fill": "#5c5a52",
+      "text": "‹",
+      "fontFamily": "Noto Sans SC",
+      "fontSize": 22,
+      "fontWeight": 400,
+      "lineHeight": 1.2
+    },
+    {
+      "name": "设置",
+      "type": "text",
+      "path": "1",
+      "x": 32,
+      "y": 52,
+      "w": 58,
+      "h": 34,
+      "fill": "#211f1b",
+      "text": "设置",
+      "fontFamily": "Noto Sans SC",
+      "fontSize": 28,
+      "fontWeight": 700,
+      "lineHeight": 1.2
+    },
+    {
+      "name": "Divider",
+      "type": "rectangle",
+      "path": "2",
+      "x": 16,
+      "y": 112,
+      "w": 358,
+      "h": 1,
+      "fill": "#ece9e2"
+    },
+    {
+      "name": "Divider",
+      "type": "rectangle",
+      "path": "3",
+      "x": 16,
+      "y": 176,
+      "w": 358,
+      "h": 1,
+      "fill": "#ece9e2"
+    },
+    {
+      "name": "icon / bell",
+      "type": "group",
+      "path": "4",
+      "x": 17,
+      "y": 125,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "name": "通知",
+      "type": "text",
+      "path": "5",
+      "x": 56,
+      "y": 124,
+      "w": 35,
+      "h": 20,
+      "fill": "#211f1b",
+      "text": "通知",
+      "fontFamily": "Noto Sans SC",
+      "fontSize": 17,
+      "fontWeight": 600,
+      "lineHeight": 1.2
+    },
+    {
+      "name": "通知 状态",
+      "type": "text",
+      "path": "6",
+      "x": 56,
+      "y": 148,
+      "w": 67,
+      "h": 16,
+      "fill": "#5c5a52",
+      "text": "提醒已开启",
+      "fontFamily": "Noto Sans SC",
+      "fontSize": 13,
+      "fontWeight": 400,
+      "lineHeight": 1.2
+    },
+    {
+      "name": "›",
+      "type": "text",
+      "path": "7",
+      "x": 360,
+      "y": 132,
+      "w": 8,
+      "h": 24,
+      "fill": "#5c5a52",
+      "text": "›",
+      "fontFamily": "Noto Sans SC",
+      "fontSize": 20,
+      "fontWeight": 400,
+      "lineHeight": 1.2
+    },
+    {
+      "name": "Divider",
+      "type": "rectangle",
+      "path": "8",
+      "x": 16,
+      "y": 240,
+      "w": 358,
+      "h": 1,
+      "fill": "#ece9e2"
+    },
+    {
+      "name": "icon / backup",
+      "type": "group",
+      "path": "9",
+      "x": 17,
+      "y": 196,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "name": "备份与恢复",
+      "type": "text",
+      "path": "10",
+      "x": 56,
+      "y": 198,
+      "w": 86,
+      "h": 20,
+      "fill": "#211f1b",
+      "text": "备份与恢复",
+      "fontFamily": "Noto Sans SC",
+      "fontSize": 17,
+      "fontWeight": 600,
+      "lineHeight": 1.2
+    },
+    {
+      "name": "›",
+      "type": "text",
+      "path": "11",
+      "x": 360,
+      "y": 196,
+      "w": 8,
+      "h": 24,
+      "fill": "#5c5a52",
+      "text": "›",
+      "fontFamily": "Noto Sans SC",
+      "fontSize": 20,
+      "fontWeight": 400,
+      "lineHeight": 1.2
+    }
+  ]
+}

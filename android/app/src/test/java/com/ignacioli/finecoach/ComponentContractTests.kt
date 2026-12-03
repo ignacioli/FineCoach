@@ -325,12 +325,31 @@ class ComponentContractTests {
 
     @Test fun inlineResult() {
         var calls = 0
-        show { FcResultVariant.entries.forEach { FcInlineResult(it, it.name, "虚构说明", icon, Modifier.testTag(it.name), onRetry = { calls++ }, tag = it.name) } }
+        show { FcResultVariant.entries.forEach { FcInlineResult(it, it.name, "虚构说明", icon, Modifier.testTag(it.name), onRetry = { calls++ }, tag = it.name, visualTagPrefix = "conformance") } }
         assertEquals(3, FcResultVariant.entries.size)
+        compose.onAllNodesWithTag("conformance:Status badge", useUnmergedTree = true).assertCountEquals(3)
         FcResultVariant.entries.forEach { variant ->
             assertTrue(variant.glyph.isNotBlank()); full(variant.name); touch("${variant.name}-retry"); node("${variant.name}-retry").performClick()
+            compose.onNodeWithTag("conformance:${variant.glyph}", useUnmergedTree = true).assertTextEquals(variant.glyph)
         }
         compose.runOnIdle { assertEquals(3, calls) }
+    }
+
+    @Test fun inlineResultTagsAreOptInAndAccessibilityExcludesBadges() {
+        show {
+            FcInlineResult(FcResultVariant.Failure, "导出失败", "虚构导出说明", icon, onRetry = {}, tag = "export")
+            FcInlineResult(FcResultVariant.Failure, "恢复失败", "虚构恢复说明", icon, onRetry = {}, tag = "restore", visualTagPrefix = "conformance")
+        }
+        compose.onAllNodesWithTag("conformance:Status badge", useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithTag("conformance:!", useUnmergedTree = true).assertCountEquals(1)
+        listOf("conformance:Status badge", "conformance:!").forEach {
+            node(it).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
+        }
+        compose.onNodeWithText("导出失败").assertTextEquals("导出失败", "虚构导出说明").assertHasNoClickAction()
+        compose.onNodeWithText("恢复失败").assertTextEquals("恢复失败", "虚构恢复说明").assertHasNoClickAction()
+        compose.onAllNodes(hasText("!") and SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility).not()).assertCountEquals(0)
+        listOf("export-retry", "restore-retry").forEach { compose.onNodeWithTag(it).assertTextEquals("重试").assertHasClickAction() }
+        compose.onAllNodes(hasClickAction()).assertCountEquals(2)
     }
 
     @Test fun actionRows() {

@@ -1,0 +1,3740 @@
+{
+  "artifactStatus": "VALID_FIXTURE",
+  "countsAvailable": true,
+  "counts": {
+    "passed": 8,
+    "unobservableColor": 23,
+    "failed": 0,
+    "missing": 0
+  },
+  "gatePassed": true,
+  "sourceReport": "android/app/build/outputs/conformance/38-backup-restore-confirm/38-backup-restore-confirm.report.json",
+  "backgroundMapping": {
+    "path": "0",
+    "tag": "backup-confirm",
+    "source": "C2b 先例，整屏背景层映射到对话框根容器"
+  },
+  "pixelDifferencePercent": 4.234900284900285,
+  "mainScreen": {
+    "passed": 27,
+    "failed": 0,
+    "missing": 0
+  },
+  "hostFullGate": {
+    "status": "GREEN",
+    "tests": 1379,
+    "source": "调度者在 r10 提示中确认"
+  },
+  "baselineStatus": "APPROVED_AND_LOCKED",
+  "layers": [
+    {
+      "path": "0",
+      "name": "页面背景（board fill #ffffff，遮罩下）",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 900
+      },
+      "actual": {
+        "id": 5362,
+        "tag": "backup-confirm",
+        "heading": false,
+        "ancestors": [
+
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 900.5
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 900.5
+      },
+      "delta": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0.5
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0.5
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 900.5
+        },
+        "expectedBounds": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 900
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": 0,
+        "editableTextField": {
+          "rawH": 900.5,
+          "rawY": 0
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "0",
+        "tag": "backup-confirm",
+        "source": "C2b 先例，整屏背景层映射到对话框根容器",
+        "mapping": "MANUAL",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode"
+      }
+    },
+    {
+      "path": "1",
+      "name": "‹",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 58.450000524520874,
+        "w": 8,
+        "h": 28.599998950958252
+      },
+      "actual": {
+        "id": 5316,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "backup-back",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "‹",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 58.5,
+          "w": 6.5,
+          "h": 28.5
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 16,
+        "y": 58.5,
+        "w": 6.5,
+        "h": 28.5
+      },
+      "delta": {
+        "x": 0,
+        "y": 0.04999947547912598,
+        "w": -1.5,
+        "h": -0.09999895095825195,
+        "centerY": 0,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 0.04999947547912598,
+          "w": -1.5,
+          "h": -0.09999895095825195,
+          "centerY": 0,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 58.5,
+          "w": 6.5,
+          "h": 28.5
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 58.450000524520874,
+          "w": 8,
+          "h": 28.599998950958252
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 0,
+        "editableTextField": {
+          "rawH": 28.5,
+          "rawY": 58.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "1",
+        "text": "‹",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5316
+      }
+    },
+    {
+      "path": "2",
+      "name": "备份与恢复",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 32,
+        "y": 51.80000066757202,
+        "w": 142,
+        "h": 36.39999866485596
+      },
+      "actual": {
+        "id": 5318,
+        "tag": "",
+        "heading": true,
+        "ancestors": [
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "备份与恢复",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 32,
+          "y": 52,
+          "w": 140,
+          "h": 36.5
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#211f1b",
+        "alpha": 1,
+        "x": 32,
+        "y": 52,
+        "w": 140,
+        "h": 36.5
+      },
+      "delta": {
+        "x": 0,
+        "y": 0.19999933242797852,
+        "w": -2,
+        "h": 0.10000133514404297,
+        "centerY": 0.25,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 0.19999933242797852,
+          "w": -2,
+          "h": 0.10000133514404297,
+          "centerY": 0.25,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 9.94,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 32,
+          "y": 52,
+          "w": 140,
+          "h": 36.5
+        },
+        "expectedBounds": {
+          "x": 32,
+          "y": 51.80000066757202,
+          "w": 142,
+          "h": 36.39999866485596
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 0,
+        "editableTextField": {
+          "rawH": 36.5,
+          "rawY": 52
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "2",
+        "text": "备份与恢复",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5318
+      }
+    },
+    {
+      "path": "3",
+      "name": "本地加密备份，完整替换恢复",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 96.00000017881393,
+        "w": 197,
+        "h": 20.99999964237213
+      },
+      "actual": {
+        "id": 5321,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "本地加密备份，完整替换恢复",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 96.5,
+          "w": 195,
+          "h": 21
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 16,
+        "y": 96.5,
+        "w": 195,
+        "h": 21
+      },
+      "delta": {
+        "x": 0,
+        "y": 0.4999998211860657,
+        "w": -2,
+        "h": 3.5762786865234375e-07,
+        "centerY": 0.5,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 0.4999998211860657,
+          "w": -2,
+          "h": 3.5762786865234375e-07,
+          "centerY": 0.5,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 13.79,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 96.5,
+          "w": 195,
+          "h": 21
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 96.00000017881393,
+          "w": 197,
+          "h": 20.99999964237213
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 0.5,
+        "editableTextField": {
+          "rawH": 21,
+          "rawY": 96.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "3",
+        "text": "本地加密备份，完整替换恢复",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5321
+      }
+    },
+    {
+      "path": "4",
+      "name": "导出",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 133.05000030994415,
+        "w": 28,
+        "h": 16.899999380111694
+      },
+      "actual": {
+        "id": 5324,
+        "tag": "",
+        "heading": true,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "导出",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 133.5,
+          "w": 26,
+          "h": 17
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 16,
+        "y": 133.5,
+        "w": 26,
+        "h": 17
+      },
+      "delta": {
+        "x": 0,
+        "y": 0.44999969005584717,
+        "w": -2,
+        "h": 0.10000061988830566,
+        "centerY": 0.5,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 0.44999969005584717,
+          "w": -2,
+          "h": 0.10000061988830566,
+          "centerY": 0.5,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 133.5,
+          "w": 26,
+          "h": 17
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 133.05000030994415,
+          "w": 28,
+          "h": 16.899999380111694
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 0.5,
+        "editableTextField": {
+          "rawH": 17,
+          "rawY": 133.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "4",
+        "text": "导出",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5324
+      }
+    },
+    {
+      "path": "5",
+      "name": "包含课程安排、课包、模板、身体数据等全部数据",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 158.05000030994415,
+        "w": 288,
+        "h": 16.899999380111694
+      },
+      "actual": {
+        "id": 5326,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "包含课程安排、课包、模板、身体数据等全部数据",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 158.5,
+          "w": 286,
+          "h": 17
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 16,
+        "y": 158.5,
+        "w": 286,
+        "h": 17
+      },
+      "delta": {
+        "x": 0,
+        "y": 0.44999969005584717,
+        "w": -2,
+        "h": 0.10000061988830566,
+        "centerY": 0.5,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 0.44999969005584717,
+          "w": -2,
+          "h": 0.10000061988830566,
+          "centerY": 0.5,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 20.16,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 158.5,
+          "w": 286,
+          "h": 17
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 158.05000030994415,
+          "w": 288,
+          "h": 16.899999380111694
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 0.5,
+        "editableTextField": {
+          "rawH": 17,
+          "rawY": 158.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "5",
+        "text": "包含课程安排、课包、模板、身体数据等全部数据",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5326
+      }
+    },
+    {
+      "path": "6",
+      "name": "Input",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 186,
+        "w": 358,
+        "h": 48
+      },
+      "actual": {
+        "id": 5329,
+        "tag": "conformance:Input",
+        "heading": false,
+        "ancestors": [
+          "backup-password",
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 187.5,
+          "w": 358,
+          "h": 48
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 16,
+        "y": 187.5,
+        "w": 358,
+        "h": 48
+      },
+      "delta": {
+        "x": 0,
+        "y": 1.5,
+        "w": 0,
+        "h": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 1.5,
+          "w": 0,
+          "h": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 187.5,
+          "w": 358,
+          "h": 48
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 186,
+          "w": 358,
+          "h": 48
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": 1.5,
+        "editableTextField": {
+          "rawH": 48,
+          "rawY": 187.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "6",
+        "tag": "conformance:Input",
+        "mapping": "AUTO_TAG",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode",
+        "nodeID": 5329
+      }
+    },
+    {
+      "path": "7",
+      "name": "设置口令",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 32,
+        "y": 199.00000017881393,
+        "w": 62,
+        "h": 20.99999964237213
+      },
+      "actual": {
+        "id": 5330,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "conformance:Input",
+          "backup-password",
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "设置口令",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 32,
+          "y": 201,
+          "w": 60,
+          "h": 21
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 32,
+        "y": 201,
+        "w": 60,
+        "h": 21
+      },
+      "delta": {
+        "x": 0,
+        "y": 1.9999998211860657,
+        "w": -2,
+        "h": 3.5762786865234375e-07,
+        "centerY": 2,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 1.9999998211860657,
+          "w": -2,
+          "h": 3.5762786865234375e-07,
+          "centerY": 2,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 4.34,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 32,
+          "y": 201,
+          "w": 60,
+          "h": 21
+        },
+        "expectedBounds": {
+          "x": 32,
+          "y": 199.00000017881393,
+          "w": 62,
+          "h": 20.99999964237213
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 2,
+        "editableTextField": {
+          "rawH": 21,
+          "rawY": 201
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "7",
+        "text": "设置口令",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5330
+      }
+    },
+    {
+      "path": "8",
+      "name": "Input",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 246,
+        "w": 358,
+        "h": 48
+      },
+      "actual": {
+        "id": 5335,
+        "tag": "conformance:Input",
+        "heading": false,
+        "ancestors": [
+          "backup-confirmation",
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 247.5,
+          "w": 358,
+          "h": 48
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 16,
+        "y": 247.5,
+        "w": 358,
+        "h": 48
+      },
+      "delta": {
+        "x": 0,
+        "y": 1.5,
+        "w": 0,
+        "h": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 1.5,
+          "w": 0,
+          "h": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 247.5,
+          "w": 358,
+          "h": 48
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 246,
+          "w": 358,
+          "h": 48
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": 1.5,
+        "editableTextField": {
+          "rawH": 48,
+          "rawY": 247.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "8",
+        "tag": "conformance:Input",
+        "mapping": "AUTO_TAG",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode",
+        "nodeID": 5335
+      }
+    },
+    {
+      "path": "9",
+      "name": "再次输入口令",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 32,
+        "y": 259.00000017881393,
+        "w": 92,
+        "h": 20.99999964237213
+      },
+      "actual": {
+        "id": 5336,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "conformance:Input",
+          "backup-confirmation",
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "再次输入口令",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 32,
+          "y": 261,
+          "w": 90,
+          "h": 21
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 32,
+        "y": 261,
+        "w": 90,
+        "h": 21
+      },
+      "delta": {
+        "x": 0,
+        "y": 1.9999998211860657,
+        "w": -2,
+        "h": 3.5762786865234375e-07,
+        "centerY": 2,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 1.9999998211860657,
+          "w": -2,
+          "h": 3.5762786865234375e-07,
+          "centerY": 2,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 6.44,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 32,
+          "y": 261,
+          "w": 90,
+          "h": 21
+        },
+        "expectedBounds": {
+          "x": 32,
+          "y": 259.00000017881393,
+          "w": 92,
+          "h": 20.99999964237213
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 2,
+        "editableTextField": {
+          "rawH": 21,
+          "rawY": 261
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "9",
+        "text": "再次输入口令",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5336
+      }
+    },
+    {
+      "path": "10",
+      "name": "口令不可恢复，也无法找回。请自行妥善保存，应用不会记住口令。",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 306.1000006198883,
+        "w": 358,
+        "h": 33.79999876022339
+      },
+      "actual": {
+        "id": 5339,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "口令不可恢复，也无法找回。自行妥善保存，应用不会记住口令。",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 307.5,
+          "w": 358,
+          "h": 35.5
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 16,
+        "y": 307.5,
+        "w": 358,
+        "h": 35.5
+      },
+      "delta": {
+        "x": 0,
+        "y": 1.3999993801116943,
+        "w": 0,
+        "h": 1.7000012397766113,
+        "centerY": 2.25,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 1.3999993801116943,
+          "w": 0,
+          "h": 1.7000012397766113,
+          "centerY": 2.25,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": false,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 25.06,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 307.5,
+          "w": 358,
+          "h": 35.5
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 306.1000006198883,
+          "w": 358,
+          "h": 33.79999876022339
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 1.5,
+        "editableTextField": {
+          "rawH": 35.5,
+          "rawY": 307.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "10",
+        "text": "口令不可恢复，也无法找回。自行妥善保存，应用不会记住口令。",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5339
+      }
+    },
+    {
+      "path": "11",
+      "name": "Primary button",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 354,
+        "w": 358,
+        "h": 52
+      },
+      "actual": {
+        "id": 5340,
+        "tag": "conformance:Primary button",
+        "heading": false,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": true,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 355,
+          "w": 358,
+          "h": 52
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 16,
+        "y": 355,
+        "w": 358,
+        "h": 52
+      },
+      "delta": {
+        "x": 0,
+        "y": 1,
+        "w": 0,
+        "h": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 1,
+          "w": 0,
+          "h": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 355,
+          "w": 358,
+          "h": 52
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 354,
+          "w": 358,
+          "h": 52
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": 1,
+        "editableTextField": {
+          "rawH": 52,
+          "rawY": 355
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "11",
+        "tag": "conformance:Primary button",
+        "mapping": "AUTO_TAG",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode",
+        "nodeID": 5340
+      }
+    },
+    {
+      "path": "12",
+      "name": "导出完整备份",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 144,
+        "y": 368.1000002026558,
+        "w": 103,
+        "h": 23.799999594688416
+      },
+      "actual": {
+        "id": 5341,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "conformance:Primary button",
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "导出完整备份",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 144,
+          "y": 369,
+          "w": 102,
+          "h": 24
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Center",
+        "hex": "#ffffff",
+        "alpha": 1,
+        "x": 144,
+        "y": 369,
+        "w": 102,
+        "h": 24
+      },
+      "delta": {
+        "x": 0,
+        "y": 0.8999997973442078,
+        "w": -1,
+        "h": 0.20000040531158447,
+        "centerY": 1,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 0.8999997973442078,
+          "w": -1,
+          "h": 0.20000040531158447,
+          "centerY": 1,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 7.21,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 144,
+          "y": 369,
+          "w": 102,
+          "h": 24
+        },
+        "expectedBounds": {
+          "x": 144,
+          "y": 368.1000002026558,
+          "w": 103,
+          "h": 23.799999594688416
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 1,
+        "editableTextField": {
+          "rawH": 24,
+          "rawY": 369
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "12",
+        "text": "导出完整备份",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5341
+      }
+    },
+    {
+      "path": "13",
+      "name": "Divider",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 422,
+        "w": 358,
+        "h": 1
+      },
+      "actual": {
+        "id": 5342,
+        "tag": "conformance:Divider",
+        "heading": false,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 423,
+          "w": 358,
+          "h": 1
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 16,
+        "y": 423,
+        "w": 358,
+        "h": 1
+      },
+      "delta": {
+        "x": 0,
+        "y": 1,
+        "w": 0,
+        "h": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 1,
+          "w": 0,
+          "h": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 423,
+          "w": 358,
+          "h": 1
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 422,
+          "w": 358,
+          "h": 1
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": 1,
+        "editableTextField": {
+          "rawH": 1,
+          "rawY": 423
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "13",
+        "tag": "conformance:Divider",
+        "mapping": "AUTO_TAG",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode",
+        "nodeID": 5342
+      }
+    },
+    {
+      "path": "14",
+      "name": "恢复",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 439.05000030994415,
+        "w": 28,
+        "h": 16.899999380111694
+      },
+      "actual": {
+        "id": 5345,
+        "tag": "",
+        "heading": true,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "恢复",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 440,
+          "w": 26,
+          "h": 17
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 16,
+        "y": 440,
+        "w": 26,
+        "h": 17
+      },
+      "delta": {
+        "x": 0,
+        "y": 0.9499996900558472,
+        "w": -2,
+        "h": 0.10000061988830566,
+        "centerY": 1,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 0.9499996900558472,
+          "w": -2,
+          "h": 0.10000061988830566,
+          "centerY": 1,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 440,
+          "w": 26,
+          "h": 17
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 439.05000030994415,
+          "w": 28,
+          "h": 16.899999380111694
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 1,
+        "editableTextField": {
+          "rawH": 17,
+          "rawY": 440
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "14",
+        "text": "恢复",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5345
+      }
+    },
+    {
+      "path": "15",
+      "name": "从备份文件完整替换当前数据",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 465.05000030994415,
+        "w": 171,
+        "h": 16.899999380111694
+      },
+      "actual": {
+        "id": 5348,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "从备份文件完整替换当前数据",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 465,
+          "w": 169,
+          "h": 17
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 16,
+        "y": 465,
+        "w": 169,
+        "h": 17
+      },
+      "delta": {
+        "x": 0,
+        "y": -0.05000030994415283,
+        "w": -2,
+        "h": 0.10000061988830566,
+        "centerY": 0,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -0.05000030994415283,
+          "w": -2,
+          "h": 0.10000061988830566,
+          "centerY": 0,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 11.97,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 465,
+          "w": 169,
+          "h": 17
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 465.05000030994415,
+          "w": 171,
+          "h": 16.899999380111694
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 0,
+        "editableTextField": {
+          "rawH": 17,
+          "rawY": 465
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "15",
+        "text": "从备份文件完整替换当前数据",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5348
+      }
+    },
+    {
+      "path": "16",
+      "name": "建议先备份当前数据。",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 486.05000030994415,
+        "w": 132,
+        "h": 16.899999380111694
+      },
+      "actual": {
+        "id": 5349,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "建议先备份当前数据。",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 486,
+          "w": 130,
+          "h": 17
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 16,
+        "y": 486,
+        "w": 130,
+        "h": 17
+      },
+      "delta": {
+        "x": 0,
+        "y": -0.05000030994415283,
+        "w": -2,
+        "h": 0.10000061988830566,
+        "centerY": 0,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -0.05000030994415283,
+          "w": -2,
+          "h": 0.10000061988830566,
+          "centerY": 0,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 9.24,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 486,
+          "w": 130,
+          "h": 17
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 486.05000030994415,
+          "w": 132,
+          "h": 16.899999380111694
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 0,
+        "editableTextField": {
+          "rawH": 17,
+          "rawY": 486
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "16",
+        "text": "建议先备份当前数据。",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5349
+      }
+    },
+    {
+      "path": "17",
+      "name": "Secondary button",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 516,
+        "w": 358,
+        "h": 52
+      },
+      "actual": {
+        "id": 5350,
+        "tag": "conformance:Secondary button",
+        "heading": false,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": true,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 515,
+          "w": 358,
+          "h": 52
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 16,
+        "y": 515,
+        "w": 358,
+        "h": 52
+      },
+      "delta": {
+        "x": 0,
+        "y": -1,
+        "w": 0,
+        "h": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -1,
+          "w": 0,
+          "h": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 515,
+          "w": 358,
+          "h": 52
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 516,
+          "w": 358,
+          "h": 52
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": -1,
+        "editableTextField": {
+          "rawH": 52,
+          "rawY": 515
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "17",
+        "tag": "conformance:Secondary button",
+        "mapping": "AUTO_TAG",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode",
+        "nodeID": 5350
+      }
+    },
+    {
+      "path": "18",
+      "name": "选择备份文件",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 144,
+        "y": 530.1000002026558,
+        "w": 103,
+        "h": 23.799999594688416
+      },
+      "actual": {
+        "id": 5351,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "conformance:Secondary button",
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "选择备份文件",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 144,
+          "y": 529,
+          "w": 102,
+          "h": 24
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Center",
+        "hex": "#2a2822",
+        "alpha": 1,
+        "x": 144,
+        "y": 529,
+        "w": 102,
+        "h": 24
+      },
+      "delta": {
+        "x": 0,
+        "y": -1.1000002026557922,
+        "w": -1,
+        "h": 0.20000040531158447,
+        "centerY": -1,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -1.1000002026557922,
+          "w": -1,
+          "h": 0.20000040531158447,
+          "centerY": -1,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 7.21,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 144,
+          "y": 529,
+          "w": 102,
+          "h": 24
+        },
+        "expectedBounds": {
+          "x": 144,
+          "y": 530.1000002026558,
+          "w": 103,
+          "h": 23.799999594688416
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": -1,
+        "editableTextField": {
+          "rawH": 24,
+          "rawY": 529
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "18",
+        "text": "选择备份文件",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5351
+      }
+    },
+    {
+      "path": "19",
+      "name": "Input",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 580,
+        "w": 358,
+        "h": 48
+      },
+      "actual": {
+        "id": 5354,
+        "tag": "conformance:Input",
+        "heading": false,
+        "ancestors": [
+          "backup-restore-password",
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 579,
+          "w": 358,
+          "h": 48
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 16,
+        "y": 579,
+        "w": 358,
+        "h": 48
+      },
+      "delta": {
+        "x": 0,
+        "y": -1,
+        "w": 0,
+        "h": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -1,
+          "w": 0,
+          "h": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 579,
+          "w": 358,
+          "h": 48
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 580,
+          "w": 358,
+          "h": 48
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": -1,
+        "editableTextField": {
+          "rawH": 48,
+          "rawY": 579
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "19",
+        "tag": "conformance:Input",
+        "mapping": "AUTO_TAG",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode",
+        "nodeID": 5354
+      }
+    },
+    {
+      "path": "20",
+      "name": "口令（已输入，掩码 body text.primary）",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 32,
+        "y": 592.1000002026558,
+        "w": 137,
+        "h": 23.799999594688416
+      },
+      "actual": {
+        "id": 5355,
+        "tag": "backup-restore-password-text",
+        "heading": false,
+        "ancestors": [
+          "conformance:Input",
+          "backup-restore-password",
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "••••••••",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 32,
+          "y": 591,
+          "w": 136,
+          "h": 24.5
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Unspecified",
+        "hex": "#211f1b",
+        "alpha": 1,
+        "x": 32,
+        "y": 591,
+        "w": 136,
+        "h": 24.5
+      },
+      "delta": {
+        "x": 0,
+        "y": -1.1000002026557922,
+        "w": -1,
+        "h": 0.7000004053115845,
+        "centerY": -0.75,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -1.1000002026557922,
+          "w": -1,
+          "h": 0.7000004053115845,
+          "centerY": -0.75,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 9.59,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 32,
+          "y": 591,
+          "w": 136,
+          "h": 24.5
+        },
+        "expectedBounds": {
+          "x": 32,
+          "y": 592.1000002026558,
+          "w": 137,
+          "h": 23.799999594688416
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": -1,
+        "editableTextField": {
+          "rawH": 24.5,
+          "rawY": 591
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "20",
+        "tag": "backup-restore-password-text",
+        "source": "r7 opt-in text Box origin plus actual transformed TextLayoutResult lineRight/height; no DS-size inference, no password plaintext",
+        "mapping": "MANUAL",
+        "anchor": "top",
+        "colorMethod": "textLayout"
+      }
+    },
+    {
+      "path": "21",
+      "name": "Primary button",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 16,
+        "y": 640,
+        "w": 358,
+        "h": 52
+      },
+      "actual": {
+        "id": 5358,
+        "tag": "conformance:Primary button",
+        "heading": false,
+        "ancestors": [
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": true,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 16,
+          "y": 639,
+          "w": 358,
+          "h": 52
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 16,
+        "y": 639,
+        "w": 358,
+        "h": 52
+      },
+      "delta": {
+        "x": 0,
+        "y": -1,
+        "w": 0,
+        "h": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -1,
+          "w": 0,
+          "h": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 16,
+          "y": 639,
+          "w": 358,
+          "h": 52
+        },
+        "expectedBounds": {
+          "x": 16,
+          "y": 640,
+          "w": 358,
+          "h": 52
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": -1,
+        "editableTextField": {
+          "rawH": 52,
+          "rawY": 639
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "21",
+        "tag": "conformance:Primary button",
+        "mapping": "AUTO_TAG",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode",
+        "nodeID": 5358
+      }
+    },
+    {
+      "path": "22",
+      "name": "恢复",
+      "status": "UNOBSERVABLE_COLOR",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 178,
+        "y": 654.1000002026558,
+        "w": 35,
+        "h": 23.799999594688416
+      },
+      "actual": {
+        "id": 5359,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "conformance:Primary button",
+          "backup-content",
+          "platform-content",
+          "platform-safe",
+          "platform-shell",
+          "conformance-viewport"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "恢复",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 178,
+          "y": 653,
+          "w": 34,
+          "h": 24
+        },
+        "scrollAncestors": [
+          {
+            "tag": "backup-content",
+            "x": 16,
+            "y": 88.5,
+            "w": 358,
+            "h": 811.5
+          }
+        ],
+        "textAlign": "Center",
+        "hex": "#ffffff",
+        "alpha": 1,
+        "x": 178,
+        "y": 653,
+        "w": 34,
+        "h": 24
+      },
+      "delta": {
+        "x": 0,
+        "y": -1.1000002026557922,
+        "w": -1,
+        "h": 0.20000040531158447,
+        "centerY": -1,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -1.1000002026557922,
+          "w": -1,
+          "h": 0.20000040531158447,
+          "centerY": -1,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2.45,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 178,
+          "y": 653,
+          "w": 34,
+          "h": 24
+        },
+        "expectedBounds": {
+          "x": 178,
+          "y": 654.1000002026558,
+          "w": 35,
+          "h": 23.799999594688416
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": -1,
+        "editableTextField": {
+          "rawH": 24,
+          "rawY": 653
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "reason": "No uncovered pixels remain in Android or design crop",
+      "colorFullyOccluded": true,
+      "selector": {
+        "path": "22",
+        "text": "恢复",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5359
+      }
+    },
+    {
+      "path": "23",
+      "name": "overlay.scrim（text.primary 40%）",
+      "status": "PASS",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 900
+      },
+      "actual": {
+        "id": 5363,
+        "tag": "backup-confirm-scrim",
+        "heading": false,
+        "ancestors": [
+          "backup-confirm"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": true,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 900.5
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 900.5
+      },
+      "delta": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0.5
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0.5
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 900.5
+        },
+        "expectedBounds": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 900
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": 0,
+        "editableTextField": {
+          "rawH": 900.5,
+          "rawY": 0
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "selector": {
+        "path": "23",
+        "tag": "backup-confirm-scrim",
+        "source": "r6 dispatcher: explicit existing component tag; no tolerance or geometry exemption",
+        "mapping": "MANUAL",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode"
+      }
+    },
+    {
+      "path": "24",
+      "name": "DS-CONFIRM-DIALOG · card (surface.elevated, radius.lg, w300)",
+      "status": "PASS",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 45,
+        "y": 375,
+        "w": 300,
+        "h": 150
+      },
+      "actual": {
+        "id": 5365,
+        "tag": "backup-confirm-card",
+        "heading": false,
+        "ancestors": [
+          "backup-confirm-scrim",
+          "backup-confirm"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": true,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 45,
+          "y": 374.5,
+          "w": 300,
+          "h": 151.5
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 45,
+        "y": 374.5,
+        "w": 300,
+        "h": 151.5
+      },
+      "delta": {
+        "x": 0,
+        "y": -0.5,
+        "w": 0,
+        "h": 1.5
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -0.5,
+          "w": 0,
+          "h": 1.5
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 45,
+          "y": 374.5,
+          "w": 300,
+          "h": 151.5
+        },
+        "expectedBounds": {
+          "x": 45,
+          "y": 375,
+          "w": 300,
+          "h": 150
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": -0.5,
+        "editableTextField": {
+          "rawH": 151.5,
+          "rawY": 374.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "selector": {
+        "path": "24",
+        "tag": "backup-confirm-card",
+        "source": "r6 dispatcher: explicit existing component tag; no tolerance or geometry exemption",
+        "mapping": "MANUAL",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode"
+      }
+    },
+    {
+      "path": "25",
+      "name": "DS-CONFIRM-DIALOG · title (headline)",
+      "status": "PASS",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 110,
+        "y": 391.1000002026558,
+        "w": 171,
+        "h": 23.799999594688416
+      },
+      "actual": {
+        "id": 5366,
+        "tag": "",
+        "heading": true,
+        "ancestors": [
+          "backup-confirm-card",
+          "backup-confirm-scrim",
+          "backup-confirm"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "用备份替换当前数据？",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 110,
+          "y": 390.5,
+          "w": 170,
+          "h": 24
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Center",
+        "hex": "#211f1b",
+        "alpha": 1,
+        "x": 110,
+        "y": 390.5,
+        "w": 170,
+        "h": 24
+      },
+      "delta": {
+        "x": 0,
+        "y": -0.6000002026557922,
+        "w": -1,
+        "h": 0.20000040531158447,
+        "centerY": -0.5,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -0.6000002026557922,
+          "w": -1,
+          "h": 0.20000040531158447,
+          "centerY": -0.5,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 11.97,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 110,
+          "y": 390.5,
+          "w": 170,
+          "h": 24
+        },
+        "expectedBounds": {
+          "x": 110,
+          "y": 391.1000002026558,
+          "w": 171,
+          "h": 23.799999594688416
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": -0.5,
+        "editableTextField": {
+          "rawH": 24,
+          "rawY": 390.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "selector": {
+        "path": "25",
+        "text": "用备份替换当前数据？",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5366
+      }
+    },
+    {
+      "path": "26",
+      "name": "DS-CONFIRM-DIALOG · message (caption text.secondary 居中)",
+      "status": "PASS",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 61,
+        "y": 423.1000006198883,
+        "w": 268,
+        "h": 33.79999876022339
+      },
+      "actual": {
+        "id": 5367,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "backup-confirm-card",
+          "backup-confirm-scrim",
+          "backup-confirm"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "当前所有学员和训练记录会被备份里的内容替换，无法撤销",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 61,
+          "y": 422.5,
+          "w": 268,
+          "h": 35.5
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Center",
+        "hex": "#5c5a52",
+        "alpha": 1,
+        "x": 61,
+        "y": 422.5,
+        "w": 268,
+        "h": 35.5
+      },
+      "delta": {
+        "x": 0,
+        "y": -0.6000006198883057,
+        "w": 0,
+        "h": 1.7000012397766113,
+        "centerY": 0.25,
+        "textAnchor": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": -0.6000006198883057,
+          "w": 0,
+          "h": 1.7000012397766113,
+          "centerY": 0.25,
+          "textAnchor": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 18.76,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 61,
+          "y": 422.5,
+          "w": 268,
+          "h": 35.5
+        },
+        "expectedBounds": {
+          "x": 61,
+          "y": 423.1000006198883,
+          "w": 268,
+          "h": 33.79999876022339
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": -0.5,
+        "editableTextField": {
+          "rawH": 35.5,
+          "rawY": 422.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "selector": {
+        "path": "26",
+        "text": "当前所有学员和训练记录会被备份里的内容替换，无法撤销",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5367
+      }
+    },
+    {
+      "path": "27",
+      "name": "DS-CONFIRM-DIALOG · cancel 取消 (surface.selected, radius.dialogAction)",
+      "status": "PASS",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 61,
+        "y": 469,
+        "w": 130,
+        "h": 36
+      },
+      "actual": {
+        "id": 5372,
+        "tag": "backup-confirm-cancel-visual",
+        "heading": false,
+        "ancestors": [
+          "backup-confirm-cancel",
+          "backup-confirm-actions",
+          "backup-confirm-card",
+          "backup-confirm-scrim",
+          "backup-confirm"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 61,
+          "y": 470,
+          "w": 130,
+          "h": 36
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 61,
+        "y": 470,
+        "w": 130,
+        "h": 36
+      },
+      "delta": {
+        "x": 0,
+        "y": 1,
+        "w": 0,
+        "h": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 1,
+          "w": 0,
+          "h": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 61,
+          "y": 470,
+          "w": 130,
+          "h": 36
+        },
+        "expectedBounds": {
+          "x": 61,
+          "y": 469,
+          "w": 130,
+          "h": 36
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": 1,
+        "editableTextField": {
+          "rawH": 36,
+          "rawY": 470
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "selector": {
+        "path": "27",
+        "tag": "backup-confirm-cancel-visual",
+        "source": "r6 dispatcher: explicit existing component tag; no tolerance or geometry exemption",
+        "mapping": "MANUAL",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode"
+      }
+    },
+    {
+      "path": "28",
+      "name": "DS-CONFIRM-DIALOG · cancel label (callout 600 action.primary)",
+      "status": "PASS",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 110,
+        "y": 476.50000017881393,
+        "w": 32,
+        "h": 20.99999964237213
+      },
+      "actual": {
+        "id": 5373,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "backup-confirm-cancel-visual",
+          "backup-confirm-cancel",
+          "backup-confirm-actions",
+          "backup-confirm-card",
+          "backup-confirm-scrim",
+          "backup-confirm"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "取消",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 111,
+          "y": 477.5,
+          "w": 30,
+          "h": 21
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Center",
+        "hex": "#2a2822",
+        "alpha": 1,
+        "x": 111,
+        "y": 477.5,
+        "w": 30,
+        "h": 21
+      },
+      "delta": {
+        "x": 1,
+        "y": 0.9999998211860657,
+        "w": -2,
+        "h": 3.5762786865234375e-07,
+        "centerY": 1,
+        "textAnchor": 1
+      },
+      "geometry": {
+        "delta": {
+          "x": 1,
+          "y": 0.9999998211860657,
+          "w": -2,
+          "h": 3.5762786865234375e-07,
+          "centerY": 1,
+          "textAnchor": 1
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2.24,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 111,
+          "y": 477.5,
+          "w": 30,
+          "h": 21
+        },
+        "expectedBounds": {
+          "x": 110,
+          "y": 476.50000017881393,
+          "w": 32,
+          "h": 20.99999964237213
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 1,
+        "editableTextField": {
+          "rawH": 21,
+          "rawY": 477.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "selector": {
+        "path": "28",
+        "text": "取消",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5373
+      }
+    },
+    {
+      "path": "29",
+      "name": "DS-CONFIRM-DIALOG · confirm 替换 (action.primary, radius.dialogAction)",
+      "status": "PASS",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 199,
+        "y": 469,
+        "w": 130,
+        "h": 36
+      },
+      "actual": {
+        "id": 5375,
+        "tag": "backup-confirm-accept-visual",
+        "heading": false,
+        "ancestors": [
+          "backup-confirm-accept",
+          "backup-confirm-actions",
+          "backup-confirm-card",
+          "backup-confirm-scrim",
+          "backup-confirm"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 199,
+          "y": 470,
+          "w": 130,
+          "h": 36
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Start",
+        "hex": null,
+        "alpha": 1,
+        "x": 199,
+        "y": 470,
+        "w": 130,
+        "h": 36
+      },
+      "delta": {
+        "x": 0,
+        "y": 1,
+        "w": 0,
+        "h": 0
+      },
+      "geometry": {
+        "delta": {
+          "x": 0,
+          "y": 1,
+          "w": 0,
+          "h": 0
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2,
+          "h": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 199,
+          "y": 470,
+          "w": 130,
+          "h": 36
+        },
+        "expectedBounds": {
+          "x": 199,
+          "y": 469,
+          "w": 130,
+          "h": 36
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": null,
+        "rawYDelta": 1,
+        "editableTextField": {
+          "rawH": 36,
+          "rawY": 470
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "selector": {
+        "path": "29",
+        "tag": "backup-confirm-accept-visual",
+        "source": "r6 dispatcher: explicit existing component tag; no tolerance or geometry exemption",
+        "mapping": "MANUAL",
+        "anchor": "top",
+        "colorMethod": "exactPixelMode"
+      }
+    },
+    {
+      "path": "30",
+      "name": "DS-CONFIRM-DIALOG · confirm label (callout 600 白)",
+      "status": "PASS",
+      "failedChecks": [
+
+      ],
+      "expected": {
+        "x": 248,
+        "y": 476.50000017881393,
+        "w": 32,
+        "h": 20.99999964237213
+      },
+      "actual": {
+        "id": 5376,
+        "tag": "",
+        "heading": false,
+        "ancestors": [
+          "backup-confirm-accept-visual",
+          "backup-confirm-accept",
+          "backup-confirm-actions",
+          "backup-confirm-card",
+          "backup-confirm-scrim",
+          "backup-confirm"
+        ],
+        "contentDescriptions": [
+
+        ],
+        "clickable": false,
+        "text": "替换",
+        "placed": true,
+        "attached": true,
+        "unclipped": {
+          "x": 249,
+          "y": 477.5,
+          "w": 30,
+          "h": 21
+        },
+        "scrollAncestors": [
+
+        ],
+        "textAlign": "Center",
+        "hex": "#ffffff",
+        "alpha": 1,
+        "x": 249,
+        "y": 477.5,
+        "w": 30,
+        "h": 21
+      },
+      "delta": {
+        "x": 1,
+        "y": 0.9999998211860657,
+        "w": -2,
+        "h": 3.5762786865234375e-07,
+        "centerY": 1,
+        "textAnchor": 1
+      },
+      "geometry": {
+        "delta": {
+          "x": 1,
+          "y": 0.9999998211860657,
+          "w": -2,
+          "h": 3.5762786865234375e-07,
+          "centerY": 1,
+          "textAnchor": 1
+        },
+        "withinTolerance": {
+          "x": true,
+          "y": true,
+          "w": true,
+          "h": true,
+          "centerY": true,
+          "textAnchor": true
+        },
+        "tolerancesDp": {
+          "x": 8,
+          "y": 8,
+          "w": 2.24,
+          "h": 2,
+          "textAnchor": 2
+        },
+        "textAlignment": "left",
+        "actualBounds": {
+          "x": 249,
+          "y": 477.5,
+          "w": 30,
+          "h": 21
+        },
+        "expectedBounds": {
+          "x": 248,
+          "y": 476.50000017881393,
+          "w": 32,
+          "h": 20.99999964237213
+        },
+        "matches": true,
+        "comparisonAxes": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "textLineBox": "TOKEN_LINE_HEIGHT_CENTERED",
+        "rawYDelta": 1,
+        "editableTextField": {
+          "rawH": 21,
+          "rawY": 477.5
+        },
+        "yComparison": "TOP_POSITION_WITH_ORIGIN"
+      },
+      "selector": {
+        "path": "30",
+        "text": "替换",
+        "mapping": "AUTO_TEXT",
+        "anchor": "top",
+        "colorMethod": "textLayout",
+        "nodeID": 5376
+      }
+    }
+  ],
+  "baselineDecision": "S4-D18",
+  "baselineApprovedAt": "2026-12-03"
+}
