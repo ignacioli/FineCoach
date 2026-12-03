@@ -16,8 +16,13 @@ internal object PrivacySourcePolicy {
         "System.out", "System.err", "printStackTrace", "Timber", "DebugEventLogger",
     )
     private val calls = Regex("\\b(?:Log\\s*\\.|(?:print|println|printf)\\s*\\()")
-    fun violations(source: String): List<String> = forbidden.filter { source.contains(it, ignoreCase = true) } +
+    fun violations(source: String, path: String = ""): List<String> {
+        // S4 T023: SAF's content URI is a local provider handle, not a network capability.
+        val inspected = if(path == "java/com/ignacioli/finecoach/platform/files/BackupFiles.kt")
+            source.replace(Regex("(?m)^import android\\.net\\.Uri[\\t ]*$"), "") else source
+        return forbidden.filter { inspected.contains(it, ignoreCase = true) } +
         if (calls.containsMatchIn(source)) listOf("direct log/print") else emptyList()
+    }
     fun validate(source: String) { require(violations(source).isEmpty()) { violations(source).joinToString() } }
 }
 
@@ -57,10 +62,19 @@ class PrivacySourceScanTests {
         val sources = root.walkTopDown().filter { it.isFile && it.extension in setOf("kt", "java") }.toList()
         require(sources.isNotEmpty())
         sources.forEach { source ->
-            require(PrivacySourcePolicy.violations(source.readText()).isEmpty()) { "Forbidden source: ${source.relativeTo(root)}" }
+            require(PrivacySourcePolicy.violations(source.readText(), source.relativeTo(root).invariantSeparatorsPath).isEmpty()) { "Forbidden source: ${source.relativeTo(root)}" }
         }
     }
     @Test fun networkFixturesAreRejected() = rejectFixture("network.txt")
+    @Test fun onlyApprovedSafAdapterMayImportContentUri() {
+        val path="java/com/ignacioli/finecoach/platform/files/BackupFiles.kt"
+        val source="import android.net.Uri\nval fictional = Uri.EMPTY"
+        assertEquals(emptyList<String>(), PrivacySourcePolicy.violations(source,path))
+        org.junit.Assert.assertTrue(PrivacySourcePolicy.violations(source,"java/Fictional.kt").isNotEmpty())
+        for(extra in listOf("android.net.ConnectivityManager", "java.net.URL", "Log.d", "println()", "android.net.Uri.parse(\"https://fictional.invalid\")")) {
+            org.junit.Assert.assertTrue(PrivacySourcePolicy.violations(source+"\n"+extra,path).isNotEmpty())
+        }
+    }
     @Test fun secureWindowFixtureIsRejected() = rejectFixture("secure-window.txt")
     @Test fun loggingFixturesAreRejected() = rejectFixture("logging.txt")
     @Test fun telemetryFixturesAreRejected() = rejectFixture("telemetry.txt")

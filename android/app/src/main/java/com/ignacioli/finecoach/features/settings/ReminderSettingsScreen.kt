@@ -42,7 +42,7 @@ fun openNotificationSettings(context: Context): Boolean = try {
 } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
 
 @Composable
-fun ReminderSettingsScreen(state: ReminderSettingsState, onBack: () -> Unit, onOpenSettings: () -> Boolean) {
+fun ReminderSettingsWithBackup(state: ReminderSettingsState, onBack: () -> Unit, onBackup: (() -> Unit)? = null, onOpenSettings: () -> Boolean) {
     val scope=rememberCoroutineScope()
     LaunchedEffect(state) { state.refresh() }
     FcPlatformShell(onBack) {
@@ -57,6 +57,11 @@ fun ReminderSettingsScreen(state: ReminderSettingsState, onBack: () -> Unit, onO
                 subtitleContent=if(denied) ({ FcStatusLabel(FcStatus.PermissionDenied,painterResource(R.drawable.ic_ms_info_i)) }) else null,
                 trailingContent=if(denied) ({ FcText("前往设置",style=FcTypography.style("callout",600),color=FcColors.actionPrimary) }) else null)
             FcListRowDivider()
+            onBackup?.let { action ->
+                FcHubRow("备份与恢复", backupEntryIcon(), Modifier.testTag("settings-backup"),
+                    mode=FcRowMode.Action(action))
+                FcListRowDivider()
+            }
             state.error?.let { FcText(it,Modifier.testTag("settings-error"),style=FcTypography.caption,color=FcColors.statusDestructive)
                 FcButton("重试",Modifier.testTag("settings-retry")) { scope.launch { state.refresh() } } }
         }
@@ -70,3 +75,7 @@ internal fun SavedReminderReadError(state: ReminderSettingsState, onRetry: () ->
             cancelTitle = "完成", tag = "saved-reminder-error")
     }
 }
+
+@Composable
+fun ReminderSettingsScreen(state: ReminderSettingsState, onBack: () -> Unit, onOpenSettings: () -> Boolean) =
+    ReminderSettingsWithBackup(state, onBack, onOpenSettings=onOpenSettings)

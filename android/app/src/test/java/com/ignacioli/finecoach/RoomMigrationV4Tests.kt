@@ -61,7 +61,7 @@ class RoomMigrationV4Tests {
         legacy(context)
         var db = FineCoachDatabaseFactory.create(context)
         try {
-            assertTrue(db.openHelper.writableDatabase.version == 4)
+            assertTrue(db.openHelper.writableDatabase.version == 5)
             assertTrue(db.storeMetadataDao().find("retained")?.value == "fictional-v3")
             assertNotNull(db.s1Dao().findSession(UUID(0, 3)))
             val repo = BodyDataRepository(db, AppClock { now })
@@ -97,7 +97,7 @@ class RoomMigrationV4Tests {
         try { assertThrows(IllegalStateException::class.java) { broken.openHelper.writableDatabase } } finally { broken.close() }
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY).use { db -> assertTrue(db.version == 3); assertTrue(rows(db) == before) }
         val valid = FineCoachDatabaseFactory.create(context)
-        try { assertTrue(valid.openHelper.writableDatabase.version == 4) } finally { valid.close() }
+        try { assertTrue(valid.openHelper.writableDatabase.version == 5) } finally { valid.close() }
     }
     @Test fun uniqueDayForeignKeysAndStudentDeletion() = run { context ->
         legacy(context); val db = FineCoachDatabaseFactory.create(context)

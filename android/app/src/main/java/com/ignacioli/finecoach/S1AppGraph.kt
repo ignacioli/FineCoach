@@ -1,6 +1,8 @@
 package com.ignacioli.finecoach
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.storage.*
@@ -46,11 +48,23 @@ class S1AppGraph(val database: FineCoachDatabase, val clock: AppClock, val ids: 
 }
 
 internal object S1Runtime {
+    var restoreInProgress by androidx.compose.runtime.mutableStateOf(false)
+        private set
+    var graphRevision by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+    fun beginRestore() { restoreInProgress = true }
+    fun endRestore() { restoreInProgress = false }
     private val gate = Mutex()
     private var graph: S1AppGraph? = null
-    internal fun resetForTest() { graph = null }
+    internal fun resetForTest() { graph = null; restoreInProgress = false }
+    suspend fun replace(database: FineCoachDatabase, context: Context): S1AppGraph = gate.withLock {
+        withContext(Dispatchers.IO) {
+            val generation = UUID.fromString(requireNotNull(database.storeMetadataDao().find(FineCoachDatabaseFactory.GENERATION_KEY)).value)
+            S1AppGraph(database, AppClock { Instant.now() }, S1IDs(), generation, context.applicationContext).also { graph = it; graphRevision++ }
+        }
+    }
     suspend fun open(context: Context): ApplicationResult<S1AppGraph> = gate.withLock {
-        graph?.let { return@withLock ApplicationResult.Success(it) }
+        graph?.takeIf { it.database.isOpen }?.let { return@withLock ApplicationResult.Success(it) }
         withContext(Dispatchers.IO) {
             val database = FineCoachDatabaseFactory.create(context)
             try {

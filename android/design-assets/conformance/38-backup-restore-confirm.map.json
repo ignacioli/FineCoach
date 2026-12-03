@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "toleranceDp": 2,
+  "originOffsetY": -52,
+  "originRule": "S1-D50 standard secondary-page origin; no anchors or owner exceptions.",
+  "viewport": {
+    "widthDp": 390,
+    "heightDp": 900,
+    "density": 2,
+    "fontScale": 1,
+    "locale": "zh-CN"
+  },
+  "elements": [
+    {
+      "path": "0",
+      "tag": "backup-confirm",
+      "source": "C2b 先例，整屏背景层映射到对话框根容器"
+    },
+    {
+      "path": "20",
+      "tag": "backup-restore-password-text",
+      "source": "r7 opt-in text Box origin plus actual transformed TextLayoutResult lineRight/height; no DS-size inference, no password plaintext"
+    },
+    {
+      "path": "23",
+      "tag": "backup-confirm-scrim",
+      "source": "r6 dispatcher: explicit existing component tag; no tolerance or geometry exemption"
+    },
+    {
+      "path": "24",
+      "tag": "backup-confirm-card",
+      "source": "r6 dispatcher: explicit existing component tag; no tolerance or geometry exemption"
+    },
+    {
+      "path": "27",
+      "tag": "backup-confirm-cancel-visual",
+      "source": "r6 dispatcher: explicit existing component tag; no tolerance or geometry exemption"
+    },
+    {
+      "path": "29",
+      "tag": "backup-confirm-accept-visual",
+      "source": "r6 dispatcher: explicit existing component tag; no tolerance or geometry exemption"
+    }
+  ]
+}

@@ -1684,3 +1684,27 @@ FC_GOLDEN_OUT="$PWD/shared/contracts" \
 ```
 
 iOS host 生成与反向验证完整命令在 [golden README](../shared/contracts/README.md)。host 还需按 S4 plan §5 运行 build/lint/全量 gates、独立 review；真实恢复和设备/provider 证据不由 JVM 结果替代。emoji 创建口令字素簇 parity 不在现有 wire probes 内，不能写成已验证。FCBK 唯一换机路径及 S4a 存储验收留待 Phase 3。
+
+### Phase 3 · T020–T025 备份与恢复（验收 PENDING）
+
+Room v5 增加 session_reports 与 typed backup_settings；16 section 映射、独立候选库、逐表核对、journal + 原子指针切换、旧库保留和启动 Janitor 详见 [T020](docs/s4/T020.md)～[T022](docs/s4/T022.md)。备份页由设置的可见入口到达，SAF CreateDocument 导出、OpenDocument(*/*) 按 magic 恢复；替换前必须确认，结果就地显示，取消不算失败。Room handle/graph 在 committed switch 后重开，口令不落盘。
+
+**FCBK 为唯一换机路径**（S4 spec Q11、ADR §6.1）。不依赖系统 Auto Backup/device migration，cross-platform-transfer 规则的挂起事项未改变。
+
+本阶段验收仍 PENDING：S4-D10/D11 的批准资产已复制，设置备份行无日期副标题，共享结果组件观测与间距已补齐；r3 核心屏 38 严格门禁已通过（27 PASS / 0 FAIL / 0 MISSING），见 [T023](docs/s4/T023.md)，对照页见 [T024](docs/s4/T024.md)，门禁、历史已归因失败与 host/负责人未验证项见 [T025](docs/s4/T025.md)。不将自测当作负责人批准；不修改已锁基线。
+
+从本 worktree 根运行，JDK/SDK/cache 沿用本文 setup；用 worktree 自带 dsh-gate wrapper，一次一个类或 task：
+
+```sh
+scripts/gates/android-agent-test.sh RoomMigrationV5Tests
+scripts/gates/android-agent-test.sh backup.RestorePipelineTests
+scripts/gates/android-agent-test.sh BackupEntryLayoutTests
+scripts/gates/android-agent-test.sh --task p4BackupConformance
+scripts/gates/android-agent-test.sh --task testDebugUnitTest
+scripts/gates/android-agent-test.sh --task s0G3
+scripts/gates/android-agent-test.sh --task s0G4
+scripts/gates/android-agent-test.sh --task s0Room
+scripts/gates/android-agent-test.sh --task p7SideBySide
+scripts/gates/android-agent-test.sh --task s0Conformance
+scripts/gates/android-agent-test.sh --task s0G1
+```

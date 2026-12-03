@@ -67,6 +67,7 @@ class StudentRepository(
         database.storeMetadataDao().insert(StoreMetadata(STUDENT_DELETION_SCOPE_KEY, id.toString()))
         dao.deleteAppointments(id)
         dao.deleteRecurrenceSeries(id)
+        // S1 FR-006: billing history, claims, sections and pointers are retained.
         dao.deleteSets(id)
         dao.deleteExercises(id)
         dao.deleteFocus(id)
@@ -74,6 +75,7 @@ class StudentRepository(
         // Match the iOS UUID.uuidString key, as well as Android's canonical lower-case UUID.
         dao.deleteArchiveIdentity("archive.studentID.${studentID.value.uppercase(Locale.ROOT)}")
         dao.deleteArchiveIdentity("archive.studentID.${studentID.value}")
+        dao.deleteBackupIdentity("archive.studentID.${studentID.value}")
         dao.deleteStudent(id)
         dao.deleteArchiveIdentity(STUDENT_DELETION_SCOPE_KEY)
     }

@@ -349,9 +349,18 @@ internal object ScopeBoundaryPolicy {
         // S2-D01: exact alarms belong only to the appointment adapter and manifest.
         val appointmentAlarmOwner = path.endsWith("/notifications/AppointmentReminders.kt") || path.endsWith("AndroidManifest.xml")
         forbidden.forEach { (kind, pattern) ->
+            val backupOwner = path.contains("/features/backup/") || path.contains("/features/settings/") || path.contains("/platform/files/")
             // S4 T012/T013: FCBK/FCPA codecs are approved only under core/interop/.
             if (kind == "container-codecs" && path.contains("/core/interop/")) return@forEach
+            // S4 T021/T022 (S4-D07 precedent): storage backup mapping/restoration may use FCBK only.
+            if (kind == "container-codecs" && path.contains("/storage/backup/")) {
+                require(!Regex("\\bFcpaCodec\\b", RegexOption.IGNORE_CASE).containsMatchIn(sourceWithoutComments)) { "FCPA is not a backup codec: $path" }
+                return@forEach
+            }
             val inspected = when {
+                // S4 T023 / S4-D07: SAF backup entry only; sharing and archives stay forbidden.
+                backupOwner && kind == "containers-and-sharing" -> sourceWithoutComments.replace(Regex("\\b(?:ACTION_OPEN_DOCUMENT|ACTION_CREATE_DOCUMENT)\\b"), "")
+                backupOwner && kind == "deferred-business-entry" -> sourceWithoutComments.replace(Regex("\\bBackup(?:Screen|Route|Activity)\\b"), "")
                 // S4 T012: frozen payload type names in interop strings are data, not sharing code.
                 kind == "containers-and-sharing" && path.contains("/core/interop/") -> stripComments(source, stripStrings = true)
                 kind == "notifications" && notificationOwner ->
@@ -477,6 +486,28 @@ class ScopeBoundaryTests {
             "ACTION_CREATE_DOCUMENT",
             "TrendRoute",
         ).forEach(::reject)
+    }
+    @Test fun approvedBackupPathsAllowSafAndBackupEntryOnly() {
+        for(dir in listOf("features/backup", "features/settings", "platform/files")) {
+            val path="main/java/com/ignacioli/finecoach/$dir/Fictional.kt"
+            ScopeBoundaryPolicy.validateSource(path,"ACTION_OPEN_DOCUMENT ACTION_CREATE_DOCUMENT BackupScreen BackupRoute BackupActivity")
+            for(name in listOf("ShareReport", "FileProvider", "ACTION_SEND", "ACTION_SEND_MULTIPLE", "ArchiveScreen", "ArchiveRoute", "TrendScreen", "FcpaCodec", "BackupFileCodec")) {
+                assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(path,name) }
+            }
+        }
+        for(name in listOf("ACTION_OPEN_DOCUMENT", "ACTION_CREATE_DOCUMENT", "BackupScreen")) {
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("main/java/com/ignacioli/finecoach/features/students/Fictional.kt",name) }
+        }
+    }
+    @Test fun backupStorageAllowsOnlyFcbkAndKeepsSharingAndUiForbidden() {
+        val path = "main/java/com/ignacioli/finecoach/storage/backup/FictionalMapper.kt"
+        ScopeBoundaryPolicy.validateSource(path, "FcbkCodec.decode(bytes, password)")
+        listOf("FcpaCodec", "ShareReport", "FileProvider", "ACTION_SEND", "BackupScreen", "ACTION_OPEN_DOCUMENT").forEach { identifier ->
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(path, identifier) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ScopeBoundaryPolicy.validateSource("main/java/com/ignacioli/finecoach/storage/Fictional.kt", "FcbkCodec")
+        }
     }
     @Test fun interopSchemaStringsAreDataButSharingIdentifiersRemainForbidden() {
         val interopPath = "main/java/com/ignacioli/finecoach/core/interop/FictionalSchema.kt"

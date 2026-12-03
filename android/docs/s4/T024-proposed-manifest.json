@@ -1,0 +1,36 @@
+{
+  "status": "APPROVED_AND_LOCKED",
+  "id": "38-backup-restore-s4",
+  "fixture": "FCBK authentication failure",
+  "design": "design/m1-b-hifi/screens/38-backup-restore-s4.png",
+  "actual": "android/app/build/outputs/conformance/38-backup-restore-s4/38-backup-restore-s4.android.png",
+  "sha256": "47dd37d7e9b2a65295b58d92099945296080888cddf7f1dff68607c2e414118b",
+  "decision": "S4-D18",
+  "approvedAt": "2026-12-03",
+  "confirmationStatus": "APPROVED_AND_LOCKED",
+  "confirmationCounts": {
+    "passed": 8,
+    "unobservableColor": 23,
+    "failed": 0,
+    "missing": 0
+  },
+  "confirmationPixelDifferencePercent": 4.234900284900285,
+  "mainScreenCounts": {
+    "passed": 27,
+    "failed": 0,
+    "missing": 0
+  },
+  "hostFullGate": {
+    "status": "GREEN",
+    "tests": 1379,
+    "source": "调度者 r10 确认"
+  },
+  "baselineStatus": "APPROVED_AND_LOCKED",
+  "confirmationBaseline": {
+    "id": "38-backup-restore-confirm",
+    "png": "38-backup-restore-confirm.png",
+    "sha256": "4e31703bcb8d2fcbc66cf99af219643f5527eb0c43214785c2e83a4d92fa19b3",
+    "decision": "S4-D18",
+    "approvedAt": "2026-12-03"
+  }
+}
