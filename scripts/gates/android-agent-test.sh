@@ -29,6 +29,7 @@ if [ "$1" = "--task" ]; then
 else
   for c in "$@"; do
     [[ "$c" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_*]+)?$ ]] || { echo "AGENT-TEST: bad test name: $c"; exit 2; }
+    if [ "$BACKEND" = dsh-gate ] && [[ "$c" == *"*"* ]]; then echo "AGENT-TEST: wildcards are not accepted by dsh-gate; name the class (or Class.method): $c"; exit 2; fi
     CLASSES+=("com.ignacioli.finecoach.$c")
   done
 fi
@@ -36,11 +37,20 @@ mkdir -p "$STATE/logs"
 LOG=$STATE/logs/agent-test-$(basename "$WT")-$(date +%Y%m%d-%H%M%S).log
 RESULTS=$WT/android/app/build/test-results/$TASK
 
+# Summarize only result files written since $SINCE (epoch seconds). The dsh-gate path never
+# deletes the results directory: another request for the same worktree may be writing it.
+SINCE=0
+mark() { SINCE=$(python3 -c 'import time; print(time.time())'); }
+# In class mode, $1 is the requested class: suites of other classes (for example a host run in the
+# same worktree that wrote results while the daemon waited for the host lock) are not counted.
 summarize() {
-python3 - "$RESULTS" <<'PY' | tee -a "$LOG"
-import glob,re,sys
+python3 - "$RESULTS" "${SINCE:-0}" "${1:-}" <<'PY' | tee -a "$LOG"
+import glob,os,re,sys
 t=f=0; out=[]
+want=re.split(r'[.*]', sys.argv[3].removeprefix('com.ignacioli.finecoach.'))[0] if sys.argv[3] else ''
 for p in sorted(glob.glob(sys.argv[1]+'/*.xml')):
+    if os.path.getmtime(p) < float(sys.argv[2] or 0): continue
+    if want and not os.path.basename(p).startswith('TEST-com.ignacioli.finecoach.'+want): continue
     s=open(p,errors='replace').read()
     m=re.search(r'<testsuite name="([^"]+)" tests="(\d+)" skipped="(\d+)" failures="(\d+)" errors="(\d+)"',s)
     if m: t+=int(m[2]); f+=int(m[4])+int(m[5]); print(f"suite {m[1].split('.')[-1]} tests={m[2]} skipped={m[3]} failed={int(m[4])+int(m[5])}")
@@ -62,6 +72,7 @@ gate() {
   start=$(wc -l < "$LOG")
   deadline=$(( $(date +%s) + 2400 ))
   while :; do
+    mark  # each attempt: a busy reply returns at once, so the last mark is when our own run started
     (cd "$WT" && DSH_GATE_AGENT=${DSH_GATE_AGENT:-agent-test} dsh-gate "$@") >> "$LOG" 2>&1
     r=$?
     [ "$r" -eq 75 ] || break
@@ -80,7 +91,6 @@ if [ "$BACKEND" = dsh-gate ]; then
   command -v dsh-gate >/dev/null || { echo "AGENT-TEST: dsh-gate not found on PATH; stop and report"; exit 2; }
   rc=0
   if [ ${#CLASSES[@]} -eq 0 ]; then
-    rm -rf "$RESULTS"
     if [ "$TASK" = testDebugUnitTest ]; then gate test --scope android-unit; else gate run android-task --only "$TASK"; fi
     rc=$?
     echo "AGENT-TEST exit=$rc log=$LOG"
@@ -89,11 +99,10 @@ if [ "$BACKEND" = dsh-gate ]; then
   else
     # dsh-gate takes one --only filter per request: one request per class, summarized after each.
     for c in "${CLASSES[@]}"; do
-      rm -rf "$RESULTS"
-      echo "AGENT-TEST class ${c##*.}" | tee -a "$LOG"
+      echo "AGENT-TEST class ${c#com.ignacioli.finecoach.}" | tee -a "$LOG"
       gate test --scope android-unit --only "$c"; r=$?
       [ "$r" -eq 0 ] || rc=$r
-      summarize
+      summarize "$c"
       [ "$r" -eq 3 ] && break
     done
     echo "AGENT-TEST exit=$rc log=$LOG"

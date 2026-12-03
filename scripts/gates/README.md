@@ -14,11 +14,13 @@ environment.
 - `android-agent-test.sh <TestClass> [...]` or `--task <allowed task>`
   Writer self-test for `android-*` worktrees only. By default Gradle runs
   outside the writer's sandbox through dsh-gate (test scope `android-unit`,
-  one request per class; action `android-task` for `--task`), so the writer
+  one request per class, no wildcards; action `android-task` for `--task`), so the writer
   needs no write access to the Gradle cache or `~/.robolectric-download-lock`.
   The dsh-gate daemon takes the shared host lock and enforces the run limit
   (per-step `timeoutMs`); the script exits 3 when the daemon stays busy or the
-  lock stays held for 40 min. The daemon runs `gradlew`, the build scripts and
+  lock stays held for 40 min. It never deletes the results directory (another
+  request may be writing it); it counts only result files written after its own
+  request started and, per class, only that class's suites. The daemon runs `gradlew`, the build scripts and
   the test code from the writer's worktree outside the writer's sandbox, under
   dsh-gate's own Seatbelt write limits (the worktree plus the Gradle cache and
   the Robolectric lock): writer-controlled build code can still write the
