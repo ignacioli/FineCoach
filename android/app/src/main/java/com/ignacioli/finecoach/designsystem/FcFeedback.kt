@@ -179,18 +179,18 @@ fun FcConfirmationDialog(title: String, message: String, confirmTitle: String, o
                     if (secondaryTitle != null) {
                         // 44dp touch rows around 36dp visuals leave an 8dp visual gap.
                         Column(Modifier.fillMaxWidth().padding(top = FcSpacing.space6)) {
-                            DialogAction(confirmTitle, true, Modifier.fillMaxWidth().testTag("$tag-accept"), onConfirm)
-                            DialogAction(secondaryTitle, false, Modifier.fillMaxWidth().testTag("$tag-secondary"), onSecondary)
-                            DialogAction(cancelTitle, false, Modifier.fillMaxWidth().testTag("$tag-cancel"), onDismiss)
+                            DialogAction(confirmTitle, true, Modifier.fillMaxWidth().testTag("$tag-accept"), onConfirm, "$tag-accept-visual")
+                            DialogAction(secondaryTitle, false, Modifier.fillMaxWidth().testTag("$tag-secondary"), onSecondary, "$tag-secondary-visual")
+                            DialogAction(cancelTitle, false, Modifier.fillMaxWidth().testTag("$tag-cancel"), onDismiss, "$tag-cancel-visual")
                         }
                     } else if (longest + with(density) { FcSpacing.space4.toPx() } <= width) {
                         Row(horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-                            DialogAction(cancelTitle, false, Modifier.weight(1f).testTag("$tag-cancel"), onDismiss)
-                            DialogAction(confirmTitle, true, Modifier.weight(1f).testTag("$tag-accept"), onConfirm)
+                            DialogAction(cancelTitle, false, Modifier.weight(1f).testTag("$tag-cancel"), onDismiss, "$tag-cancel-visual")
+                            DialogAction(confirmTitle, true, Modifier.weight(1f).testTag("$tag-accept"), onConfirm, "$tag-accept-visual")
                         }
                     } else Column(verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-                        DialogAction(confirmTitle, true, Modifier.fillMaxWidth().testTag("$tag-accept"), onConfirm)
-                        DialogAction(cancelTitle, false, Modifier.fillMaxWidth().testTag("$tag-cancel"), onDismiss)
+                        DialogAction(confirmTitle, true, Modifier.fillMaxWidth().testTag("$tag-accept"), onConfirm, "$tag-accept-visual")
+                        DialogAction(cancelTitle, false, Modifier.fillMaxWidth().testTag("$tag-cancel"), onDismiss, "$tag-cancel-visual")
                     }
                 }
             }
@@ -200,9 +200,10 @@ fun FcConfirmationDialog(title: String, message: String, confirmTitle: String, o
 }
 
 @Composable
-private fun DialogAction(title: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun DialogAction(title: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit, visualTag: String? = null) {
     Box(modifier.heightIn(min = FcComponentMetrics.touch).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().heightIn(min = FcSpacing.space8 + FcSpacing.space1)
+            .then(if (visualTag == null) Modifier else Modifier.testTag(visualTag))
             .background(if (primary) FcColors.actionPrimary else FcColors.surfaceSelected, RoundedCornerShape(FcShapes.dialogAction))
             .padding(horizontal = FcSpacing.space2, vertical = FcSpacing.space1), contentAlignment = Alignment.Center) {
             FcText(title, style = FcTypography.style("callout", 600), color = if (primary) FcColors.actionOn else FcColors.actionPrimary, textAlign = TextAlign.Center)

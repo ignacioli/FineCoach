@@ -39,7 +39,7 @@ fun BackupScreen(state: BackupState, onBack: () -> Unit, operationScope: Corouti
                 FcText("建议先备份当前数据。",style=FcTypography.caption,color=FcColors.textSecondary)
                 }
                 FcSecondaryButton("选择备份文件",Modifier.testTag("conformance:Secondary button"),enabled=!state.busy) { operationScope.launch { state.pick() } }
-                FcTextField("输入备份口令",state.restorePassword,{ state.restorePassword=it },Modifier.testTag("backup-restore-password"),secure=true,enabled=!state.busy,visualModifier=Modifier.testTag("conformance:Input"))
+                FcTextField("输入备份口令",state.restorePassword,{ state.restorePassword=it },Modifier.testTag("backup-restore-password"),secure=true,enabled=!state.busy,visualModifier=Modifier.testTag("conformance:Input"),textVisualTag="backup-restore-password-text")
                 FcButton("恢复",Modifier.testTag("conformance:Primary button"),enabled=!state.busy,onClick=state::requestRestore)
             }
             }

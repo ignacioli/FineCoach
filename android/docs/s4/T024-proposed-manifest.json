@@ -4,7 +4,26 @@
   "fixture": "FCBK authentication failure",
   "design": "design/m1-b-hifi/screens/38-backup-restore-s4.png",
   "actual": "android/app/build/outputs/conformance/38-backup-restore-s4/38-backup-restore-s4.android.png",
-  "sha256": "c1e9bbc3f3b3adfdcf2fc712540d08cc332180561efb8217c8766029e4167efa",
+  "sha256": "47dd37d7e9b2a65295b58d92099945296080888cddf7f1dff68607c2e414118b",
   "decision": null,
-  "approvedAt": null
+  "approvedAt": null,
+  "confirmationStatus": "PENDING_OWNER_APPROVAL_STRICT_PASSED",
+  "confirmationCounts": {
+    "passed": 8,
+    "unobservableColor": 23,
+    "failed": 0,
+    "missing": 0
+  },
+  "confirmationPixelDifferencePercent": 4.234900284900285,
+  "mainScreenCounts": {
+    "passed": 27,
+    "failed": 0,
+    "missing": 0
+  },
+  "hostFullGate": {
+    "status": "GREEN",
+    "tests": 1379,
+    "source": "调度者 r10 确认"
+  },
+  "baselineStatus": "PENDING_OWNER_APPROVAL"
 }

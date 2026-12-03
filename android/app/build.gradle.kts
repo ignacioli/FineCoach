@@ -1272,4 +1272,4 @@ registerVisualGate("p4StudentListConformance", "StudentListConformanceTests", 1)
 
 registerVisualGate("p4StudentDetailConformance", "StudentDetailConformanceTests", 1)
 
-registerVisualGate("p4BackupConformance", "BackupConformanceTests", 1)
+registerVisualGate("p4BackupConformance", "BackupConformanceTests", 2)

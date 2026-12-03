@@ -23,6 +23,9 @@ import com.ignacioli.finecoach.storage.backup.BackupOperations
 import com.ignacioli.finecoach.core.interop.fcbk.*
 import java.io.File
 import java.security.MessageDigest
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import javax.imageio.ImageIO
 import kotlinx.coroutines.runBlocking
 import org.json.*
 import org.junit.*
@@ -50,8 +53,9 @@ class BackupConformanceTests {
         compose.runOnUiThread { compose.activity.setContent {} }
         compose.mainClock.advanceTimeByFrame(); compose.waitForIdle()
     }
-    private fun render(out: File): JSONArray {
+    private fun render(out: File, screen: String, confirmation: Boolean): JSONArray {
         val state=backupFailureFixture()
+        if (confirmation) runBlocking { state.pick(); state.restorePassword="sample42"; state.requestRestore() }
         compose.runOnUiThread { compose.activity.setContent {
             CompositionLocalProvider(LocalDensity provides Density(2f,1f)) {
                 FineCoachTheme { Box(Modifier.requiredSize(390.dp,900.dp).background(FcColors.surfacePage).testTag("conformance-viewport")) { BackupScreen(state,{}) } }
@@ -62,21 +66,44 @@ class BackupConformanceTests {
         compose.mainClock.autoAdvance=false; compose.mainClock.advanceTimeBy(1000); compose.waitForIdle()
         val image=node("conformance-viewport").captureToImage().asAndroidBitmap()
         check(image.width==780 && image.height==1800)
-        File(out,"38-backup-restore-s4.android.png").outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }
         val all = compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().flatMap { root ->
             fun descendants(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::descendants)
             descendants(root)
         }.distinctBy { it.id }
+        fun buffered(bitmap: android.graphics.Bitmap) = ByteArrayOutputStream().use { bytes ->
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,bytes)
+            ImageIO.read(ByteArrayInputStream(bytes.toByteArray()))
+        }
+        val base=buffered(image)
+        val windows=if(confirmation) all.filter { it.config.contains(SemanticsProperties.IsDialog) }.map { dialog ->
+            val bitmap=compose.onNode(SemanticsMatcher("actual dialog") { it.id==dialog.id },useUnmergedTree=true).captureToImage().asAndroidBitmap()
+            ConformanceCapture.Window(buffered(bitmap),dialog.boundsInWindow.left.toInt(),dialog.boundsInWindow.top.toInt()).also { bitmap.recycle() }
+        } else emptyList()
+        if(confirmation) check(windows.isNotEmpty()) { "Missing real dialog window" }
+        val composed=ConformanceCapture.composite(base,windows)
+        ImageIO.write(composed,"png",File(out,"$screen.android.png"))
         val nodes = JSONArray()
+        val passwordLayouts = mutableListOf<TextLayoutResult>()
+        all.singleOrNull { it.config.getOrNull(SemanticsProperties.TestTag)=="backup-restore-password" }
+            ?.config?.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(passwordLayouts)
         for (n in all) {
             val texts = n.config.getOrNull(SemanticsProperties.Text)?.map { it.text }.orEmpty()
             val editable = n.config.getOrNull(SemanticsProperties.EditableText)?.text
             val layouts = mutableListOf<TextLayoutResult>()
             n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            val textVisual = n.config.getOrNull(SemanticsProperties.TestTag)=="backup-restore-password-text"
+            if(textVisual) layouts.addAll(passwordLayouts)
             val color = layouts.firstOrNull()?.layoutInput?.style?.color
+            // Serialize only the actual transformed mask; never retain the password text.
+            val masked = layouts.firstOrNull()?.layoutInput?.text?.text?.takeIf { it.isNotEmpty() && it.all { char -> char == '•' } }.orEmpty()
             val argb = if (color != null && color != androidx.compose.ui.graphics.Color.Unspecified) "#%06x".format(color.toArgb() and 0xffffff) else null
             val bounds = n.boundsInRoot
             val unclipped = JSONObject().put("x", n.positionInRoot.x / 2).put("y", n.positionInRoot.y / 2).put("w", n.size.width / 2.0).put("h", n.size.height / 2.0)
+            val glyphLayout=if(textVisual) layouts.singleOrNull() else null
+            if(textVisual && masked.isNotEmpty()) {
+                check(glyphLayout!=null && glyphLayout.lineCount==1) { "Missing measured secure text layout" }
+                unclipped.put("w",glyphLayout!!.getLineRight(0)/2.0).put("h",glyphLayout.size.height/2.0)
+            }
             val scrollAncestors = JSONArray()
             generateSequence(n.parent) { it.parent }.filter { it.config.contains(SemanticsActions.ScrollBy) }.forEach { parent ->
                 val b = parent.boundsInRoot
@@ -86,27 +113,48 @@ class BackupConformanceTests {
             nodes.put(JSONObject().put("id", n.id).put("tag", n.config.getOrNull(SemanticsProperties.TestTag) ?: "")
                 .put("heading", n.config.contains(SemanticsProperties.Heading)).put("ancestors", JSONArray(ancestors))
                 .put("contentDescriptions", JSONArray(n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()))
-                .put("clickable", n.config.contains(SemanticsActions.OnClick)).put("text", editable ?: texts.joinToString("\n"))
+                .put("clickable", n.config.contains(SemanticsActions.OnClick)).put("text", if(textVisual || n.config.contains(SemanticsProperties.Password)) masked else editable ?: texts.joinToString("\n"))
                 .put("placed", n.layoutInfo.isPlaced).put("attached", n.layoutInfo.isAttached)
                 .put("unclipped", unclipped).put("scrollAncestors", scrollAncestors)
                 .put("textAlign", layouts.firstOrNull()?.layoutInput?.style?.textAlign?.toString() ?: "Start")
                 .put("hex", argb ?: JSONObject.NULL)
                 .put("alpha", if (color != null && color != androidx.compose.ui.graphics.Color.Unspecified) color.alpha.toDouble() else 1.0)
-                .put("x", bounds.left / 2).put("y", bounds.top / 2).put("w", bounds.width / 2).put("h", bounds.height / 2))
+                .put("x", if(textVisual) unclipped.getDouble("x") else bounds.left / 2).put("y", if(textVisual) unclipped.getDouble("y") else bounds.top / 2)
+                .put("w", if(textVisual) unclipped.getDouble("w") else bounds.width / 2).put("h", if(textVisual) unclipped.getDouble("h") else bounds.height / 2))
+        }
+        if(confirmation) {
+            val panel=node("backup-confirm-card").fetchSemanticsNode().boundsInWindow
+            val probes=(0 until nodes.length()).map { nodes.getJSONObject(it) }.filter {
+                !it.isNull("hex") && it.optString("text").isNotEmpty() && "backup-confirm-card" in (0 until it.getJSONArray("ancestors").length()).map { index -> it.getJSONArray("ancestors").getString(index) }
+            }
+            val evidence=ConformanceCapture.validate(base,composed,listOf(JSONObject().put("x",panel.left/2).put("y",panel.top/2).put("w",panel.width/2).put("h",panel.height/2)),windows.size,base,probes)
+            File(out,"window-capture.json").writeText(evidence.toString(2))
+            check(evidence.getString("status")=="VALID_CAPTURE") { "Invalid real dialog capture" }
         }
         return nodes
     }
 
-    @Test fun backupConformance() {
+    @Test fun backupConformance() = verify("38-backup-restore-s4",false)
+    @Test fun backupConfirmationConformance() = verify("38-backup-restore-confirm",true)
+    private fun verify(screen: String, confirmation: Boolean) {
         val app=File(System.getProperty("finecoach.storageProjectDirectory"))
-        val out=File(app,"build/outputs/conformance/38-backup-restore-s4").apply { mkdirs() }
+        val out=File(app,"build/outputs/conformance/$screen").apply { mkdirs() }
         val hashes=mutableListOf<String>(); var nodes=JSONArray()
-        for(run in 1..2) { nodes=render(out); hashes+=MessageDigest.getInstance("SHA-256").digest(File(out,"38-backup-restore-s4.android.png").readBytes()).joinToString("") { "%02x".format(it) }; close() }
-        File(out,"38-backup-restore-s4.nodes.json").writeText(JSONObject().put("nodes",nodes).toString(2))
-        val result=ConformanceComparison.run(app.parentFile,out,nodes,emptyMap(),"38-backup-restore-s4","design/m1-b-hifi/screens/38-backup-restore-s4.png")
+        for(run in 1..2) { nodes=render(out,screen,confirmation); hashes+=MessageDigest.getInstance("SHA-256").digest(File(out,"$screen.android.png").readBytes()).joinToString("") { "%02x".format(it) }; close() }
+        File(out,"$screen.nodes.json").writeText(JSONObject().put("nodes",nodes).toString(2))
+        val design=ImageIO.read(File(app.parentFile.parentFile,"design/m1-b-hifi/screens/$screen.png"))
+        val actualImage=ImageIO.read(File(out,"$screen.android.png"))
+        check(design.width==actualImage.width && design.height==actualImage.height)
+        var different=0
+        for(y in 0 until design.height) for(x in 0 until design.width) {
+            val a=design.getRGB(x,y); val b=actualImage.getRGB(x,y)
+            if(listOf(16,8,0).sumOf { kotlin.math.abs(((a shr it) and 255)-((b shr it) and 255)) }>24) different++
+        }
+        File(out,"pixel-difference.json").writeText(JSONObject().put("width",design.width).put("height",design.height).put("thresholdRgbSum",24).put("differentPixels",different).put("percent",different*100.0/(design.width*design.height)).toString(2))
+        val result=ConformanceComparison.run(app.parentFile,out,nodes,emptyMap(),screen,"design/m1-b-hifi/screens/$screen.png")
         result.put("stability",JSONObject().put("renderCount",2).put("sha256",JSONArray(hashes)).put("stable",hashes.distinct().size==1))
         ConformanceComparison.writeReports(out,result)
-        val board=JSONObject(File(app.parentFile,"design-assets/conformance/38-backup-restore-s4.layers.json").readText()).getJSONArray("layers")
+        val board=JSONObject(File(app.parentFile,"design-assets/conformance/$screen.layers.json").readText()).getJSONArray("layers")
         val observed=result.getJSONArray("elements")
         val proposal=JSONArray()
         for(i in 0 until board.length()) {
@@ -121,6 +169,6 @@ class BackupConformanceTests {
         }
         File(out,"proposed-board.json").writeText(JSONObject().put("status","PROPOSAL_ONLY_NO_BASELINE_CHANGE").put("layers",proposal).toString(2))
         Assert.assertEquals("Stable capture",1,hashes.distinct().size)
-        Assert.assertTrue("Backup strict: see 38-backup-restore-s4.report.json",result.getBoolean("gatePassed"))
+        Assert.assertTrue("Backup strict: see $screen.report.json",result.getBoolean("gatePassed"))
     }
 }
