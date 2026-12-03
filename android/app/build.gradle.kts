@@ -431,11 +431,11 @@ val privacyGateExpectedCounts = mapOf(
     "com.ignacioli.finecoach.InfrastructureConfigurationTests" to 4,
     "com.ignacioli.finecoach.CapabilityManifestTests" to 9,
     "com.ignacioli.finecoach.BackupRulesTests" to 5,
-    "com.ignacioli.finecoach.PrivacySourceScanTests" to 11,
+    "com.ignacioli.finecoach.PrivacySourceScanTests" to 12,
     "com.ignacioli.finecoach.StoragePrivacyTests" to 3,
     "com.ignacioli.finecoach.PrivacyCoverTests" to 11,
     "com.ignacioli.finecoach.FictionalDataPolicyTests" to 16,
-    "com.ignacioli.finecoach.ScopeBoundaryTests" to 22,
+    "com.ignacioli.finecoach.ScopeBoundaryTests" to 24,
 )
 val privacyGate = tasks.register<Test>("s0G8") {
     group = "verification"
@@ -924,7 +924,7 @@ val validateComponentGate = tasks.register("validateS0G2Results") {
         val expectedCounts = mapOf(
             "com.ignacioli.finecoach.ComponentCatalogTests" to 6,
             "com.ignacioli.finecoach.ComponentCatalogStateTests" to 66,
-            "com.ignacioli.finecoach.ComponentContractTests" to 38,
+            "com.ignacioli.finecoach.ComponentContractTests" to 39,
             "com.ignacioli.finecoach.PlatformShellTests" to 5,
         )
         check(counts == expectedCounts) { "Unexpected G2 testcase counts: $counts; expected $expectedCounts" }
@@ -1105,7 +1105,7 @@ fun registerVisualGate(taskName: String, suite: String, expectedTests: Int): Tas
 }
 val screenshotGate = registerVisualGate("s0G5", "ComponentScreenshotTests", 1)
 // P7 is capture-only: captureToImage writes sheets without invoking a comparator.
-registerVisualGate("p7SideBySide", "P7SideBySideTests", 28).configure {
+registerVisualGate("p7SideBySide", "P7SideBySideTests", 31).configure {
     outputs.dir(layout.buildDirectory.dir("outputs/p7"))
 }
 val visualBaselineBefore = mutableMapOf<String, String>()
@@ -1137,7 +1137,7 @@ registerVisualGate("p4AppointmentEditorConformance", "AppointmentEditorConforman
 registerVisualGate("p4SessionDetailConformance", "SessionDetailConformanceTests", 1)
 registerVisualGate("p4TrendsConformance", "TrendsConformanceTests", 1)
 
-val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests")
+val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests")
 val entryLayoutGate = tasks.register<Test>("s0G4") {
     group = "verification"
     description = "Reusable entry and layout assertion fixtures"
@@ -1271,3 +1271,5 @@ designScanGate.configure { finalizedBy(validateDesignScanGate) }
 registerVisualGate("p4StudentListConformance", "StudentListConformanceTests", 1)
 
 registerVisualGate("p4StudentDetailConformance", "StudentDetailConformanceTests", 1)
+
+registerVisualGate("p4BackupConformance", "BackupConformanceTests", 1)

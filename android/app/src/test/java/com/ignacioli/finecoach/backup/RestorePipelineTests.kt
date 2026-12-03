@@ -29,6 +29,7 @@ class RestorePipelineTests {
         try {
             BackupInventoryMapper.write(db, BackupInventoryMapper.prepare(goldenFrames()))
             db.openHelper.writableDatabase.execSQL("UPDATE students SET displayName = 'fictional-data-old'")
+            GenerationFiles.atomicWrite(GenerationFiles.pointer(context), FineCoachDatabaseFactory.DATABASE_NAME)
             action(context, db)
         } finally { db.close(); clean() }
     }
@@ -145,5 +146,49 @@ class RestorePipelineTests {
         assertFalse(hasCompleteContainerLength(107, 10, 1))
         assertFalse(hasCompleteContainerLength(108, 10, 2))
         assertFalse(hasCompleteContainerLength(Long.MAX_VALUE, Long.MAX_VALUE, 1))
+    }
+    @Test fun janitorRemovesOrphanSidecarsWithAndWithoutMainFile() = run { c, old ->
+        val before = snapshot(old)
+        val names = listOf(GenerationFiles.newName(), GenerationFiles.newName())
+        for ((index, name) in names.withIndex()) {
+            if(index == 0) c.getDatabasePath(name).writeText("fictional-data")
+            listOf("-wal", "-shm", "-journal").forEach { File(c.getDatabasePath(name).path + it).writeText("fictional-data") }
+        }
+        FileFlowJanitor.cleanup(c)
+        for(name in names) for(suffix in listOf("", "-wal", "-shm", "-journal")) assertFalse(File(c.getDatabasePath(name).path + suffix).exists())
+        assertTrue(c.getDatabasePath(FineCoachDatabaseFactory.DATABASE_NAME).isFile)
+        assertTrue(before == snapshot(old))
+    }
+    @Test fun janitorWithoutPointerKeepsAllFiles() = run { c, _ ->
+        GenerationFiles.remove(GenerationFiles.pointer(c))
+        val name = GenerationFiles.newName()
+        val files = listOf("", "-wal", "-shm", "-journal").map { File(c.getDatabasePath(name).path + it).also { f -> f.writeText("fictional-data") } }
+        FileFlowJanitor.cleanup(c)
+        assertTrue(files.all { it.readText() == "fictional-data" })
+    }
+    @Test fun janitorWithCorruptPointerKeepsAllFiles() = run { c, _ ->
+        GenerationFiles.pointer(c).writeText("../fictional-data")
+        val name = GenerationFiles.newName()
+        val file = File(c.getDatabasePath(name).path + "-wal").also { it.writeText("fictional-data") }
+        assertThrows(IllegalStateException::class.java) { FileFlowJanitor.cleanup(c) }
+        assertTrue(file.readText() == "fictional-data")
+    }
+    @Test fun janitorKeepsSelectedGenerationAndRetainedOldSidecars() = run { c, original ->
+        val first=CandidateDatabaseBuilder(c).build(bytes(),password(),original,Long.MAX_VALUE)
+        val old=RestoreGenerationSwitcher(c).switch(original,first)
+        try {
+            val next=CandidateDatabaseBuilder(c).build(bytes(),password(),old,Long.MAX_VALUE)
+            val keptFiles=listOf("-wal","-shm","-journal").map { File(c.getDatabasePath(first.name).path+it) }
+            old.close()
+            keptFiles.forEach { it.writeText("fictional-data-retained") }
+            GenerationFiles.atomicWrite(GenerationFiles.intent(c),first.name+"\n"+next.name)
+            GenerationFiles.atomicWrite(GenerationFiles.pointer(c),next.name)
+            FileFlowJanitor.cleanup(c)
+            assertTrue(keptFiles.all { it.readText()=="fictional-data-retained" })
+            assertTrue(c.getDatabasePath(first.name).isFile)
+            assertTrue(c.getDatabasePath(next.name).isFile)
+            val live=FineCoachDatabaseFactory.create(c)
+            try { sameFrames(goldenFrames(),BackupInventoryMapper.collect(live)) } finally { live.close() }
+        } finally { old.close() }
     }
 }

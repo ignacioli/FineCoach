@@ -7,17 +7,33 @@ import java.io.File
 object FileFlowJanitor {
     /** Startup-only entry point, before any restore flow starts. App wiring belongs to Phase 3b. */
     fun cleanup(context: Context) = synchronized(GenerationFiles.lock) {
+        // A legacy/first install has no pointer. Do not infer ownership of any orphan there.
+        if (!GenerationFiles.pointer(context).isFile) return@synchronized
+        val kept = mutableSetOf(GenerationFiles.currentName(context), FineCoachDatabaseFactory.DATABASE_NAME)
+        val intent = GenerationFiles.intent(context)
+        if (intent.exists()) {
+            val pair = intent.readText().split('\n')
+            check(pair.size == 2 && pair.all(GenerationFiles::validName)) { "Invalid restore intent" }
+            kept += pair.first()
+        }
         RestoreGenerationSwitcher.recover(context)
         val current = GenerationFiles.currentName(context)
+        kept += current
         // Verify the selected generation before removing any orphan. Never create a missing store.
-        if(current != FineCoachDatabaseFactory.DATABASE_NAME || context.getDatabasePath(current).exists()) {
+        run {
             check(context.getDatabasePath(current).isFile) { "Current generation missing" }
             val db = FineCoachDatabaseFactory.openNamed(context, current)
             try { verifyDatabase(db) } finally { db.close() }
         }
         val directory = context.getDatabasePath(FineCoachDatabaseFactory.DATABASE_NAME).parentFile!!
-        directory.listFiles()?.filter { GenerationFiles.validName(it.name) && it.name != FineCoachDatabaseFactory.DATABASE_NAME && it.name != current }
-            ?.forEach { GenerationFiles.deleteGeneration(context, it.name) }
+        val suffixes = listOf("-wal", "-shm", "-journal")
+        val candidates = directory.listFiles().orEmpty().map { file ->
+            suffixes.firstOrNull { file.name.endsWith(it) }?.let { file.name.removeSuffix(it) } ?: file.name
+        }.filter { GenerationFiles.validName(it) && it !in kept }.toSet()
+        for (name in candidates) {
+            if (File(directory, name).exists()) GenerationFiles.deleteGeneration(context, name)
+            suffixes.forEach { GenerationFiles.remove(File(directory, name + it)) }
+        }
         listOf("current.tmp", "restore-intent.tmp").forEach { GenerationFiles.remove(File(GenerationFiles.directory(context), it)) }
         // Only this flow-owned private cache is eligible; unrelated cache files are preserved.
         val temporary = File(context.cacheDir, "backup-flow")

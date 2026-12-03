@@ -65,7 +65,10 @@ class RoomMigrationV5Tests {
                 }
             }
             db.version = 4
+            db.execSQL("INSERT INTO store_metadata VALUES ('archive.sourceID', ?)", arrayOf(UUID(0, 901).toString()))
+            db.execSQL("INSERT INTO store_metadata VALUES (?, ?)", arrayOf("archive.studentID.${UUID(0, 1)}", UUID(0, 902).toString()))
             (0 until entities.length()).associate { entities.getJSONObject(it).getString("tableName") to 2 }
+                .toMutableMap().apply { this["store_metadata"] = 4 }
         }
     }
     @Test fun allLegacyTablesKeepEveryRowAndNewSchemaMatchesRoomExport() = run { c ->
@@ -74,6 +77,15 @@ class RoomMigrationV5Tests {
         try {
             val sql = db.openHelper.writableDatabase
             assertEquals(5, sql.version)
+            sql.query("SELECT `key`, value FROM store_metadata WHERE `key` LIKE 'archive.%'").use { cursor ->
+                var copied = 0
+                while (cursor.moveToNext()) {
+                    sql.query("SELECT typedValue, schemaVersion FROM backup_settings WHERE `key` = ?", arrayOf(cursor.getString(0))).use {
+                        assertTrue(it.moveToFirst()); assertTrue(cursor.getString(1) == it.getString(0)); assertEquals(1L, it.getLong(1)); copied++
+                    }
+                }
+                assertEquals(2, copied)
+            }
             for ((table, count) in before) sql.query("SELECT count(*) FROM `$table`").use { it.moveToFirst(); assertEquals(count, it.getInt(0)) }
             // Opening Room performs its full column/index/FK validation against generated v5.
             val entities = schema(5)
@@ -97,6 +109,7 @@ class RoomMigrationV5Tests {
         val db = FineCoachDatabaseFactory.create(c)
         try {
             val sql = db.openHelper.writableDatabase
+            sql.execSQL("DELETE FROM backup_settings")
             for (n in 1..2) {
                 val id = UUID(0, n.toLong()).toString()
                 sql.execSQL("INSERT INTO session_reports (id, sessionID, generatedForRevision, freshness, createdAtUTC, modules) VALUES (?, ?, '1', 'current', '2026-10-09T08:00:00Z', NULL)", arrayOf(id, id))
@@ -121,7 +134,7 @@ class RoomMigrationV5Tests {
             val expected = before.mapValues { (table, rows) -> rows.filterNot { row ->
                 when {
                     table == "session_reports" -> row[1] == studentA
-                    table == "backup_settings" -> row[0].equals("archive.studentID.$studentA", ignoreCase = true)
+                    table == "backup_settings" || table == "store_metadata" -> row[0].equals("archive.studentID.$studentA", ignoreCase = true)
                     table in removed -> row[0] == studentA
                     else -> false
                 }

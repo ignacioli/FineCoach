@@ -49,10 +49,15 @@ enum class FcStatus(val text: String, val glyph: String, val warning: Boolean) {
 }
 
 @Composable
-fun FcStatusBadge(glyph: String, color: Color, modifier: Modifier = Modifier, icon: Painter? = null) {
+fun FcStatusBadge(glyph: String, color: Color, modifier: Modifier = Modifier, icon: Painter? = null,
+    visualTag: String? = null, glyphVisualTag: String? = null) {
     require(glyph.isNotBlank() && (glyph == "✓" || icon != null))
-    Box(modifier.size(FcComponentMetrics.badge).background(color, CircleShape).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        if (glyph == "✓") FcSymbol(FcGlyph.CheckOnFill)
+    val observation = if (visualTag == null) Modifier.clearAndSetSemantics { }
+        else Modifier.testTag(visualTag).semantics(mergeDescendants = true) { hideFromAccessibility() }
+    Box(modifier.size(FcComponentMetrics.badge).background(color, CircleShape).then(observation), contentAlignment = Alignment.Center) {
+        if (glyph == "✓") FcSymbol(FcGlyph.CheckOnFill, visualTag = glyphVisualTag)
+        else if (glyphVisualTag != null) FcText(glyph, Modifier.testTag(glyphVisualTag)
+            .semantics(mergeDescendants = true) { hideFromAccessibility() }, style = FcTypography.sectionLabel, color = FcColors.actionOn)
         else Icon(requireNotNull(icon), null, Modifier.size(FcSpacing.space3), tint = FcColors.actionOn)
     }
 }
@@ -87,13 +92,14 @@ enum class FcResultVariant(val glyph: String) { Failure("!"), Success("✓"), In
 
 @Composable
 fun FcInlineResult(variant: FcResultVariant, title: String, description: String, icon: Painter, modifier: Modifier = Modifier,
-    retryTitle: String = "重试", onRetry: (() -> Unit)? = null, tag: String = "result") {
+    retryTitle: String = "重试", onRetry: (() -> Unit)? = null, tag: String = "result", visualTagPrefix: String? = null) {
     require(title.isNotBlank())
     val failure = variant == FcResultVariant.Failure
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }) {
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-                FcStatusBadge(variant.glyph, if (failure) FcColors.statusDestructive else FcColors.actionPrimary, icon = icon)
+                FcStatusBadge(variant.glyph, if (failure) FcColors.statusDestructive else FcColors.actionPrimary, icon = icon,
+                    visualTag = visualTagPrefix?.let { "$it:Status badge" }, glyphVisualTag = visualTagPrefix?.let { "$it:${variant.glyph}" })
                 FcText(title, style = FcTypography.style("callout", 600), color = if (failure) FcColors.statusDestructive else FcColors.textPrimary)
             }
             FcText(description, style = FcTypography.caption, color = FcColors.textSecondary)

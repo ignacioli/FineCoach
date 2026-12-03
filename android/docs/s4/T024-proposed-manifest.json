@@ -1,0 +1,10 @@
+{
+  "status": "PENDING_OWNER_APPROVAL_STRICT_PASSED",
+  "id": "38-backup-restore-s4",
+  "fixture": "FCBK authentication failure",
+  "design": "design/m1-b-hifi/screens/38-backup-restore-s4.png",
+  "actual": "android/app/build/outputs/conformance/38-backup-restore-s4/38-backup-restore-s4.android.png",
+  "sha256": "c1e9bbc3f3b3adfdcf2fc712540d08cc332180561efb8217c8766029e4167efa",
+  "decision": null,
+  "approvedAt": null
+}

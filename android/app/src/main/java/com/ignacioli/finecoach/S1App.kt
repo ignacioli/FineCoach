@@ -2,6 +2,7 @@ package com.ignacioli.finecoach
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,21 +51,31 @@ fun S1Root(activity: MainActivity) {
     var graph by remember { mutableStateOf<S1AppGraph?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(attempt) {
+    LaunchedEffect(attempt, S1Runtime.graphRevision) {
+        try { withContext(Dispatchers.IO) { com.ignacioli.finecoach.storage.backup.FileFlowJanitor.cleanup(context) } }
+        catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+        catch (_: Exception) { failed = true; return@LaunchedEffect }
         when (val result = S1Runtime.open(context)) {
             is ApplicationResult.Failure -> failed = true
             is ApplicationResult.Success -> { graph = result.value; failed = false }
         }
     }
+    Box(Modifier.fillMaxSize()) {
     graph?.let { value ->
         LaunchedEffect(value) { value.reminders.permissionRequest.collect { if (it) { activity.requestRestNotificationPermission(); value.reminders.permissionRequest.value = false } } }
-        S1App(value, activity.restNotificationSessionID, activity::consumeRestNotificationRoute, activity.notificationPermissionRevision, activity.appointmentNotificationRevision, activity.permissionProgress.inFlight)
+        S1App(value, activity.restNotificationSessionID, activity::consumeRestNotificationRoute, activity.notificationPermissionRevision, activity.appointmentNotificationRevision, activity.permissionProgress.inFlight,
+            onDatabaseRestored = { database -> graph = S1Runtime.replace(database, context) })
     } ?: if (!failed) FcLaunch(Modifier.testTag("s1-loading")) else FcPlatformShell({}, Modifier.testTag("s1-loading")) {
         if (failed) {
             FcText("没有完成，再试一次。", Modifier.testTag("s1-load-error"),
                 style = FcTypography.caption, color = FcColors.statusDestructive)
             FcButton("重试", Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
         }
+    }
+    if(S1Runtime.restoreInProgress) {
+        androidx.activity.compose.BackHandler { }
+        FcLaunch(Modifier.fillMaxSize().then(Modifier.clickable { }))
+    }
     }
 }
 
@@ -100,7 +111,20 @@ private fun AfterStopResume(action: suspend () -> Unit) {
 }
 
 @Composable
-fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNotification: () -> Unit = {}, permissionRevision: Int = 0, appointmentNotificationRevision: Int = 0, permissionInFlight: Boolean = false, readSavedReminderStatus: (suspend () -> ReminderSettingsState.Status)? = null) {
+fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNotification: () -> Unit = {}, permissionRevision: Int = 0, appointmentNotificationRevision: Int = 0, permissionInFlight: Boolean = false, readSavedReminderStatus: (suspend () -> ReminderSettingsState.Status)? = null,
+    onDatabaseRestored: suspend (com.ignacioli.finecoach.storage.FineCoachDatabase) -> Unit = {}) {
+    val currentGraph by rememberUpdatedState(graph)
+    val currentReopened by rememberUpdatedState(onDatabaseRestored)
+    val backupFiles = com.ignacioli.finecoach.platform.files.rememberBackupFiles(graph.context)
+    val backupScope = rememberCoroutineScope()
+    var showBackup by rememberSaveable { mutableStateOf(false) }
+    var reminderEpoch by remember { mutableIntStateOf(0) }
+    var reminderJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val backup = remember {
+        com.ignacioli.finecoach.features.backup.BackupState(backupFiles,
+            com.ignacioli.finecoach.storage.backup.RoomBackupOperations(graph.context, { currentGraph.database }, { currentReopened(it) },
+                beforeRestore = { S1Runtime.beginRestore(); reminderJob?.let { it.cancel(); it.join() } }, afterRestore = { S1Runtime.endRestore(); reminderEpoch++ }))
+    }
     val nav = rememberNavController()
     val navigator = remember(nav) { S1Navigator(nav) }
     var recovered by remember(graph) { mutableStateOf(false) }
@@ -120,8 +144,9 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
         }
     }
     // Recovery publishes the S1 UI before reminder work starts on the IO dispatcher.
-    LaunchedEffect(graph, recovered) {
-        if (recovered) launch(Dispatchers.IO) {
+    LaunchedEffect(graph, recovered, reminderEpoch, S1Runtime.restoreInProgress) {
+        if (recovered && !S1Runtime.restoreInProgress) launch(Dispatchers.IO) {
+            reminderJob = coroutineContext[kotlinx.coroutines.Job]
             reminderRequests.trySend(Unit)
             launch {
                 graph.database.invalidationTracker.createFlow("appointments", emitInitialState = false)
@@ -137,11 +162,14 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
             reminderRequests.trySend(Unit)
         }
     }
-    LaunchedEffect(recovered, notificationSession) {
-        if (recovered && notificationSession != null) {
+    LaunchedEffect(recovered, notificationSession, backup.busy) {
+        if (recovered && notificationSession != null && !backup.busy) {
             when (val result = graph.sessions.find(notificationSession)) {
                 is ApplicationResult.Failure -> notificationMissing = true
-                is ApplicationResult.Success -> if (result.value?.state == SessionState.inProgress) navigator.open(S1Routes.activeSession(notificationSession)) else notificationMissing = true
+                is ApplicationResult.Success -> if (result.value?.state == SessionState.inProgress) {
+                    showBackup = false
+                    navigator.open(S1Routes.activeSession(notificationSession))
+                } else notificationMissing = true
             }
             consumeNotification()
         }
@@ -156,8 +184,11 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
         }; return
     }
     AfterStopResume { reminderRequests.trySend(Unit) }
-    LaunchedEffect(appointmentNotificationRevision) {
-        if (appointmentNotificationRevision > 0) nav.navigate(S1Routes.TODAY) { popUpTo(S1Routes.TODAY) { inclusive = true }; launchSingleTop = true }
+    LaunchedEffect(appointmentNotificationRevision, backup.busy) {
+        if (appointmentNotificationRevision > 0 && !backup.busy) {
+            showBackup = false
+            nav.navigate(S1Routes.TODAY) { popUpTo(S1Routes.TODAY) { inclusive = true }; launchSingleTop = true }
+        }
     }
     val back = { navigator.back() }
     val scope = rememberCoroutineScope()
@@ -266,7 +297,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 }
             } }
             OnResume { state.refresh() }
-            ReminderSettingsScreen(state,back) { openNotificationSettings(graph.context) }
+            SettingsBackupContent(showBackup,backup,state,back,{ showBackup=true },{ showBackup=false },backupScope) { openNotificationSettings(graph.context) }
         }
         composable(S2Routes.CALENDAR) {
             val appointments = remember { AppointmentListState(graph.appointments, graph.students, graph.clock, graph.zone) }

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "38-backup-restore-s4",
+    "kind": "r3 core strict PASS; pending owner review",
+    "design": "/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.claude/worktrees/android-s4-p3/design/m1-b-hifi/screens/38-backup-restore-s4.png",
+    "actual": "/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.claude/worktrees/android-s4-p3/android/app/build/outputs/conformance/38-backup-restore-s4/38-backup-restore-s4.android.png",
+    "lockedSha256": "NOT_LOCKED",
+    "actualSha256": "c1e9bbc3f3b3adfdcf2fc712540d08cc332180561efb8217c8766029e4167efa",
+    "decision": "PENDING_OWNER_APPROVAL",
+    "approvedAt": "PENDING"
+  },
+  {
+    "id": "38-backup-restore-confirm",
+    "kind": "P7 capture only; no baseline registration",
+    "design": "/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.claude/worktrees/android-s4-p3/design/m1-b-hifi/screens/38-backup-restore-confirm.png",
+    "actual": "/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.claude/worktrees/android-s4-p3/android/app/build/outputs/p7/38-backup-restore-confirm.android.png",
+    "lockedSha256": "NOT_LOCKED",
+    "actualSha256": "c35b2fc3d1c09a68b8dfd5868aeccc9adf7cca1dbf07073f9b5b32a974156f43",
+    "decision": "PENDING_OWNER_APPROVAL",
+    "approvedAt": "PENDING"
+  },
+  {
+    "id": "42-settings-s4",
+    "kind": "P7 capture only; no baseline registration",
+    "design": "/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.claude/worktrees/android-s4-p3/design/m1-b-hifi/screens/42-settings-s4.png",
+    "actual": "/Users/liyongqiang/gitrepo/ignacioli/FineCoach/.claude/worktrees/android-s4-p3/android/app/build/outputs/p7/42-settings-s4.android.png",
+    "lockedSha256": "NOT_LOCKED",
+    "actualSha256": "c9e6603c197ea42c782bf6351ab44413c74270fa0fbfb9876b87c8f6f93fc063",
+    "decision": "PENDING_OWNER_APPROVAL",
+    "approvedAt": "PENDING"
+  }
+]

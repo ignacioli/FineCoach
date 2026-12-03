@@ -673,6 +673,36 @@ private fun captureSheet(activity: Bitmap, panelTag: String): Bitmap {
         "course-sheet"
     }
 
+@Test fun settingsBackupS4() = measure("42-settings-s4", "ReminderSettingsWithBackup",
+    "虚构通知状态 enabled；S4-D10 备份行单行且无日期副标题", "负责人看图 PENDING。",
+    designPath="design/m1-b-hifi/screens/42-settings-s4.png") {
+    val state=com.ignacioli.finecoach.features.settings.ReminderSettingsState { com.ignacioli.finecoach.features.settings.ReminderSettingsState.Status.enabled }
+    show { com.ignacioli.finecoach.features.settings.ReminderSettingsWithBackup(state,{},onBackup={},onOpenSettings={false}) }
+    compose.waitUntil(15_000) { state.status!=null }
+    "settings-backup"
+}
+@Test fun backupRestoreSuccessS4() = measure("39-backup-restore-success", "BackupScreen success",
+    "fictional-data 注入 restore success，经 pick/request/confirm 同一 state flow", "复用 DS-INLINE-RESULT；负责人看图 PENDING。",
+    scrollTag="backup-content",designPath="design/m1-b-hifi/screens/39-backup-restore-success.png") {
+    val state=com.ignacioli.finecoach.features.backup.BackupState(object: com.ignacioli.finecoach.platform.files.BackupFiles {
+        override suspend fun create(name:String,content:ByteArray)=false
+        override suspend fun open()=byteArrayOf(70,67,66,75)
+    },object: com.ignacioli.finecoach.storage.backup.BackupOperations {
+        override suspend fun export(password:String)=byteArrayOf()
+        override suspend fun restore(content:ByteArray,password:String) {}
+    })
+    kotlinx.coroutines.runBlocking { state.pick(); state.requestRestore(); state.confirmRestore() }
+    show { com.ignacioli.finecoach.features.backup.BackupScreen(state,{}) }
+    "backup-content"
+}
+@Test fun backupRestoreConfirmationS4() = measure("38-backup-restore-confirm", "BackupScreen confirmation",
+    "fictional-data; request only, no data mutation", "S4-D09 批准恢复确认画板；按 DS-CONFIRM-DIALOG 与 iOS 确认文案。",sheetTag="backup-confirm",designPath="design/m1-b-hifi/screens/38-backup-restore-confirm.png") {
+    val state=backupFailureFixture()
+    kotlinx.coroutines.runBlocking { state.pick(); state.requestRestore() }
+    show { com.ignacioli.finecoach.features.backup.BackupScreen(state,{}) }
+    "backup-confirm-accept"
+}
+
     @Test fun settingsReminders() = measure(
         "42-settings-s2", "ReminderSettingsScreen",
         "通知权限已允许；副标题「提醒已开启」；不写 Room",
