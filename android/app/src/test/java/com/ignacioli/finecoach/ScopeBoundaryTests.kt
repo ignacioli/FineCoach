@@ -351,6 +351,11 @@ internal object ScopeBoundaryPolicy {
         forbidden.forEach { (kind, pattern) ->
             // S4 T012/T013: FCBK/FCPA codecs are approved only under core/interop/.
             if (kind == "container-codecs" && path.contains("/core/interop/")) return@forEach
+            // S4 T021/T022 (S4-D07 precedent): storage backup mapping/restoration may use FCBK only.
+            if (kind == "container-codecs" && path.contains("/storage/backup/")) {
+                require(!Regex("\\bFcpaCodec\\b", RegexOption.IGNORE_CASE).containsMatchIn(sourceWithoutComments)) { "FCPA is not a backup codec: $path" }
+                return@forEach
+            }
             val inspected = when {
                 // S4 T012: frozen payload type names in interop strings are data, not sharing code.
                 kind == "containers-and-sharing" && path.contains("/core/interop/") -> stripComments(source, stripStrings = true)
@@ -477,6 +482,16 @@ class ScopeBoundaryTests {
             "ACTION_CREATE_DOCUMENT",
             "TrendRoute",
         ).forEach(::reject)
+    }
+    @Test fun backupStorageAllowsOnlyFcbkAndKeepsSharingAndUiForbidden() {
+        val path = "main/java/com/ignacioli/finecoach/storage/backup/FictionalMapper.kt"
+        ScopeBoundaryPolicy.validateSource(path, "FcbkCodec.decode(bytes, password)")
+        listOf("FcpaCodec", "ShareReport", "FileProvider", "ACTION_SEND", "BackupScreen", "ACTION_OPEN_DOCUMENT").forEach { identifier ->
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(path, identifier) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ScopeBoundaryPolicy.validateSource("main/java/com/ignacioli/finecoach/storage/Fictional.kt", "FcbkCodec")
+        }
     }
     @Test fun interopSchemaStringsAreDataButSharingIdentifiersRemainForbidden() {
         val interopPath = "main/java/com/ignacioli/finecoach/core/interop/FictionalSchema.kt"

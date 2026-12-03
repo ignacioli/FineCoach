@@ -23,6 +23,8 @@ internal object S1SeedInventory {
             else -> 1
         }
         return sortedMapOf(
+            "backup_settings" to 0,
+            "session_reports" to 0,
             "exercise_catalog" to catalog.size,
             "exercise_name_claims" to catalog.count { !it.isRetired },
             "exercise_preferences" to 0,

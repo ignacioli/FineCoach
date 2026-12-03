@@ -238,6 +238,7 @@ val validateEnvironmentSmoke = tasks.register("validateS0EnvironmentSmokeResults
 environmentSmoke.configure { finalizedBy(validateEnvironmentSmoke) }
 
 val roomClasses = listOf(
+    "com.ignacioli.finecoach.RoomMigrationV5Tests",
     "com.ignacioli.finecoach.RoomMigrationV4Tests",
     "com.ignacioli.finecoach.RoomMigrationV3Tests",
     "com.ignacioli.finecoach.RoomSkeletonTests",

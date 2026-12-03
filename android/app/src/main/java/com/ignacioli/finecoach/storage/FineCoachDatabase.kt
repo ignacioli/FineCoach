@@ -31,8 +31,10 @@ import com.ignacioli.finecoach.storage.value.StorageValueConverters
         ExerciseCatalogEntity::class,
         ExercisePreferenceEntity::class,
         ExerciseNameClaimEntity::class,
+        BackupSettingEntity::class,
+        SessionReportEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(StorageValueConverters::class)
