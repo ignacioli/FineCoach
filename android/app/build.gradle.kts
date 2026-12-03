@@ -1020,18 +1020,23 @@ sharedVectorGate.configure { finalizedBy(validateSharedVectorGate) }
 // restore/finalizers. No gate ever accepts a record request.
 // S2: immutable S1 core hashes. Render suites already provide dual-render stability evidence.
 val coreBaselineScreens = mapOf(
-    "s0Conformance" to ("p0-a2-training" to "P0-a2-training"),
-    "p4ExerciseLibraryConformance" to ("d2b-exercise-library" to "D2b-exercise-library/D2b-exercise-library"),
-    "p4AddExerciseConformance" to ("c2b-b-add-exercise" to "C2b-B-add-exercise/C2b-B-add-exercise"),
-    "p4TodayConformance" to ("01-today-s1" to "01-today-s1/01-today-s1"),
-    "p4SessionDetailConformance" to ("35-session-detail-s1" to "35-session-detail-s1/35-session-detail-s1"),
-    "p4StudentListConformance" to ("21-student-list-s1" to "21-student-list-s1/21-student-list-s1"),
-    "p4StudentDetailS3Conformance" to ("26-student-detail-s3" to "26-student-detail-s3/26-student-detail-s3"),
+    "s0Conformance" to listOf("p0-a2-training" to "P0-a2-training"),
+    "p4ExerciseLibraryConformance" to listOf("d2b-exercise-library" to "D2b-exercise-library/D2b-exercise-library"),
+    "p4AddExerciseConformance" to listOf("c2b-b-add-exercise" to "C2b-B-add-exercise/C2b-B-add-exercise"),
+    "p4TodayConformance" to listOf("01-today-s1" to "01-today-s1/01-today-s1"),
+    "p4SessionDetailConformance" to listOf("35-session-detail-s1" to "35-session-detail-s1/35-session-detail-s1"),
+    "p4StudentListConformance" to listOf("21-student-list-s1" to "21-student-list-s1/21-student-list-s1"),
+    "p4StudentDetailS3Conformance" to listOf("26-student-detail-s3" to "26-student-detail-s3/26-student-detail-s3"),
     // S3-D25 (owner, 2026-11-26): replace Today/Student Detail; retain S2-D24 historical files.
-    "p4TodayS3Conformance" to ("01-today-s3" to "01-today-s3/01-today-s3"),
-    "p4TrendsConformance" to ("trends-s3" to "trends-s3/trends-s3"),
-    "p4CalendarConformance" to ("25-calendar-v2" to "25-calendar-v2/25-calendar-v2"),
-    "p4AppointmentEditorConformance" to ("23-new-appointment-v2" to "23-new-appointment-v2/23-new-appointment-v2"),
+    "p4TodayS3Conformance" to listOf("01-today-s3" to "01-today-s3/01-today-s3"),
+    "p4TrendsConformance" to listOf("trends-s3" to "trends-s3/trends-s3"),
+    "p4CalendarConformance" to listOf("25-calendar-v2" to "25-calendar-v2/25-calendar-v2"),
+    "p4AppointmentEditorConformance" to listOf("23-new-appointment-v2" to "23-new-appointment-v2/23-new-appointment-v2"),
+    // S4-D18: both owner-approved backup states share one conformance task.
+    "p4BackupConformance" to listOf(
+        "38-backup-restore-s4" to "38-backup-restore-s4/38-backup-restore-s4",
+        "38-backup-restore-confirm" to "38-backup-restore-confirm/38-backup-restore-confirm",
+    ),
 )
 val baselineManifestGate = tasks.register<Exec>("s2BaselineManifest") {
     group = "verification"
@@ -1086,7 +1091,7 @@ fun registerVisualGate(taskName: String, suite: String, expectedTests: Int): Tas
             check(suiteXml.getAttribute("tests").toInt() == expectedTests && suiteXml.getElementsByTagName("testcase").length == expectedTests)
             for (attr in listOf("failures", "errors", "skipped")) check(suiteXml.getAttribute(attr).toInt() == 0)
             check(listOf("failure", "error", "skipped").all { suiteXml.getElementsByTagName(it).length == 0 })
-            coreBaselineScreens[taskName]?.let { (screen, output) ->
+            coreBaselineScreens[taskName]?.forEach { (screen, output) ->
                 val conformance = layout.buildDirectory.dir("outputs/conformance").get().asFile
                 val evidence = layout.buildDirectory.dir("outputs/baseline/$screen").get().asFile.apply { mkdirs() }
                 val builder = ProcessBuilder("node", rootProject.file("scripts/baseline/verify-conformance.mjs").absolutePath,

@@ -25,7 +25,7 @@
     "tests": 1379,
     "source": "调度者在 r10 提示中确认"
   },
-  "baselineStatus": "PENDING_OWNER_APPROVAL",
+  "baselineStatus": "APPROVED_AND_LOCKED",
   "layers": [
     {
       "path": "0",
@@ -3734,5 +3734,7 @@
         "nodeID": 5376
       }
     }
-  ]
+  ],
+  "baselineDecision": "S4-D18",
+  "baselineApprovedAt": "2026-12-03"
 }
