@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "meta": {"tags": ["fictional-data"]},
+  "passwordNFC": "fictional-data-é-档案123",
+  "passwordNFD": "fictional-data-e\u0301-档案123",
+  "wrongPassword": "fictional-data-错误档案456",
+  "saltHex": "2222222222222222222222222222222222222222222222222222222222222222",
+  "noncePrefixHex": "5555555555555555",
+  "uuidSeed": "bcdefabc-defa-bcde-fabc-000000000000",
+  "epochSeconds": 1791532800,
+  "localDate": {"year": 2026, "month": 10, "day": 9},
+  "text": "fictional-data 虚构档案É / 引号\" 反斜杠\\ 换行\n制表\t 😀 \u2028\u2029 \u000f",
+  "dateInputs": ["2026-10-09T08:00:00Z", "2026-10-09T08:00:00.000Z", "2026-10-09T08:00:00.789Z", "2026-10-09T08:00:00.789999999Z", "2026-10-09T08:00:00.000999999Z", "1969-12-31T23:59:59.999999999Z", "2026-10-09T09:00:00+01:00", "invalid-fictional-data"],
+  "uuidInputs": ["bcdefabc-defa-bcde-fabc-000000000001", "BCDEFABC-DEFA-BCDE-FABC-000000000001", "bcdefabcdefabcdefabc000000000001", "{bcdefabc-defa-bcde-fabc-000000000001}", "invalid-fictional-data"],
+  "dateOffsets": [0, 0.5, 0.789999, 0.000999, -1791532800.000001],
+  "unicodeKeys": ["甲", "乙", "😀", "！", "é", "e\u0301"],
+  "recurrenceRepeatCount": 2
+}
