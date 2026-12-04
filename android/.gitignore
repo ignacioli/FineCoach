@@ -3,3 +3,6 @@
 .gradle-home/
 **/build/
 local.properties
+
+# Execution evidence staging; copied to the private specs repo before merge (CLAUDE.md)
+/.evidence/

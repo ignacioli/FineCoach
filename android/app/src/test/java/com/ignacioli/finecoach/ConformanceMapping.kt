@@ -33,7 +33,7 @@ internal object ConformanceMapping {
             raw.getDouble("x") + raw.getDouble("w") > 0 && raw.getDouble("y") + raw.getDouble("h") > 0
     }
 
-    // AD-01 / S1-D28, canonical mapping table in android/docs/s1/S0-step3-components.md.
+    // AD-01 / S1-D28, mapping reference in android/docs/icon-mapping.md.
     internal val platformIcons = mapOf(
         "filter" to "filter_alt",
         "gearshape" to "settings",

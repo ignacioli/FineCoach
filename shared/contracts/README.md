@@ -54,7 +54,7 @@ iOS golden 已由 host 生成入库；Android vectors 由下述 opt-in JVM 测�
   probe 的 expected JSON 是观察结果的副本；后续 Android adapter 须重放输入并与观察结果比较，
   仅比较两个副本不能证明互通。
 
-覆盖与未验证项见 `android/docs/s4/T010.md`。
+覆盖与未验证项记录在私有规格仓的 S4 证据中（T010）。
 
 ## Android 生成与验证（T014）
 

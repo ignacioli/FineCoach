@@ -564,7 +564,7 @@ C 类，只补规则，默认字号下外观不变：
 
 | ID | 差异（iOS 现状 → Android 目标） | 设计 delta 类别 | 受影响组件（复用 / 扩展 / 新增） | iOS 证据 | 受影响页面 | 需要的 Penpot 画板 | 状态 |
 |---|---|---|---|---|---|---|---|
-| AD-01 | 图标映射：SF Symbol → Material Symbols。负责人 2026-11-03 定：各平台用自己的系统图标，能找到对应的就用，风格有少量差异可以接受；`‹ › ✓` 仍是随包 Noto Sans SC 字形，两端一致，不在映射内 | B | `DS-SYMBOL`：扩展（`− + ▾` 已按 D12 接入 Material vector drawable，定位见 AD-07 表）；`DS-TITLE-ACTION`、`DS-HUB-ROW`、`DS-STATUS`、`DS-SAVE-STATUS`、`DS-LIST-ROW`、`DS-SET-ROW`、`DS-BOTTOM-SHEET`、`DS-ACTION-ROW`（destructive 图标）：复用，只换字形来源 | `DesignSystem/Components/FCSymbol.swift:40–47, 94`；`FCButton.swift:171, 199`；`FCHubRow.swift:123`；`FCStatusLabel.swift:117`；`FCSaveStatusView.swift:30`；`FCListRow.swift:294`（`star.fill`）；`FCSetRow.swift:255`（`pencil`）；`FCBottomSheet.swift:200`（`trash`）；`Features/ShareReport/ShareReportFlowView.swift:409`、`Features/ArchiveExport/ArchiveExclusionNote.swift:13`（`lock.fill`）；`Features/Insights/InsightRowView.swift:71, 135`（`bell.slash`）；`Features/ActiveSession/ActiveSessionView.swift:92, 506, 520, 527, 596`；`FineCoachWidgets/SessionLiveActivity.swift:28, 32`（`timer`）；`App/SystemEntryIntents.swift:46, 49, 52`（快捷指令图标 `calendar`、`figure.strengthtraining.traditional`、`play.circle`，由 AD-08 处理，不在 AD-01 对照板内）。画板 35 项已按宿主逐行转录核对，含 gearshape→settings、calendar→calendar_month；未筛选 SF 名为 line.3.horizontal.decrease.circle→filter_alt；详情与未接入项见 T031，不以源码推测补造映射 | 使用上述组件的全部页面（待核实：未逐页列出） | 是，一块图标对照板（SF Symbol 名 → Material Symbol 名，含尺寸；找不到对应的单独列出） | 已批准（负责人 2026-11-10；Penpot「M1-B G5 Design」→「Android 差异」页「AD-01 图标映射」画板，35 项映射以画板为准；Android 字重沿用已接入实现：标题栏 300，状态与保存 400–600，DS-SYMBOL 的 − + ▾ 600；实现回写 S1-D28：filter_alt（outlined/300，筛选后 FILL=1）、info_i（600）、list_alt（300）、edit/folder/check_circle FILL=1/star FILL=1（400）；± ▾ 600。实现回写见 android/docs/s1/S0-step3-components.md） |
+| AD-01 | 图标映射：SF Symbol → Material Symbols。负责人 2026-11-03 定：各平台用自己的系统图标，能找到对应的就用，风格有少量差异可以接受；`‹ › ✓` 仍是随包 Noto Sans SC 字形，两端一致，不在映射内 | B | `DS-SYMBOL`：扩展（`− + ▾` 已按 D12 接入 Material vector drawable，定位见 AD-07 表）；`DS-TITLE-ACTION`、`DS-HUB-ROW`、`DS-STATUS`、`DS-SAVE-STATUS`、`DS-LIST-ROW`、`DS-SET-ROW`、`DS-BOTTOM-SHEET`、`DS-ACTION-ROW`（destructive 图标）：复用，只换字形来源 | `DesignSystem/Components/FCSymbol.swift:40–47, 94`；`FCButton.swift:171, 199`；`FCHubRow.swift:123`；`FCStatusLabel.swift:117`；`FCSaveStatusView.swift:30`；`FCListRow.swift:294`（`star.fill`）；`FCSetRow.swift:255`（`pencil`）；`FCBottomSheet.swift:200`（`trash`）；`Features/ShareReport/ShareReportFlowView.swift:409`、`Features/ArchiveExport/ArchiveExclusionNote.swift:13`（`lock.fill`）；`Features/Insights/InsightRowView.swift:71, 135`（`bell.slash`）；`Features/ActiveSession/ActiveSessionView.swift:92, 506, 520, 527, 596`；`FineCoachWidgets/SessionLiveActivity.swift:28, 32`（`timer`）；`App/SystemEntryIntents.swift:46, 49, 52`（快捷指令图标 `calendar`、`figure.strengthtraining.traditional`、`play.circle`，由 AD-08 处理，不在 AD-01 对照板内）。画板 35 项已按宿主逐行转录核对，含 gearshape→settings、calendar→calendar_month；未筛选 SF 名为 line.3.horizontal.decrease.circle→filter_alt；详情与未接入项见 T031，不以源码推测补造映射 | 使用上述组件的全部页面（待核实：未逐页列出） | 是，一块图标对照板（SF Symbol 名 → Material Symbol 名，含尺寸；找不到对应的单独列出） | 已批准（负责人 2026-11-10；Penpot「M1-B G5 Design」→「Android 差异」页「AD-01 图标映射」画板，35 项映射以画板为准；Android 字重沿用已接入实现：标题栏 300，状态与保存 400–600，DS-SYMBOL 的 − + ▾ 600；实现回写 S1-D28：filter_alt（outlined/300，筛选后 FILL=1）、info_i（600）、list_alt（300）、edit/folder/check_circle FILL=1/star FILL=1（400）；± ▾ 600。映射表见 `android/docs/icon-mapping.md`） |
 | AD-02 | 日期和时间选择：iOS `DatePicker`（图形式日历、时分滚轮）→ Material 3 选择器，用设计系统 token 着色 | B | 无现有组件：选择器本身是系统控件，`DS-*` 索引里没有对应项；展开行复用 `DS-LABEL-VALUE-ROW`（见 CG-5 的 `editorRow`），颜色用 `DS-BASE` token。批准选择器规则见本行及 README §15.6；不新建 DS ID | `Features/CoursePackages/CoursePackageEditorView.swift:161, 183`（`displayedComponents: .date`，图形式）；`Features/Appointments/AppointmentEditorView.swift:472, 485, 681`（日期、时间、重复截止日） | `SCR-PACKAGE-EDIT`、`SCR-APPOINTMENT-NEW`（`SCR-APPOINTMENT-EDIT-SCOPE` 同一视图文件，待核实是否含选择器） | 是 | 已批准（负责人 2026-11-10；「AD-02 日期和时间选择」画板：日期在行下页内展开、再点收起，不用 M3 弹窗；时间用 M3 时间选择弹窗，24 小时表盘，左下键盘图标切换直接输入；重复截止日早于开始日期的日子灰显 text.disabled；选中 action.primary 底白字，今天 1pt 圆环，圆角 radius.lg 16，星期从「日」开始） |
 | AD-03 | 操作面板：iOS `.confirmationDialog`（动作移入分区选择）→ 现有 `DS-BOTTOM-SHEET` | B | `DS-BOTTOM-SHEET`：复用（批准选项为纯文字与行尾 ✓，不加 folder 图标）；`DS-ACTION-ROW`：复用；`DS-CONFIRM-DIALOG` 不受影响（已是自绘组件，不用系统 `.confirmationDialog`） | `Features/ActiveSession/ActiveSessionView.swift:249`；`Features/Templates/TemplateEditorView.swift:272`（两处都是「移入分区」选择） | `SCR-SESSION-SECTION`、`SCR-TEMPLATE-SECTION`（均为「iOS 现有实现 + 组件规格」，无画稿） | 是 | 已批准（负责人 2026-11-10；「AD-03 操作面板」画板：当前所在分区行尾显示 ✓（15/600 action.primary）；选项行纯文字，不加 folder 图标；点遮罩或下拉即取消） |
 | AD-04 | 应用图标：iOS 单张 1024 方图（light / dark / tinted）→ Android 自适应图标的前景、背景、单色层 | B | 无现有组件：应用图标是资产（README §9.2），不是 `DS-*` 组件；前景、背景、单色层的拆法属于新增资产规格，已写入 README §9.2 | `design/design-system/assets/app-icon-{light,dark,tinted}.png`；`ios/FineCoachApp/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json` | 无 `screens.md` 行（图标不属于页面）；README §9.2 | 是（阶段 D 另需一块新画板；现有画板不改） | 已定，未实施（负责人 2026-11-10 讨论后逐项决定，规格见 README §9.2「Android 自适应图标」）。① 构图：「D，R-03 前先用 B」——阶段 B 为背景层纯色、原图缩到 72dp 放前景层；阶段 D 为 Android 专用构图（透明底前景，道具收进中心 66dp 圆内），由负责人出图，新画板审过后替换 B，时点为「上架 Google Play 之前」。② 单色层：「R-03 前不提供单色层，推后到 D 出图时决定」。③ 「Android 只用 light 版，dark 与 tinted 不用」。④ 资产清单与分工：「同意」（五档密度 PNG 由脚本从 `design/` 母版生成；minSdk 31，不做旧版回退图与 `roundIcon`）。此前记录：负责人同日先对画板答复「通过」后撤回，原因是方形图标转自适应图标需要慎重考虑。现有画板方案 B 的说明「圆形遮罩只裁掉四角的米色底」不准确，以 README §9.2 为准。R-03 侧载前须完成阶段 B 的实施） |
@@ -591,7 +591,7 @@ roadmap §4 的其他差异（系统壳分类以 S0 spec D09 批准结论为准�
 
 ### AD-07 资产定位（T031，2026-11-10）
 
-AD-01 的 35 项完整逐行对照、三类状态与名称差异清单见 [T031](../../android/docs/s0/T031.md#AD-01-画板-35-项逐行对照)。权威输入为宿主 `.handoff/design/AD-01-board-rows.md`，来自负责人导出的批准 PNG；此前 19 资产 + 17 源码观察项不是画板范围，已由该 35 行表取代。35 个唯一 SF Symbol 中 18 项已接入且 Material 名称/填充一致，0 项 Material 名称不一致，17 项尚未接入且所属页面不在 S1；18 个独立 drawable 覆盖已接入项（plus 两处用途共用 add）。现有额外资产 grid_view 不在本板，未混入计数。
+AD-01 的 35 项完整逐行对照、三类状态与名称差异清单见 [Android 图标映射](../../android/docs/icon-mapping.md#AD-01-画板-35-项逐行对照)。权威输入为宿主 `.handoff/design/AD-01-board-rows.md`，来自负责人导出的批准 PNG；此前 19 资产 + 17 源码观察项不是画板范围，已由该 35 行表取代。35 个唯一 SF Symbol 中 18 项已接入且 Material 名称/填充一致，0 项 Material 名称不一致，17 项尚未接入且所属页面不在 S1；18 个独立 drawable 覆盖已接入项（plus 两处用途共用 add）。现有额外资产 grid_view 不在本板，未混入计数。
 
 画板未筛选图标的 SF 名为 `line.3.horizontal.decrease.circle → filter_alt`；现有 provenance.iosSymbol 登记为 `line.3.horizontal.decrease`，这是 SF 别名登记差异，实际 Material 名称/填充一致。`gearshape → settings`、`calendar → calendar_month` 已核对，`chart.xyaxis.line → show_chart` 未接入留 S3。未修改 provenance 或资产，不补造缺失项。D12 继续为按需 SVG→vector drawable + Apache 2.0 署名；来源和许可见 [资产说明](../../android/design-assets/README.md)。
 
@@ -629,7 +629,7 @@ AD-01 的 35 项完整逐行对照、三类状态与名称差异清单见 [T031]
 
 ## 8. Android S0 roster（T015/T016，2026-11-05）
 
-本节只增加 Android 映射，不改 §1～§7/iOS anatomy。依据 S0 spec D07（负责人 2026-11-03 按建议批准）、D09、D12。2026-11-05 快进时曾推迟 AD-07/G3/G4/截图；该执行范围已由 2026-11-10 S0 恢复清单取代。AD-01～03 已批准，T031 文档本轮同步，三块 PNG 已入库（2026-11-10，负责人导出）；G3/G4 工具结果见 android/docs/s0/T018.md、T017.md。以下是实现合同，不是视觉验收记录。
+本节只增加 Android 映射，不改 §1～§7/iOS anatomy。依据 S0 spec D07（负责人 2026-11-03 按建议批准）、D09、D12。2026-11-05 快进时曾推迟 AD-07/G3/G4/截图；该执行范围已由 2026-11-10 S0 恢复清单取代。AD-01～03 已批准，T031 文档本轮同步，三块 PNG 已入库（2026-11-10，负责人导出）；G3/G4 工具结果记录在私有规格仓的 S0 证据中（T017、T018）。以下是实现合同，不是视觉验收记录。
 
 ### 8.1 范围、来源与变化
 
@@ -698,7 +698,7 @@ S0 恢复第 3 步已将 S1 目标移至 §8.1；HERO/HINT 已有映射，本轮
 
 - touch：所有交互目标至少 44×44；视觉 chip 28/30、toggle 44×26、搜索视觉 40 保留，外层点击区补足。满宽按钮、输入框、rows 与父内容容器等宽。
 - state：disabled 不触发 callback；segmented 单选；组选择状态只能由 children 推导；Stepper 整数 ±1 并 clamp，FIELD 将步长/解析交回调用方；自定义 accessibility action 提供调节。撤销不自带业务计时、持久化或假造完成状态。
-- semantics：heading、selected、Switch、密码遮蔽、强制非空 icon label；无交互行合并读取；徽标/头像/图标默认装饰性；重试单独可访问。每个新入口有 testTag 和可见控件，见 android/README 的 entry/layout map。
+- semantics：heading、selected、Switch、密码遮蔽、强制非空 icon label；无交互行合并读取；徽标/头像/图标默认装饰性；重试单独可访问。每个新入口有 testTag 和可见控件，entry/layout map 记录在私有规格仓的 S0 证据中。
 - overlays：Dialog 采用既有 300 宽/80% 可滚动说明、大字纵排，token scrim；ModalBottomSheet 接管平台 drag/back/dismiss，token scrim/圆角/内容 padding；独立窗口注册 T009 privacyCover，不以壳窗口覆盖等同已保护弹层。
 - AD-02：日期在值行下页内展开、再次点击收起；时间采用 M3 时间弹窗、24h 表盘及键盘切换；重复截止日早于开始日期的日子灰显。具体 token 规则见 §5 批准行、README §15.6。既有 catalog 的 DatePickerDialog 是快进时样例，不能作为批准目标；本轮只同步文档，不改 Kotlin。
 - icon：`android/design-assets/material-symbols-manifest.txt` 的 19 项已接入（源码/输出 digest、权重、commit 见 provenance JSON）；完整 Apache-2.0 LICENSE/NOTICE 已归档并随 APK 打包。catalog 通过 painterResource 注入真实 vector，不含占位 Painter。无图标库依赖；视觉验收仍待负责人走查。
@@ -712,10 +712,10 @@ S0 恢复第 3 步已将 S1 目标移至 §8.1；HERO/HINT 已有映射，本轮
 分类与依据：一般组件 C 类映射/复用 §4 iOS anatomy；AD-01/02/03 B 类平台差异、系统壳 ADR A/B；2026-11-05 授权先实现并统一走查。
 范围：D07 22 个 ID + debug catalog；11 个 ID 延期；不改 iOS，不建功能页，不回写 Penpot。
 设计决定：复用生成 token 与随包字体；Material Sheet/DatePicker 按本轮指令；Material Symbols 资产已接入，视觉验收仍未取证。
-实现与检查：G2 对应本节 roster 与测试方法，entry/layout map 在 android/README；按指令不运行 Gradle/模拟器/xcodebuild；不做 G3/G4/截图。
+实现与检查：G2 对应本节 roster 与测试方法，entry/layout map 记录在私有规格仓的 S0 证据中；按指令不运行 Gradle/模拟器/xcodebuild；不做 G3/G4/截图。
 结果：实现待宿主编译/G1/G2 验证与 cursor-agent 复核；L3 统一走查未取证；不得据此勾选只读 tasks 或宣布 T016 验收通过。
 
-2026-11-06 接入差异：移除 catalog 空 Painter/「图标待接入」占位与边框，目标为 D12 的 13 个宿主提供 SVG→vector；保留所有原 testTag，追加三个标题图标样例入口（android/README map）。LICENSE/NOTICE 精确路径+digest 纳入隐私策略；未新增产品许可页面、依赖或设计值。未运行 Gradle；宿主 toggleable 编译失败仍保留为历史 FAIL，修复后运行证据待取。
+2026-11-06 接入差异：移除 catalog 空 Painter/「图标待接入」占位与边框，目标为 D12 的 13 个宿主提供 SVG→vector；保留所有原 testTag，追加三个标题图标样例入口（entry/layout map 在私有规格仓的 S0 证据中）。LICENSE/NOTICE 精确路径+digest 纳入隐私策略；未新增产品许可页面、依赖或设计值。未运行 Gradle；宿主 toggleable 编译失败仍保留为历史 FAIL，修复后运行证据待取。
 
 ### S1 T013a Android DS-SET-ROW 对照（C 类，iOS anatomy 不变）
 
@@ -731,7 +731,7 @@ S0 恢复第 3 步已将 S1 目标移至 §8.1；HERO/HINT 已有映射，本轮
 
 ### S0 恢复第 3 步（2026-11-10）
 
-S1 的九项按 §4 anatomy 正式落地：HERO/HINT 既有实现保留，SET 正式登记，AMBIENT 迁移，其余见 §8.1。G2 固定计数 27/66/6/5 不变，新不变量在 `S1ComponentTests`、`S1ComponentAssetTests`、`S1CatalogStateTests`。差异与五行执行记录见 `android/docs/s1/S0-step3-components.md`。
+S1 的九项按 §4 anatomy 正式落地：HERO/HINT 既有实现保留，SET 正式登记，AMBIENT 迁移，其余见 §8.1。G2 固定计数 27/66/6/5 不变，新不变量在 `S1ComponentTests`、`S1ComponentAssetTests`、`S1CatalogStateTests`。差异与五行执行记录在私有规格仓的 S1 证据中（S0-step3-components）。
 
 ### P4 D2b Android drift repair（2026-11-12）
 
