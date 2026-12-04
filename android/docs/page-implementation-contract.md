@@ -1,6 +1,6 @@
 # Android 页面实现契约
 
-这份契约适用于 Android 端新写或重写的每一个用户可见页面。每份 UI 任务说明都要引用本文。要改它，先在 `.handoff/decisions/android-port.md` 登记决策。
+这份契约适用于 Android 端新写或重写的每一个用户可见页面。每份 UI 任务说明都要引用本文。改动本文需要产品负责人决定。
 
 依据：roadmap §0/§0.1；决策 S1-D40（行盒）、S1-D42（待改稿）、S1-D44（例外比例）、S1-D45（SSIM 只作诊断）；`design/design-system/README.md` §15；`components.md` §1.4。
 

@@ -113,6 +113,18 @@ required to fill the width must equal their parent container's width.
 The map itself remains in the execution record. This is the explicitly
 approved Android exception; the iOS map and gates are unchanged.
 
+Android execution records go in the slice's `evidence/` directory in
+the private specs repository (`specs/007-android-port/<slice>/evidence/`).
+That covers task evidence `T0xx.md`, implementation and entry/layout
+maps, fix-round notes, proposal JSON, diagnostic images, compare pages,
+walkthrough lists, and checkpoint summaries. They never go in
+`android/docs/` or `android/README.md`: the public repository holds only
+code, gate inputs, and developer-facing documentation (product owner,
+2026-12-04). Sandboxed writers cannot write the specs repository, so
+they write evidence to the gitignored `android/.evidence/<slice>/` in
+their worktree; the dispatcher copies it into the specs `evidence/`
+directory before the checkpoint merge.
+
 iOS unit and integration tests do not render SwiftUI views and
 cannot detect a missing `.frame(maxWidth: .infinity)`, a control hidden
 behind an undiscoverable gesture, or logic that is fully tested but has

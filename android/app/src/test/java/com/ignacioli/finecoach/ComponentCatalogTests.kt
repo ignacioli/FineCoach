@@ -128,7 +128,7 @@ class ComponentCatalogTests {
             "feature:session-exercise-header" to mapOf("check_circle_filled" to sourcePrefix + "features/session/SessionChrome.kt"),
             "feature:archive-exclusion-note" to mapOf("lock_filled" to sourcePrefix + "features/archiveexport/ArchiveExportScreen.kt"),
         )
-        val implementationMap = File(root, "android/docs/s1/implementation-map.md").readText()
+        val implementationMap = File(root, "android/docs/feature-components.md").readText()
         (consumers.keys - approved).forEach { assertTrue("Unregistered feature component: $it", implementationMap.contains("| $it |")) }
         manifest.forEach {
             val columns = it.split('|').map(String::trim)
