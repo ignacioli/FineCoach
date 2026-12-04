@@ -13,13 +13,13 @@ import java.time.ZoneId
 import kotlinx.coroutines.launch
 
 @Composable
-fun HistoryDetailScreen(state: HistoryUiState, id: SessionID, zone: ZoneId, onBack: () -> Unit, templates: HistoryTemplateState? = null) {
+fun HistoryDetailScreen(state: HistoryUiState, id: SessionID, zone: ZoneId, onBack: () -> Unit, templates: HistoryTemplateState? = null, onShare: (() -> Unit)? = null) {
     var edit by remember { mutableStateOf(false) }
     LaunchedEffect(id) { state.load(id) }
     if (edit) { HistoryFocusEditor(state, { edit = false }) { edit = false }; return }
     FcPlatformShell(onBack) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = FcSpacing.space6).testTag("history-detail-content"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space6)) {
-            FcPageHeader("训练记录", onBack = onBack, tag = "history-detail", backVisualTag = "history-detail-back-visual")
+            FcPageHeader("训练记录", onBack = onBack, tag = "history-detail", backVisualTag = "history-detail-back-visual", trailingTitle = if (onShare != null) "分享" else null, trailingEnabled = !state.busy && state.detail != null, onTrailing = { onShare?.invoke() })
             state.error?.let { FcListRow("加载失败，请返回重试", Modifier.testTag("history-detail-error")) }
             state.detail?.let { detail ->
                 val session = detail.content.session

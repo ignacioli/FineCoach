@@ -16,7 +16,13 @@ internal object CapabilityPolicy {
         require(requested.none { it.hasAttributeNS(MergedPrivacyInputs.ANDROID, "maxSdkVersion") })
         val declared = MergedPrivacyInputs.children(manifest).filter { it.tagName == "permission" }
         require(declared.size == 1 && declared.single().attr("name") == permission && declared.single().attr("protectionLevel") == "signature")
-        val instrumentation = MergedPrivacyInputs.children(manifest).filter { it.tagName == "instrumentation" }
+        val providers = manifest.getElementsByTagName("provider")
+        val reports = (0 until providers.length).map { providers.item(it) as Element }.single { it.attr("name") == "androidx.core.content.FileProvider" }
+        require(reports.attr("authorities") == "com.ignacioli.finecoach.reports" && reports.attr("exported") == "false" && reports.attr("grantUriPermissions") == "true")
+        val paths = MergedPrivacyInputs.children(reports).single()
+        require(paths.tagName == "meta-data" && paths.attr("name") == "android.support.FILE_PROVIDER_PATHS" && paths.attr("resource") == "@xml/share_report_paths")
+        val instrumentation =
+ MergedPrivacyInputs.children(manifest).filter { it.tagName == "instrumentation" }
         if (variant == "debug") {
             require(instrumentation.size == 1)
             require(instrumentation.single().attr("name") == "com.ignacioli.finecoach.seed.DebugSeedInstrumentation")
@@ -31,6 +37,7 @@ internal object CapabilityPolicy {
             "receiver" to "com.ignacioli.finecoach.notifications.RestNotificationReceiver",
             "receiver" to "com.ignacioli.finecoach.notifications.ReminderRescheduleReceiver",
             "provider" to "androidx.startup.InitializationProvider",
+            "provider" to "androidx.core.content.FileProvider",
             // Library entry contributed by room-runtime 2.8.5 in both variants.
             "service" to "androidx.room.MultiInstanceInvalidationService",
         ) + if (variant == "debug") setOf("activity" to "androidx.activity.ComponentActivity") else emptySet()

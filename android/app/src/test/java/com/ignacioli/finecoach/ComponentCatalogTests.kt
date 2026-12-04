@@ -12,11 +12,11 @@ class ComponentCatalogTests {
     private val main = File(app, "src/main/java/com/ignacioli/finecoach/designsystem")
     private val test = File(app, "src/test/java/com/ignacioli/finecoach/ComponentContractTests.kt").readText() +
         File(app, "src/test/java/com/ignacioli/finecoach/S1ComponentTests.kt").readText() +
-        File(app, "src/test/java/com/ignacioli/finecoach/CalendarEntryLayoutTests.kt").readText()
+        File(app, "src/test/java/com/ignacioli/finecoach/CalendarEntryLayoutTests.kt").readText() + File(app, "src/test/java/com/ignacioli/finecoach/BodyDiagramContractTests.kt").readText()
     private val approved = setOf("BASE", "BUTTON", "TITLE-ACTION", "SEGMENTED", "CHIP", "TOGGLE", "STEPPER", "TEXT-FIELD",
         "LIST-ROW", "SECTION", "LABEL-VALUE-ROW", "PAGE-HEADER", "HUB-ROW", "INLINE-RESULT", "ACTION-ROW", "UNDO-ROW",
-        "BOTTOM-SHEET", "CONFIRM-DIALOG", "STATUS", "SAVE-STATUS", "AVATAR", "SYMBOL", "HINT-BAR", "HERO-CARD", "AMBIENT-SCENE", "SET-ROW", "EQUIPMENT-ICON", "PAGE-PRIMARY", "PAGE-SECONDARY", "EMPTY-STATE", "LAUNCH", "CALENDAR-DAY", "KEYBOARD-ACCESSORY-ROW").map { "DS-$it" }.toSet()
-    private val deferred = setOf("BODY-DIAGRAM").map { "DS-$it" }.toSet()
+        "BOTTOM-SHEET", "CONFIRM-DIALOG", "STATUS", "SAVE-STATUS", "AVATAR", "SYMBOL", "HINT-BAR", "HERO-CARD", "AMBIENT-SCENE", "SET-ROW", "EQUIPMENT-ICON", "PAGE-PRIMARY", "PAGE-SECONDARY", "EMPTY-STATE", "LAUNCH", "CALENDAR-DAY", "KEYBOARD-ACCESSORY-ROW", "BODY-DIAGRAM").map { "DS-$it" }.toSet()
+    private val deferred = emptySet<String>()
 
     private fun rows(start: String, end: String): List<List<String>> = doc.substringAfter("<!-- $start -->", "")
         .substringBefore("<!-- $end -->").lineSequence().filter { it.startsWith("| DS-") }
@@ -24,10 +24,10 @@ class ComponentCatalogTests {
 
     @Test fun approvedRosterIsExactAndUnique() {
         val rows = rows("android-roster-start", "android-roster-end")
-        assertEquals(33, rows.size)
+        assertEquals(34, rows.size)
         assertEquals(approved, rows.map { it[0] }.toSet())
         assertEquals(approved, (S0CatalogEntries + S1CatalogEntries).map { it.id }.toSet())
-        assertEquals(33, (S0CatalogEntries + S1CatalogEntries).size)
+        assertEquals(34, (S0CatalogEntries + S1CatalogEntries).size)
     }
 
     @Test fun everyTypeFileAndIosSourceExists() {
@@ -53,7 +53,7 @@ class ComponentCatalogTests {
 
     @Test fun deferredTableIsExactAndUnionCoversAuthorityIndexWithoutUnknownIds() {
         val rows = rows("android-deferred-start", "android-deferred-end")
-        assertEquals(1, rows.size)
+        assertEquals(0, rows.size)
         assertEquals(deferred, rows.map { it[0] }.toSet())
         rows.forEach { assertTrue(it[1].startsWith("S")); assertTrue(it[2].contains("D07 2026-11-03")) }
         assertTrue(approved.intersect(deferred).isEmpty())

@@ -127,6 +127,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     }
     val nav = rememberNavController()
     val navigator = remember(nav) { S1Navigator(nav) }
+    var reportSessionID by remember { mutableStateOf<SessionID?>(null) }
     var recovered by remember(graph) { mutableStateOf(false) }
     var recoveryError by remember { mutableStateOf(false) }
     var recoveryAttempt by remember { mutableIntStateOf(0) }
@@ -243,7 +244,15 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
         back()
     }
 
+    reportSessionID?.let { id ->
+        S4ShareDestination(graph,id,{ reportSessionID=null }) {
+            reportSessionID=null
+            nav.navigate(S1Routes.TODAY) { popUpTo(S1Routes.TODAY) { inclusive=true }; launchSingleTop=true }
+        }
+        return
+    }
     NavHost(
+
         nav, startDestination = S1Routes.TODAY,
         modifier = Modifier.fillMaxSize().testTag("s1-navigation").semantics { testTagsAsResourceId = true },
         enterTransition = { EnterTransition.None },
@@ -381,7 +390,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
             val id = SessionID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_SESSION_ID)))
             val state = remember(id) { HistoryUiState(graph.history, null, graph.students, sessionProgress(graph), graph.zone) }
             val templates = remember(id) { HistoryTemplateState(graph.templates, graph.clock, graph.ids) }
-            HistoryDetailScreen(state, id, graph.zone, back, templates)
+            HistoryDetailScreen(state, id, graph.zone, back, templates, onShare = { reportSessionID=id })
         }
         composable(S1Routes.RESOURCE_HUB) {
             ResourceHubScreen(graph.exerciseRepository, graph.templates, navigator::open, back)
@@ -402,7 +411,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
         }
         composable(S1Routes.SESSION_ACTIVE) { entry ->
             val id = SessionID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_SESSION_ID)))
-            S1ActiveDestination(graph, id, back, { navigator.open(S1Routes.TODAY) }, { adjustmentRequested = it; navigator.open(S1Routes.packageDetail(it)) })
+            S1ActiveDestination(graph, id, back, { nav.navigate(S1Routes.TODAY) { popUpTo(S1Routes.TODAY) { inclusive=true }; launchSingleTop=true } }, { adjustmentRequested = it; navigator.open(S1Routes.packageDetail(it)) }, { reportSessionID=id })
         }
     }
     selectedAppointment?.let { id ->
@@ -420,7 +429,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
 }
 
 @Composable
-private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> Unit, onToday: () -> Unit, onAdjust: (CoursePackageID) -> Unit) {
+private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> Unit, onToday: () -> Unit, onAdjust: (CoursePackageID) -> Unit, onShare: () -> Unit) {
     val active = remember(id) { ActiveSessionUiState(graph.active, graph.clock, graph.ids, graph.sessions, graph.historyRepository, graph.exercises, graph.rests, sessionProgress(graph), graph.zone) }
     val exercises = remember { ExerciseUiState(graph.exercises, graph.exerciseRepository, graph.historyRepository, graph.sessions) }
     val templates = remember { TemplateUiState(graph.templates, graph.clock, graph.ids) }
@@ -441,7 +450,7 @@ private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> 
     }
     Box(Modifier.fillMaxSize().testTag("active-destination-${id.value}").semantics { stateDescription = if (active.busy) "正在加载" else "已加载" }) {
     when {
-        summarizing -> SessionSummaryScreen(summary, id, onToday, onToday) { summary.detail?.let { HistoryTemplateEntry(summaryTemplates, it.content) } }
+        summarizing -> SessionSummaryScreen(summary, id, onToday, onToday, onShare = onShare) { summary.detail?.let { HistoryTemplateEntry(summaryTemplates, it.content) } }
         finishing -> {
             val state = remember(id) { FinishSessionUiState(active, graph.finisher, graph.sessions) }
             FinishSessionScreen(state, { finishing = false }, onToday, { summarizing = true }, onAdjust,
@@ -473,4 +482,33 @@ private fun sessionProgress(graph: S1AppGraph) = ProgressUseCases(graph.historyR
         is ApplicationResult.Failure -> result
         is ApplicationResult.Success -> ApplicationResult.Success(result.value.preferences.values.filter { it.isAssisted }.map { it.exerciseID }.toSet())
     }
+}
+
+/** Both visible entries load the same durable session and S3 gains before opening settings. */
+@Composable
+private fun S4ShareDestination(graph: S1AppGraph, id: SessionID, onBack: () -> Unit, onDone: () -> Unit) {
+    val loaded = remember(graph,id) { HistoryUiState(graph.history,null,graph.students,sessionProgress(graph),graph.zone) }
+    var report by remember(graph,id) { mutableStateOf<com.ignacioli.finecoach.features.share.ShareReportState?>(null) }
+    val context = LocalContext.current
+    val files = com.ignacioli.finecoach.platform.files.rememberShareReportFiles(context)
+    val activity = androidx.compose.ui.platform.LocalView.current.context as android.app.Activity
+    val renderer = remember(activity,graph.zone) { com.ignacioli.finecoach.features.share.ComposeShareReportRenderer(activity,graph.zone) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(id) {
+        loaded.load(id)
+        if (loaded.error == null && loaded.studentName.isNotBlank()) loaded.detail?.let { detail ->
+            report = com.ignacioli.finecoach.features.share.ShareReportState(
+                com.ignacioli.finecoach.core.domain.training.CompletedSession.make(detail.content.toDomain().session,NormalizedName.parse(loaded.studentName)),
+                loaded.gains,graph.exerciseRepository.browseMetadata)
+        }
+    }
+    val state=report
+    if (state == null) {
+        com.ignacioli.finecoach.designsystem.FcPageSecondary("分享报告",onBack) {
+            com.ignacioli.finecoach.designsystem.FcText(if (loaded.error == null) "正在加载" else "加载失败，请返回重试",style=com.ignacioli.finecoach.designsystem.FcTypography.body,color=com.ignacioli.finecoach.designsystem.FcColors.textPrimary)
+        }
+    } else if (state.preview) {
+        com.ignacioli.finecoach.features.share.ShareReportPreviewScreen(state.dto,graph.zone,{ if (!state.busy) state.preview=false },
+            { scope.launch { state.share(context.cacheDir,renderer,files) } },onDone,state.busy,state.outcome)
+    } else com.ignacioli.finecoach.features.share.ShareReportSettingsScreen(state,graph.zone,onBack,{ state.preview=true })
 }

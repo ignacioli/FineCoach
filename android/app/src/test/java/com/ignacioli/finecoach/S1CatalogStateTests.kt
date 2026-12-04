@@ -60,6 +60,10 @@ class S1CatalogStateTests(private val id: String, private val state: String) {
             "DS-PAGE-PRIMARY" -> component.assertWidthIsEqualTo(320.dp).assertHeightIsAtLeast(44.dp)
             "DS-PAGE-SECONDARY" -> component.assertWidthIsEqualTo(320.dp).assertHeightIsEqualTo(312.dp)
             "DS-EMPTY-STATE" -> component.assertWidthIsEqualTo(320.dp).assertHeightIsEqualTo(468.dp)
+            "DS-BODY-DIAGRAM" -> {
+                component.assertWidthIsEqualTo(320.dp).assertHasNoClickAction()
+                component.assertContentDescriptionEquals(if (state == "primary-only") "主练 · 大腿、臀" else "主练 · 大腿、臀，次要 · 小腿、核心")
+            }
             "DS-KEYBOARD-ACCESSORY-ROW" -> {
                 component.assertWidthIsEqualTo(320.dp).assertHeightIsAtLeast(FcComponentMetrics.touch).assertHasClickAction()
                 compose.onNodeWithTag("$id-$state").assertTextEquals("完成")
