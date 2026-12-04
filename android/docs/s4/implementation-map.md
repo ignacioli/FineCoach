@@ -125,3 +125,49 @@ r2 最终：全量1414/2/0/0（旧 S3 预期 + inventory 20→21 计数差异）
 | T051 | M2-19b | 档案文件 / 密码 / 导入 / 拒绝提示 / 重试 | archive-replace-file / archive-replace-password / archive-replace-submit / archive-replace-failure / archive-replace-result-retry | `prepareReplacement`（策略/magic 拒绝均不改旧快照）；重试重新解码 | FcLabelValueRow / FcTextField / FcButton / archive-replace-content | 同上 |
 | T051 | M2-19a | 返回（取消）/ 替换为新档案 | archive-replace-confirm-header-back / archive-replace-confirm | 取消丢弃候选；确认原子切换快照 | FcPageHeader / FcButton / archive-replace-confirm-content | 同上 |
 | T051 | `ACTION_VIEW`（无后缀 `content://` / `.fcarchive`） | 系统打开分流 | `MainActivity` -> `S1Root` | unselected 预填导入（解码按 magic 校验）；coach 直接拦截 M2-09 | — | ArchiveImportEntryLayoutTests.actionViewFcarchiveIntentOpensBlockedForCoachAndPrefilledImportForUnselected |
+
+## Phase 6b1 · T052 查看模式页面
+
+分类与依据：C（已批准 M2 画板 M2-11-viewer-home-s4、M2-12～M2-18、M2-20 与 S4-D28 的实现；`W-01b` / `W-02` 属 Coach 引导而非查看模式，未自创查看入口）。
+范围：复用 `DS-PAGE-PRIMARY` / `DS-PAGE-SECONDARY` / `DS-PAGE-HEADER` / `DS-HUB-ROW` / `DS-LIST-ROW` / `DS-ACTION-ROW` / `DS-LABEL-VALUE-ROW` / `DS-SEGMENTED` / `DS-CHIP` / `DS-TEXT-FIELD` / `DS-BOTTOM-SHEET` / `DS-CONFIRM-DIALOG` / `DS-STATUS` / `DS-INLINE-RESULT` / `DS-BODY-DIAGRAM` / `DS-EQUIPMENT-ICON`，以及 S3 `ReadOnlySessionRecordCard`、`TrendsBodyContent`、`TrendExercisePickerSheet`、`PersonalBestRow`、`FcTrendChart`、`BodyMetricValueRow`、`BodyMetricHistoryRow`；`M/designsystem/**` 无修改。
+设计决策：AD-01 `outlined/300` 补充 `ic_ms_info`、`ic_ms_menu_book`、`ic_ms_accessibility_new`、`ic_ms_trending_up`（assets 23→27）；`M2-18` `display-settings.json` 保存 `kg/lb`、`cm/in`、`standard/compact`，其中 `compact` 行高依赖未放行的 `FcRows.kt` 故本轮停下；`W-01b` / `W-02` 无查看模式入口依据，不自创入口。
+实施与检查：下表为 Phase 6b1 visible entry / layout map（Compose v2 rule）；M2-11 严格门禁（`p4ViewerHomeConformance`）、`M2-11-viewer-home-s4.map.json`、`proposed-board.json`、T053 对照页与 T054 证据留 6b2。
+结果：T052 页面、只读隔离（反射 + ScopeBoundary）、4 项 AD-01 图标、FCPA golden 导入与 P7 capture（59/0）完成；`M2-11` 严格门禁（`p4ViewerHomeConformance`）、`M2-11-viewer-home-s4.map.json`、`proposed-board.json`、T053 对照页与 T054 证据 PENDING（留 6b2）。
+
+| task | screen | visible control | testTag | mutation | width owner | test |
+|---|---|---|---|---|---|---|
+| T052 | M2-11 | 设置齿轮 | viewer-home-settings | 无持久写；导航至 M2-18 | FcTitleIconButton / viewer-home-root | ViewerEntryLayoutTests.homeHasFiveClickableEntriesUnavailableExerciseRowAndFullWidthRows |
+| T052 | M2-11 | 训练记录 / 身体数据 / 趋势与个人最佳 / 关于本档案 | viewer-home-records / viewer-home-body / viewer-home-trends / viewer-home-about | 无持久写；导航至对应子页 | FcHubRow / viewer-home-content | ViewerEntryLayoutTests.homeHasFiveClickableEntriesUnavailableExerciseRowAndFullWidthRows |
+| T052 | M2-11 | 动作资料（未包含态 / 可用态） | viewer-home-exercises | 未包含时禁用不可点；含动作资料时导航至 M2-16 | FcHubRow / viewer-home-content | ViewerEntryLayoutTests.homeHasFiveClickableEntriesUnavailableExerciseRowAndFullWidthRows |
+| T052 | M2-12 | 搜索动作名称（仅含动作资料时显示） | viewer-records-search | 内存筛选 | FcSearchField / viewer-records-content | ViewerEntryLayoutTests.recordsFilterSearchEmptyStateAndSessionDetailBackWork |
+| T052 | M2-12 | 日期范围 / 训练重点 / 清除筛选 | viewer-records-filter-date / viewer-records-filter-focus / viewer-records-filter-clear | 打开底部筛选面板 / 清空内存筛选 | FcFilterChip / FcLinkButton / viewer-records-content | ViewerEntryLayoutTests.recordsFilterSearchEmptyStateAndSessionDetailBackWork |
+| T052 | M2-12 | 训练记录行 / 返回 | viewer-records-row-N / viewer-records-back | 导航至 M2-13 / 返回 M2-11 | FcListRow / viewer-records-content / FcPageHeader | ViewerEntryLayoutTests.recordsFilterSearchEmptyStateAndSessionDetailBackWork |
+| T052 | M2-13 | 顶栏返回 | viewer-session-back | 返回 M2-12 | FcPageHeader | ViewerEntryLayoutTests.recordsFilterSearchEmptyStateAndSessionDetailBackWork |
+| T052 | M2-14 | 身体指标行 / 返回 | viewer-body-open-<key> / viewer-body-back | 导航至指标历史 / 返回 M2-11 | BodyMetricValueRow / viewer-body-content / FcPageHeader | ViewerEntryLayoutTests.bodyDataTrendsExercisesAndAboutScreensNavigateAndRespectWidths |
+| T052 | M2-14 历史 | 顶栏返回 | viewer-metric-back | 返回 M2-14 | FcPageHeader | ViewerEntryLayoutTests.bodyDataTrendsExercisesAndAboutScreensNavigateAndRespectWidths |
+| T052 | M2-15 | 动作选择行 / 重量次数容量切换 / 返回 | viewer-trends-exercise / viewer-trends-metric / viewer-trends-back | 内存切换动作或指标 / 返回 M2-11 | FcLabelValueRow / FcSegmentedSwitch / viewer-trends-content / FcPageHeader | ViewerEntryLayoutTests.bodyDataTrendsExercisesAndAboutScreensNavigateAndRespectWidths |
+| T052 | M2-16 | 搜索动作名称 / 非可点动作行 / 返回 | viewer-exercises-search / viewer-exercises-row-N / viewer-exercises-back | 内存搜索 / 返回 M2-11 | FcSearchField / FcListRow / viewer-exercises-content / FcPageHeader | ViewerEntryLayoutTests.bodyDataTrendsExercisesAndAboutScreensNavigateAndRespectWidths |
+| T052 | M2-17 | Creative Commons 固定署名链接 / 返回 | viewer-about-license-link / viewer-about-back | 打开固定许可证网址 / 返回 M2-11 | FcLinkButton / FcPageHeader | ViewerEntryLayoutTests.aboutScreenOpensFixedCreativeCommonsUrl |
+| T052 | M2-18 | 重量 / 围度与身高 / 列表密度切换 | viewer-settings-weight / viewer-settings-length / viewer-settings-density | **是**（仅写本机 `display-settings.json`） | FcLabelValueRow / viewer-settings-content | ViewerEntryLayoutTests.settingsPersistsSwitchesAndDeleteDialogCancelAndConfirmWork |
+| T052 | M2-18 | 导入较新档案 | viewer-settings-import-newer | 仅进入 M2-19b 替换流程 | FcActionRow / viewer-settings-content | ViewerEntryLayoutTests.settingsPersistsSwitchesAndDeleteDialogCancelAndConfirmWork |
+| T052 | M2-18 | 删除本机档案 | viewer-settings-delete | 打开 M2-20 确认弹窗，不写数据 | FcActionRow / viewer-settings-content | ViewerEntryLayoutTests.settingsPersistsSwitchesAndDeleteDialogCancelAndConfirmWork |
+| T052 | M2-20 | 取消 / 删除 | viewer-delete-confirm-cancel / viewer-delete-confirm-accept | 取消不写；确认 `deleteAll` 清空快照与显示设置并回 M2-07 | FcConfirmationDialog | ViewerEntryLayoutTests.rootDeleteConfirmationReturnsToFirstLaunchChoiceScreen |
+| T052 | M2-18 | 顶栏返回 | viewer-settings-back | 返回 M2-11 | FcPageHeader | ViewerEntryLayoutTests.homeHasFiveClickableEntriesUnavailableExerciseRowAndFullWidthRows |
+
+## Phase 6b2 · DS-LIST-ROW 紧凑变体、W-01b/W-02 首次说明、M2-11 核心屏与 T053～T054
+
+分类与依据：B/C（负责人 2026-12-04 S4-D28 补正两项裁决：`DS-LIST-ROW` 紧凑最小高 `44dp` + `W-01b`/`W-02` Coach 首次说明流程，以及 M2-11 已导出画板严格门禁）。
+范围：在 `FcRows.kt` / `FcControls.kt` 新增 `LocalFcCompactRows` 与 `FcComponentMetrics.compactRow = touch`（`44dp`，仅变最小高、默认外观与 `s0G5` 不变），`FcRows.kt` `FcHubRow` 补可选 `iconModifier`、`FcFeedback.kt` `FcStatusLabel` 补可选 `visualTagPrefix`；新增 `features/onboarding/OnboardingScreens.kt`（含 AD-01 30 枚图标链补齐 `ic_ms_description`、`ic_ms_smartphone`、`ic_ms_lock` 并恢复 `ic_ms_notifications.xml` 与 provenance `drawableSha256`），并在 `S1App.kt` 调整 `InstallState.UNSELECTED` 路由与 `onboarding.completed` 延迟写入；`ViewerRoot` / `ViewerRecordsScreen` / `ViewerExercisesScreen` 接入密度切换，`ViewerHomeScreen` 同步 AD-01 `conformance:*` tag。
+设计决策：紧凑变体选用 `CompositionLocal`（`LocalFcCompactRows`）对照 iOS `@Environment(\.fcCompactRows)`，避免改动 20 余处无关 `FcListRow` 调用点；r2 已导入回改后的 M2-11 画板并清零 `M2-11-viewer-home-s4.map.json` 手工例外（`0/47`）；`M2-11` map 取 `originOffsetY = -52`（同 `01-today-s3.map.json` 先例）。
+实施与检查：见下表 Phase 6b2 visible entry / layout map（Compose v2 rule）；`p7SideBySide` 同步至 61（新增 `W-01b`、`W-02`），`p4ViewerHomeConformance` 独立注册且严格门禁通过（`28 PASS / 0 FAIL / 0 MISSING / 19 VECTOR_INTERNAL`，未锁入 `coreBaselineScreens`）。
+结果：r2 后 `testDebugUnitTest` 及全套视觉/策略门禁均 PASS（0 failures/errors/skips）；`M2-11` 基线锁定、Penpot 回填 `DS-LIST-ROW` 紧凑条目与真机/宿主 `assembleDebug` / `lint` 仍 PENDING，见 `T053.md`、`T054.md`。
+
+| task | screen | visible control | testTag | mutation | width owner | test |
+|---|---|---|---|---|---|---|
+| 6b2-A | M2-12 / M2-16 | 记录 / 动作行（standard vs compact） | viewer-records-row-N / viewer-exercises-row-N | 按 `display-settings.json` `density` 切换 `LocalFcCompactRows`（`52dp` / `44dp`） | FcListRow / viewer-records-content / viewer-exercises-content | ViewerEntryLayoutTests.viewerRecordsAndExercisesSwitchListDensityFromSettings |
+| 6b2-B | M2-07 | Coach 使用（S4-D28 修正） | first-launch-coach | 仅切入 W-01b，不写 `onboarding.completed` | FcHubRow / first-launch-content | OnboardingEntryLayoutTests.freshInstallChooseCoachShowsWelcomeAndBackDoesNotWriteCompletedFlag |
+| 6b2-B | W-01b | 顶栏返回 `‹` | onboarding-back | 返回 M2-07，未写 `onboarding.completed` | FcPageHeader / onboarding-root | OnboardingEntryLayoutTests.freshInstallChooseCoachShowsWelcomeAndBackDoesNotWriteCompletedFlag |
+| 6b2-B | W-01b | 了解数据怎样保存和分享 | onboarding-data-link | 弹出 `W-02` 数据保存说明面板 | FcLinkButton / onboarding-content | OnboardingEntryLayoutTests.welcomeScreenWidthAndSheetInteractionAreConsistent |
+| 6b2-B | W-02 | 知道了（关闭说明面板） | onboarding-sheet-close | 关闭 `W-02` 回到 `W-01b` | FcLinkButton / sheet-content | OnboardingEntryLayoutTests.welcomeScreenWidthAndSheetInteractionAreConsistent |
+| 6b2-B | W-01b | 添加第一位学员 | onboarding-start | 进入 `StudentEditorMode.FirstCreate`；保存成功后写 `onboarding.completed` 并进详情；编辑页返回则回 `W-01b` 且不写标记 | FcButton / onboarding-actions | OnboardingEntryLayoutTests.welcomeAddFirstStudentBackReturnsToWelcomeAndSaveCompletesOnboarding |
+| 6b2-B | W-01b | 稍后再添加 | onboarding-skip | 写入 `backup_settings.onboarding.completed='true'` 并进入空 `STUDENTS` | FcLinkButton / onboarding-actions | OnboardingEntryLayoutTests.welcomeSkipWritesCompletedFlagAndOpensEmptyStudentList |

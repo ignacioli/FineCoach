@@ -926,7 +926,7 @@ val validateComponentGate = tasks.register("validateS0G2Results") {
         val expectedCounts = mapOf(
             "com.ignacioli.finecoach.ComponentCatalogTests" to 6,
             "com.ignacioli.finecoach.ComponentCatalogStateTests" to 66,
-            "com.ignacioli.finecoach.ComponentContractTests" to 40,
+            "com.ignacioli.finecoach.ComponentContractTests" to 41,
             "com.ignacioli.finecoach.PlatformShellTests" to 5,
         )
         check(counts == expectedCounts) { "Unexpected G2 testcase counts: $counts; expected $expectedCounts" }
@@ -1031,6 +1031,8 @@ val coreBaselineScreens = mapOf(
     // S4-D27 (owner, 2026-12-04): lock share preview and replace the S3 student detail gate.
     "p4SharePreviewConformance" to listOf("29-share-preview-s4" to "29-share-preview-s4/29-share-preview-s4"),
     "p4StudentDetailS4Conformance" to listOf("26-student-detail-s4" to "26-student-detail-s4/26-student-detail-s4"),
+    // S4-D28 (owner, 2026-12-04): lock the viewer home core screen.
+    "p4ViewerHomeConformance" to listOf("m2-11-viewer-home-s4" to "M2-11-viewer-home-s4/M2-11-viewer-home-s4"),
     // S3-D25 (owner, 2026-11-26): replace Today/Student Detail; retain S2-D24 historical files.
     "p4TodayS3Conformance" to listOf("01-today-s3" to "01-today-s3/01-today-s3"),
     "p4TrendsConformance" to listOf("trends-s3" to "trends-s3/trends-s3"),
@@ -1115,7 +1117,8 @@ fun registerVisualGate(taskName: String, suite: String, expectedTests: Int): Tas
 val screenshotGate = registerVisualGate("s0G5", "ComponentScreenshotTests", 1)
 // P7 is capture-only: captureToImage writes sheets without invoking a comparator.
 registerVisualGate("p4SharePreviewConformance", "SharePreviewConformanceTests", 1)
-registerVisualGate("p7SideBySide", "P7SideBySideTests", 50).configure {
+registerVisualGate("p4ViewerHomeConformance", "ViewerHomeConformanceTests", 1)
+registerVisualGate("p7SideBySide", "P7SideBySideTests", 61).configure {
     outputs.dir(layout.buildDirectory.dir("outputs/p7"))
 }
 val visualBaselineBefore = mutableMapOf<String, String>()
@@ -1148,7 +1151,7 @@ registerVisualGate("p4AppointmentEditorConformance", "AppointmentEditorConforman
 registerVisualGate("p4SessionDetailConformance", "SessionDetailConformanceTests", 1)
 registerVisualGate("p4TrendsConformance", "TrendsConformanceTests", 1)
 
-val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests")
+val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests", "com.ignacioli.finecoach.OnboardingEntryLayoutTests", "com.ignacioli.finecoach.ViewerEntryLayoutTests")
 val entryLayoutGate = tasks.register<Test>("s0G4") {
     group = "verification"
     description = "Reusable entry and layout assertion fixtures"

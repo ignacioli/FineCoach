@@ -438,6 +438,8 @@ P7 Android D 类容器修复（2026-11-13）：`FcScrollBody` 复用二级页 we
 
 Android 实现同步（S4-D26）：`FcListGroupRow.trailingNote` 默认 null 保持原布局、语义与 tags；有说明时置于标题与展开符号之间，沿用 caption / text.secondary 与普通行尾部说明的 space.3，说明随展开点击区朗读。
 
+紧凑变体：最小高 44（来源 iOS `FCListRowGeometry.compactMinHeight`；用于查看模式密度设置；负责人 2026-12-04，S4-D28）
+
 状态：**已实现**（`FCListRow` 三个入口：`showsDisclosure`+`action`、`isSelected`+`toggle`、`FCListRow.unavailable(…reason:)`；分组变体为 `FCListGroupRow`，三态由 `childSelections` 计算）。
 
 在 §4.3 现有 anatomy 上增加 slot 与状态（B 类，M2 首次使用；`FCListRow` 目前 0 个消费者，无回归面）：

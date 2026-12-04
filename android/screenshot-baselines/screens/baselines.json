@@ -120,6 +120,13 @@
       "sha256": "fd8d7bec52a851126771e30879a3615c3930566dc71338157b550834f93bbc05",
       "approvedAt": "2026-12-04",
       "decision": "S4-D27"
+    },
+    {
+      "id": "m2-11-viewer-home-s4",
+      "png": "m2-11-viewer-home-s4.png",
+      "sha256": "d991347c6090ab51a1c9c1699b5a8480fd0e8e4b2f158d34ae312b2fa8edd6cf",
+      "approvedAt": "2026-12-04",
+      "decision": "S4-D28"
     }
   ]
 }

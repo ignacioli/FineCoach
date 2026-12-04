@@ -172,9 +172,12 @@ class ArchiveSnapshotStore(
         return try {
             val obj = CanonicalJsonDecoder.decode(displaySettingsFile.readBytes(), CanonicalJsonProfile.FCPA) as JsonObject
             ArchiveDisplaySettings(
-                weightUnit = (obj["weightUnit"] as? JsonString)?.value ?: ArchiveDisplaySettings.DEFAULTS.weightUnit,
-                lengthUnit = (obj["lengthUnit"] as? JsonString)?.value ?: ArchiveDisplaySettings.DEFAULTS.lengthUnit,
-                density = (obj["density"] as? JsonString)?.value ?: ArchiveDisplaySettings.DEFAULTS.density,
+                weightUnit = (obj["weightUnit"] as? JsonString)?.value?.takeIf { it in setOf("kg", "lb") }
+                    ?: ArchiveDisplaySettings.DEFAULTS.weightUnit,
+                lengthUnit = (obj["lengthUnit"] as? JsonString)?.value?.takeIf { it in setOf("cm", "in") }
+                    ?: ArchiveDisplaySettings.DEFAULTS.lengthUnit,
+                density = (obj["density"] as? JsonString)?.value?.takeIf { it in setOf("standard", "compact") }
+                    ?: ArchiveDisplaySettings.DEFAULTS.density,
             )
         } catch (_: Exception) {
             ArchiveDisplaySettings.DEFAULTS

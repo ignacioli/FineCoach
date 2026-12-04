@@ -63,15 +63,22 @@ fun FcStatusBadge(glyph: String, color: Color, modifier: Modifier = Modifier, ic
 }
 
 @Composable
-fun FcStatusLabel(status: FcStatus, icon: Painter, modifier: Modifier = Modifier) = FcStatusLabel(status.text, status.glyph,
-    if (status.warning) FcColors.statusWarning else FcColors.actionPrimary, icon, modifier)
+fun FcStatusLabel(status: FcStatus, icon: Painter, modifier: Modifier = Modifier, visualTagPrefix: String? = null) =
+    FcStatusLabel(status.text, status.glyph,
+        if (status.warning) FcColors.statusWarning else FcColors.actionPrimary, icon, modifier, visualTagPrefix)
 
 @Composable
-fun FcStatusLabel(text: String, glyph: String, color: Color, icon: Painter, modifier: Modifier = Modifier) {
+fun FcStatusLabel(text: String, glyph: String, color: Color, icon: Painter, modifier: Modifier = Modifier, visualTagPrefix: String? = null) {
     require(text.isNotBlank() && glyph.isNotBlank())
     Row(modifier.clearAndSetSemantics { contentDescription = text }, verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-        FcStatusBadge(glyph, color, icon = icon)
+        FcStatusBadge(
+            glyph,
+            color,
+            icon = icon,
+            visualTag = visualTagPrefix?.let { "$it:Status badge" },
+            glyphVisualTag = visualTagPrefix?.let { "$it:$glyph" },
+        )
         FcText(text, style = FcTypography.caption, color = FcColors.textSecondary)
     }
 }

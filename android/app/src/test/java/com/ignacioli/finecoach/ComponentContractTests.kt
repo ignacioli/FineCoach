@@ -276,6 +276,21 @@ class ComponentContractTests {
         touch("group-expand"); touch("group-toggle")
     }
 
+    @Test fun listRowCompactVariantUses44MinHeightAndPreservesDefault() {
+        show {
+            FcListRow("默认单行", Modifier.testTag("default-single"))
+            CompositionLocalProvider(LocalFcCompactRows provides true) {
+                FcListRow("紧凑单行", Modifier.testTag("compact-single"))
+            }
+            FcListRow("恢复默认", Modifier.testTag("restored-single"))
+        }
+        full("default-single"); full("compact-single"); full("restored-single")
+        assertEquals(FcComponentMetrics.row, node("default-single").getUnclippedBoundsInRoot().height)
+        assertEquals(FcComponentMetrics.compactRow, node("compact-single").getUnclippedBoundsInRoot().height)
+        assertEquals(FcComponentMetrics.row, node("restored-single").getUnclippedBoundsInRoot().height)
+        assertEquals(44.dp, FcComponentMetrics.compactRow)
+    }
+
     @Test fun listGroupTrailingNotePreservesDefaultAndAddsOrderedAccessibleText() {
         var expands=0; var toggles=0
         show {
