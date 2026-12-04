@@ -106,6 +106,20 @@
       "sha256": "4e31703bcb8d2fcbc66cf99af219643f5527eb0c43214785c2e83a4d92fa19b3",
       "approvedAt": "2026-12-03",
       "decision": "S4-D18"
+    },
+    {
+      "id": "29-share-preview-s4",
+      "png": "29-share-preview-s4.png",
+      "sha256": "a9e067d2930bf79b92cc808a3aa89d148318203759c6e3ee1892bffc00a5f843",
+      "approvedAt": "2026-12-04",
+      "decision": "S4-D27"
+    },
+    {
+      "id": "26-student-detail-s4",
+      "png": "26-student-detail-s4.png",
+      "sha256": "fd8d7bec52a851126771e30879a3615c3930566dc71338157b550834f93bbc05",
+      "approvedAt": "2026-12-04",
+      "decision": "S4-D27"
     }
   ]
 }

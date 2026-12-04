@@ -276,6 +276,29 @@ class ComponentContractTests {
         touch("group-expand"); touch("group-toggle")
     }
 
+    @Test fun listGroupTrailingNotePreservesDefaultAndAddsOrderedAccessibleText() {
+        var expands=0; var toggles=0
+        show {
+            FcListGroupRow("虚构分组",listOf(true,false),false,{ expands++ },{ toggles++ },icon,icon,Modifier.testTag("without-note"),tag="without-note")
+            FcListGroupRow("虚构分组",listOf(true,false),false,{ expands++ },{ toggles++ },icon,icon,Modifier.testTag("null-note"),tag="null-note",trailingNote=null)
+            FcListGroupRow("虚构分组",listOf(true,false),false,{ expands++ },{ toggles++ },icon,icon,Modifier.testTag("with-note"),tag="with-note",trailingNote="2 / 3 项指标")
+        }
+        val expected="部分选中，已折叠"
+        listOf("without-note","null-note","with-note").forEach {
+            full(it); node(it).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription,expected))
+            touch("$it-expand"); touch("$it-toggle")
+        }
+        assertEquals(node("without-note").getUnclippedBoundsInRoot().height,node("null-note").getUnclippedBoundsInRoot().height)
+        compose.onNodeWithTag("without-note-expand").assertTextEquals("虚构分组")
+        compose.onNodeWithTag("null-note-expand").assertTextEquals("虚构分组")
+        compose.onNodeWithTag("with-note-expand").assertTextEquals("虚构分组","2 / 3 项指标")
+        node("with-note-expand").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription,expected))
+        node("without-note-expand").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        node("null-note-expand").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        node("with-note-expand").performClick(); node("with-note-toggle").performClick()
+        compose.runOnIdle { assertEquals(1,expands); assertEquals(1,toggles) }
+    }
+
     @Test fun sections() {
         var calls = 0
         show { FcSectionLabel("区段", Modifier.testTag("label")); FcGroupEntryRow("分组", 2, Modifier.testTag("entry")) { calls++ } }

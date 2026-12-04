@@ -65,3 +65,41 @@
 设计决策：画板 barbell / dumbbell 改为 canonical SVG 路径，layers 仅 source.status 变化。
 实现与检查：本轮仅 strict、G3、P7；源码、map 与比较器前后 SHA 快照一致。
 结果：strict 98 PASS / 0 FAIL / MISSING 0，4 矢量内部不可观测；G3 42/0/0/0、P7 34/0/0/0。T035 仍待 host 全量与负责人基线批准。
+
+## Phase 5 · T040–T042
+
+分类与来源：D（批准设计的实现）；26 S4 复用 S3 全部结构，仅按 S4-D20 插入已批准 M2-01 导出行；M2-02a～06d 复用 M2 已批准 anatomy。
+范围：DS-PAGE-FLOW / PAGE-HEADER / PAGE-SECONDARY / SECTION / LIST-ROW / TEXT-FIELD / BUTTON / INLINE-RESULT 全部复用；无新 token、共享组件或导航过渡。页头→内容、段间 space.4；标签→列表 space.2；底部 space.6；水平由 PlatformShell 提供。
+设计决策：S4-D03 / S4-D20 / AD-11；entry 复用 FcActionRow；移除 S3 核心屏在本轮 host 清单中的位置，改用 S4 task，历史资产/基线保留；owner 批准后才替换 manifest。
+实现与检查：下表为 visible entry/layout map；新测试均 v2 rule；core strict 64 PASS / 0 FAIL / 0 MISSING，手工 1/64；其余验证见 T041/T042。
+结果：core strict PASS；host acceptance、独立 review、owner 视觉验收与 baseline approval PENDING。
+
+| screen | visible control | testTag | mutation | width owner | test |
+|---|---|---|---|---|---|
+| 26 S4 | 导出个人训练档案 | studentDetail.archiveExport | 仅打开 flow | FcActionRow.fillMaxWidth | ArchiveExportEntryLayoutTests.studentEntryIsVisibleClickableAndUsesRowWidth |
+| M2-02 | 组展开 | archive-group-N-expand | 内存 expanded | FcListGroupRow | selectionPreviewFactsAndPasswordMismatchHaveVisibleControlsAndWidths |
+| M2-02 | 组选中 / 部分选 | archive-group-N-toggle | 内存 selection | FcListGroupRow | ArchiveExportStateTests.groupAndMetricIntentAndDependencies |
+| M2-02 | 七模块子项 | archive-module-N | 内存 selection | FcListRow.fillMaxWidth | selectionPreviewFactsAndPasswordMismatchHaveVisibleControlsAndWidths |
+| M2-02 | 指标子项 | archive-metric-ID | 内存 selection | FcListRow.fillMaxWidth | ArchiveExportStateTests.groupAndMetricIntentAndDependencies |
+| M2-02 | 查看全部 / 收起 | archive-exclusions | 内存 disclosure | FcLinkButton | ArchiveExportStateTests.groupAndMetricIntentAndDependencies |
+| M2-02 | 预览 | archive-preview | 持久复用/创建档案身份，冻结快照 | FcButton.fillMaxWidth | selectionPreviewFactsAndPasswordMismatchHaveVisibleControlsAndWidths |
+| M2-03 | 继续 | archive-continue | 内存 step | FcButton.fillMaxWidth | selectionPreviewFactsAndPasswordMismatchHaveVisibleControlsAndWidths |
+| M2-04 | 我已了解，设置密码 | archive-confirm-facts | 内存 step | FcButton.fillMaxWidth | selectionPreviewFactsAndPasswordMismatchHaveVisibleControlsAndWidths |
+| M2-05 | 两次密码输入 | archive-password / archive-confirmation | 仅内存，不 Saveable | FcTextField.fillMaxWidth | selectionPreviewFactsAndPasswordMismatchHaveVisibleControlsAndWidths |
+| M2-05 | 生成档案 / 不一致就地提示 | archive-generate / archive-password-issue | 加密私有临时文件，verify 后显示生成 | FcButton / FcInlineResult | ArchiveExportStateTests.passwordPolicyCallsCodecOnlyAfterValidConfirmation |
+| M2-06a～d | 交给系统… / 重试 | archive-share | 临时只读 grant；结束清理 | FcButton.fillMaxWidth | fourDeliveryStatesAreRenderedAndHandoffAlwaysCleansPrivateFiles |
+| M2-06a～d | 存储到文件 | archive-save | SAF CreateDocument + 完整 readback | FcLinkButton | ArchiveExportStateTests.safCancellationAndSuccessAreDistinctAndOrphansAreCleaned |
+| M2-06b | 完成 | archive-done | 清空内存并离开 | FcButton.fillMaxWidth | fourDeliveryStatesAreRenderedAndHandoffAlwaysCleansPrivateFiles |
+| 各步骤 | ‹ / 系统返回 | archive-export-header-back | step back / leave；清空密码 | FcPageHeader / PlatformShell | ArchiveExportStateTests.backClearsPasswordsAndPreservesSnapshotUntilSelection |
+
+Phase 5 最终结果（r6 / S4-D27）：全量1416/0/0/0，s0Conformance 1/0/0/0、分享预览core 1/0/0/0、学员详情S4 core 1/0/0/0、P7 43/0/0/0、G3 42/0/0/0、G4 30/0/0/0。29与26 S4基线获负责人批准并锁定；旧S3照afd3c50先例从默认全量退役，历史测试类/显式任务/PNG/manifest条目保留。原15张PNG hash不变；T034/T035/T042 PASS（宿主最终复跑待定），没有剩余画板或实现项。sourceName修复见T040 r5。
+
+## Phase 5 r2 · S4-D26
+
+分类与来源：D；DS-LIST-ROW CG-1 已批准分组 anatomy 明定尾部说明，lock.fill 已在 AD-01 清单；没有新设计。
+范围：仅补 FcListGroupRow 可选 trailingNote、M2-02 摘要与 Material lock；现有调用默认 null；S1ComponentCatalog 无 group state，不扩展。
+设计决策：说明沿用 caption / text.secondary / space.3；lock 使用 pinned upstream outlined/400 FILL=1，依据同类装饰 icon star_filled / folder 的 weight 400；components.md Android 实现回填一行。
+实现与检查：L1 有/无说明契约覆盖 default/null、朗读顺序、两点击区、宽高；asset test 登记 lock 来源/weight/fill；交互入口及 mutation、width owner 沿用 r1，没有新交互。
+结果：两项实现缺口已补齐；最终门禁计数见 T042 r2；画板项 0，剩余实现项 0，host / owner approval PENDING。
+
+r2 最终：全量1414/2/0/0（旧 S3 预期 + inventory 20→21 计数差异）；G2 替代40/0/0/0及66/0/0/0，G3 42、G4 30、P7 43、S4 core 1、s0Conformance 1、G1 40均0 failures/errors/skips。S4 render hash与r1相同；T041实现PASS，整体验收PENDING；额外FAIL按要求只报告。

@@ -893,6 +893,7 @@ P2 最终五行执行记录：
 |---|---|---|---|
 | feature:session-swipe-row | [SessionSwipeRow.kt:56](../../app/src/main/java/com/ignacioli/finecoach/features/session/SessionSwipeRow.kt#L56) | 左滑动作区：移入分区/删除为纯文字 tile，移除 folder 与普通删除的 icon；仅分区删除保留 delete+文字 pill | 原 testTags/callback 不变；SessionSwipeRow fillMaxWidth，closed 高度/content bounds 等同未包装内容；44dp 触控仅在 tile，视觉 pill 高36dp；按实测 strip 总宽 reveal |
 | feature:session-exercise-header | [SessionChrome.kt:47](../../app/src/main/java/com/ignacioli/finecoach/features/session/SessionChrome.kt#L47) | 器材 → 动作名 → 上次参考 → 选中标记 → check_circle FILL=1 +「已完成」 | session-exercise-<id>；标题行 fillMaxWidth；完成标签无写入 |
+| feature:archive-exclusion-note | [ArchiveExportScreen.kt:96](../../app/src/main/java/com/ignacioli/finecoach/features/archiveexport/ArchiveExportScreen.kt#L96) | owner：features/archiveexport（M2-02，S4-D26）；复用 DS-SYMBOL（FcSymbol）、caption FcText 与 DS-BUTTON（FcLinkButton）；AD-01 lock.fill → Material Symbols lock_filled（outlined/400，FILL=1） | 排除说明 Row.fillMaxWidth；archive-exclusion-lock 为非交互装饰；「查看全部 / 收起」archive-exclusions 仅切换内存 disclosure，不改学员数据；FcLinkButton 提供既有触控区 |
 
 复审链接重定位同时移除逐 tag 索引中的旧训练菜单入口（walk3 已替代；行为与移除说明仍见 T020 fix3）：
 

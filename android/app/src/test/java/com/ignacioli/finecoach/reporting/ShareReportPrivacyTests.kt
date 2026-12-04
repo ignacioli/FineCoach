@@ -56,8 +56,9 @@ class ShareReportPrivacyTests {
         val paths=factory.newDocumentBuilder().parse(File(app,"src/main/res/xml/share_report_paths.xml"))
         val entries=paths.documentElement.childNodes
         val elements=(0 until entries.length).mapNotNull { entries.item(it) as? org.w3c.dom.Element }
-        assertEquals(1,elements.size); assertEquals("cache-path",elements.single().tagName)
-        assertEquals("share-report-flows/",elements.single().getAttribute("path"))
+        assertEquals(2,elements.size); assertTrue(elements.all { it.tagName=="cache-path" })
+        assertEquals(setOf("share-report-flows/","archive-export-flows/"),elements.map { it.getAttribute("path") }.toSet())
+        assertEquals(setOf("reports","archives"),elements.map { it.getAttribute("name") }.toSet())
         val source=File(app,"src/main/java/com/ignacioli/finecoach/platform/files/ShareReportFiles.kt").readText()
         assertTrue(source.contains("Intent.FLAG_GRANT_READ_URI_PERMISSION"))
         assertFalse(source.contains("FLAG_GRANT_WRITE_URI_PERMISSION"))

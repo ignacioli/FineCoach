@@ -332,6 +332,22 @@
       "upstreamPath": "symbols/web/notifications/materialsymbolsoutlined/notifications_wght300_24px.svg",
       "drawable": "app/src/main/res/drawable/ic_ms_notifications.xml",
       "drawableSha256": "ad2927c96e4135804317f4abe93056054119777d70d265a3acb706561fdedff5"
+    },
+    {
+      "symbol": "lock_filled",
+      "style": "outlined",
+      "weight": 400,
+      "fill": 1,
+      "iosSymbol": "lock.fill",
+      "components": [
+        "feature:archive-exclusion-note"
+      ],
+      "sourceSvg": "material-symbols-svg/lock_filled.svg",
+      "sourceSha256": "64fd7f36a67d03e6071fe0963d6f67d15b37fdb22dcec2f06b83ba6e8bab6ea8",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/lock/materialsymbolsoutlined/lock_fill1_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_lock_filled.xml",
+      "drawableSha256": "e0105f095a7e6cad108af3455905e8adedbb60ae10992fc85b7320f5b5a4e648"
     }
   ]
 }

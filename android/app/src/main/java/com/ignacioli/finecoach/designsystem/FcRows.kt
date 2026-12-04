@@ -78,15 +78,18 @@ fun fcGroupState(children: List<Boolean>): ToggleableState = when {
 
 @Composable
 fun FcListGroupRow(title: String, childSelections: List<Boolean>, expanded: Boolean, onExpand: () -> Unit,
-    onToggleAll: () -> Unit, collapse: Painter, minus: Painter, modifier: Modifier = Modifier, tag: String = "group") {
+    onToggleAll: () -> Unit, collapse: Painter, minus: Painter, modifier: Modifier = Modifier, tag: String = "group", trailingNote: String? = null) {
     val state = fcGroupState(childSelections)
+    val groupDescription = "${when (state) { ToggleableState.On -> "已全选"; ToggleableState.Off -> "未选"; else -> "部分选中" }}，${if (expanded) "已展开" else "已折叠"}"
     Row(modifier.fillMaxWidth().heightIn(min = FcComponentMetrics.row)
         .semantics(mergeDescendants = true) {
-            stateDescription = "${when (state) { ToggleableState.On -> "已全选"; ToggleableState.Off -> "未选"; else -> "部分选中" }}，${if (expanded) "已展开" else "已折叠"}"
+            stateDescription = groupDescription
         }, verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).heightIn(min = FcComponentMetrics.touch).testTag("$tag-expand")
-            .clickable(role = Role.Button, onClick = onExpand), verticalAlignment = Alignment.CenterVertically) {
+            .clickable(role = Role.Button, onClick = onExpand)
+            .then(if (trailingNote != null) Modifier.semantics { stateDescription = groupDescription } else Modifier), verticalAlignment = Alignment.CenterVertically) {
             FcText(title, Modifier.weight(1f), style = FcTypography.headline, color = FcColors.textPrimary)
+            trailingNote?.let { FcText(it, Modifier.padding(horizontal = FcSpacing.space3), style = FcTypography.caption, color = FcColors.textSecondary) }
             FcSymbol(collapse, Modifier.rotate(if (expanded) 180f else 0f))
         }
         Box(Modifier.sizeIn(minWidth = FcComponentMetrics.touch, minHeight = FcComponentMetrics.touch)
