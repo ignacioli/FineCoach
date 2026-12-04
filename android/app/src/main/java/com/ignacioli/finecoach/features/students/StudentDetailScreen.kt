@@ -324,6 +324,7 @@ fun StudentDetailScreen(
     insets: WindowInsets = WindowInsets.safeDrawing,
     insights: InsightBoardState? = null,
     onAppointment: (java.util.UUID) -> Unit = {},
+    onArchiveExport: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(viewModel, autoLoad, insights) {
@@ -410,7 +411,7 @@ fun StudentDetailScreen(
                     }
                     OverviewSection(state = state, zoneId = viewModel.zoneId, today = viewModel.clock.today(viewModel.zoneId),
                         onRoute = onRoute, onAppointment = onAppointment)
-                    RecordsSection(studentID = student.studentID, onRoute = onRoute)
+                    RecordsSection(studentID = student.studentID, onRoute = onRoute, onArchiveExport = onArchiveExport)
                     ProfileSection(
                         student = student,
                         notesExpanded = state.notesExpanded,
@@ -554,6 +555,7 @@ private fun OverviewSection(
 private fun RecordsSection(
     studentID: StudentID,
     onRoute: (String) -> Unit,
+    onArchiveExport: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         FcSectionLabel(
@@ -577,6 +579,12 @@ private fun RecordsSection(
             title = "身体数据",
             modifier = Modifier.testTag("studentDetail.body"),
             onClick = { onRoute(S1Routes.studentBody(studentID)) },
+        )
+        FcListRowDivider(Modifier.testTag("conformance:Divider"))
+        FcActionRow(
+            title = "导出个人训练档案",
+            modifier = Modifier.testTag("studentDetail.archiveExport"),
+            onClick = onArchiveExport,
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
     }

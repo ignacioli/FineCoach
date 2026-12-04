@@ -17,10 +17,10 @@ const sums = new Map(fs.readFileSync(path.join(input, 'SHA256SUMS'), 'utf8').tri
   assert(match, `Unexpected checksum row: ${line}`);
   return [match[2], match[1]];
 }));
-assert.equal(sums.size, 20);
+assert.equal(sums.size, 22);
 const rows = fs.readFileSync(path.join(here, 'material-symbols-manifest.txt'), 'utf8').split('\n')
   .filter(line => line && !line.startsWith('#')).map(line => line.split('|').map(s => s.trim()));
-assert.equal(rows.length, 19);
+assert.equal(rows.length, 21);
 const drawableDir = path.resolve(here, '../app/src/main/res/drawable');
 const originals = path.join(here, 'material-symbols-svg');
 fs.mkdirSync(drawableDir, { recursive: true });

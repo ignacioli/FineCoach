@@ -1732,4 +1732,26 @@ scripts/gates/android-agent-test.sh --task p4SharePreviewConformance
 scripts/gates/android-agent-test.sh --task s0G1
 ```
 
-当前 checkpoint **PENDING**。29 使用严格门禁，token 实现与画板手工间距、真实 S3 内容的差异保留在 `proposed-board.json`，不更改比较规则或基线；最终计数、三联对照与宿主待办见 [T035](docs/s4/T035.md)。只有负责人审看对照、host 按 plan §5 复跑并通过独立 review 后才能关闭。15 张锁定基线保持不变。
+当前证据 **PASS（S4-D27，2026-12-04；宿主最终复跑待定）**。负责人已批准29分享预览，对照页和manifest已登记S4-D27，29-share-preview-s4接入核心屏hash锁。原15张基线PNG字节不变；最终计数与宿主待办见[T035](docs/s4/T035.md)。
+
+### Phase 5 · T040–T042 档案导出（US4）
+
+本轮新增 Room → 档案 allowlist projection、七模块选择、冻结预览、六项交付确认、密码与生成、系统分享 / SAF 与四态结果。codec、FCBK/FCPA 格式、schema、iOS 和 shared fixtures 保持原样。只读导入与 viewer 属 Phase 6，范围门禁仍拒绝这些入口。
+
+- 分项证据：[T040](docs/s4/T040.md)、[T041](docs/s4/T041.md)、[T042](docs/s4/T042.md)、[entry/layout map](docs/s4/implementation-map.md)。负责人已按S4-D27批准对照页与交互，T042 **PASS（宿主最终复跑待定）**。
+- 学员详情 S4：`p4StudentDetailS4Conformance` 64 PASS / 0 FAIL / 0 MISSING，手工 selector 1/64；[三联对照](docs/s4/T042-26-compare.html) 与 [已批准 manifest](docs/s4/T042-proposed-manifest.json) 已按S4-D27锁定baseline。
+- 本轮 host extras：`s0G3 s0G4 p7SideBySide s0Conformance p4StudentDetailS4Conformance`，加其他不受影响已锁核心屏原清单；学员详情使用S4 task；S3按S3-D25先例从核心屏清单和默认全量退役，保留历史测试类、显式任务、PNG和manifest条目。
+- M2-02a～M2-06d 已登记 P7（期望 43）；P7 capture 不等于视觉验收。M2-02 组级摘要与 lock 图标已由 S4-D26 r2 补齐，详见 T041；负责人已于S4-D27批准相关交互；宿主最终复跑待定。
+- FileProvider 仅增加私有 cache 子目录 `archive-export-flows/`，read-only grant；生成文件先 fsync/readback，结束与下一次启动清理。SAF 复用现有 provider readback，handoff 不代表接收或导入。
+
+Phase 5 r1 自测：全量 **1413/1/0/0**，仅旧 S3 学员详情预期失败；G3 42、G4 30、P7 43、s0Conformance 1、S4 core 1、G1 40 均 0 failures/errors/skips；`git diff --check` PASS。T040 PASS / T041 实现 PASS（r2 两项补齐；全量额外 inventory 计数 FAIL 见 T042）/ T042 checkpoint PENDING，详见 T042。
+
+Phase 5 r2（S4-D26）：两项视觉缺口已补齐；全量 **1414/2/0/0**（旧 S3 预期失败 + ComponentCatalogTests inventory 20→21 固定计数失败，按要求只报告）。G2 替代40+66、G3 42、G4 30、P7 43、S4 core 1、s0Conformance 1、G1 40均无 failures/errors/skips；S4 render hash未变。T041实现PASS，T042仍PENDING，详见T042 r2。
+
+### S4-D27 · r6 核心屏基线批准与锁定
+
+负责人2026-12-04「全部批准」。新增29-share-preview-s4与26-student-detail-s4两张baseline，hash分别为 `a9e067d2930bf79b92cc808a3aa89d148318203759c6e3ee1892bffc00a5f843`、`fd8d7bec52a851126771e30879a3615c3930566dc71338157b550834f93bbc05`；写入前新鲜双渲染与建议manifest完全相同。APPROVALS、manifest、对照页已同步S4-D27。原13+2张PNG逐项hash不变，见[T042 hash证据](docs/s4/T042-existing-baseline-hashes.json)。
+
+coreBaselineScreens新增分享预览、以S4学员详情替代S3；旧S3只从默认全量退役，历史类/显式任务/文件保留，照afd3c50先例，不使用Ignore或skip。T034/T035/T042证据PASS；宿主完整build/lint及最终复跑仍待定。r6指定自测结果见T042。
+
+r6最终自测：全量 **1416/0/0/0**；s0Conformance、p4SharePreviewConformance、p4StudentDetailS4Conformance各 **1/0/0/0**，P7 **43/0/0/0**、G3 **42/0/0/0**、G4 **30/0/0/0**。新core的真实baseline hash校验均PASS；原15张PNG逐项hash不变，当前17/17登记匹配；`git diff --check` PASS。T034/T035/T042 PASS，宿主最终复跑待定。

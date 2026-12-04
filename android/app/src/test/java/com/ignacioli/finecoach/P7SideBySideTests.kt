@@ -58,7 +58,34 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], qualifiers = "zh-rCN-w390dp-h844dp-notnight-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class P7SideBySideTests {
-    @get:org.junit.Rule(order = 0) val insightPrivacy: org.junit.rules.TestRule = InsightTestPrivacyRule(setOf("insightsList", "insightsSwipe"))
+    @get:org.junit.Rule(order = 0) val insightPrivacy: org.junit.rules.TestRule = InsightTestPrivacyRule(setOf("insightsList", "insightsSwipe", "s4ArchiveSelectionDefault", "s4ArchiveSelectionPartial", "s4ArchivePreview", "s4ArchiveWarning", "s4ArchiveMismatch", "s4ArchiveGenerated", "s4ArchiveHanded", "s4ArchiveCancelled", "s4ArchiveFailed"))
+    @Test fun s4ArchiveSelectionDefault() = archiveCapture("M2-02a-export-selection-default") { }
+    @Test fun s4ArchiveSelectionPartial() = archiveCapture("M2-02b-export-selection-expanded-partial") { it.expand(1); it.expand(2); it.toggleMetric("fictional-metric") }
+    @Test fun s4ArchivePreview() = archiveCapture("M2-03-export-preview") { kotlinx.coroutines.runBlocking { it.preview() } }
+    @Test fun s4ArchiveWarning() = archiveCapture("M2-04-delivery-warning") { kotlinx.coroutines.runBlocking { it.preview() }; it.continueFlow() }
+    @Test fun s4ArchiveMismatch() = archiveCapture("M2-05-archive-password-mismatch") {
+        kotlinx.coroutines.runBlocking { it.preview(); it.continueFlow(); it.continueFlow(); it.password="fictional-password"; it.confirmation="fictional-different"; it.generate() }
+    }
+    @Test fun s4ArchiveGenerated() = archiveDeliveryCapture("M2-06a-delivery-generated",null)
+    @Test fun s4ArchiveHanded() = archiveDeliveryCapture("M2-06b-delivery-handed-to-system",com.ignacioli.finecoach.platform.files.ArchiveExportHandoff.selected)
+    @Test fun s4ArchiveCancelled() = archiveDeliveryCapture("M2-06c-delivery-cancelled",com.ignacioli.finecoach.platform.files.ArchiveExportHandoff.cancelled)
+    @Test fun s4ArchiveFailed() = archiveDeliveryCapture("M2-06d-delivery-failed",null,true)
+    private fun archiveDeliveryCapture(id:String,result:com.ignacioli.finecoach.platform.files.ArchiveExportHandoff?,fail:Boolean=false) = archiveCapture(id) { state ->
+        kotlinx.coroutines.runBlocking {
+            state.preview(); state.continueFlow(); state.continueFlow(); state.password="fictional-password"; state.confirmation=state.password; state.generate()
+            if(result != null || fail) state.deliver(compose.activity.cacheDir,object:com.ignacioli.finecoach.platform.files.ArchiveExportFiles {
+                override suspend fun share(files:List<File>):com.ignacioli.finecoach.platform.files.ArchiveExportHandoff {
+                    if(fail) error("Fictional adapter failure")
+                    return checkNotNull(result)
+                }
+            })
+        }
+    }
+    private fun archiveCapture(id:String,prepare:(com.ignacioli.finecoach.features.archiveexport.ArchiveExportState)->Unit) = measure(id,"ArchiveExportScreen","虚构学员、训练、测量与固定时区","真实投影与生产 flow；数据量不同于设计示例；P7 capture 不代表视觉验收。",designPath="design/m2-hifi/screens/$id.png") {
+        val state=archiveFixture(); releaseFixture=state::leave; prepare(state)
+        show { com.ignacioli.finecoach.features.archiveexport.ArchiveExportScreen(state,{}, {}, {}) }
+        "archive-content"
+    }
     @Test fun s4ShareSettings() = measure("28-share-settings-v2", "ShareReportSettingsScreen", "虚构王小明，固定时区与完成 session", "组数据计算得到 139 次；本节收获沿用 S3 输出；新增开关依 task。", designPath="design/m1-b-hifi/screens/28-share-settings-v2.png") {
         val f=ShareReportFixture(); val state=f.state()
         show { com.ignacioli.finecoach.features.share.ShareReportSettingsScreen(state,f.zone,{},{}) }

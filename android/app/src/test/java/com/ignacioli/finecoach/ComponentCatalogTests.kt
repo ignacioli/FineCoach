@@ -78,10 +78,10 @@ class ComponentCatalogTests {
         val assets = File(root, "android/design-assets")
         val manifest = File(assets, "material-symbols-manifest.txt").readLines()
             .filter { it.isNotBlank() && !it.startsWith('#') }
-        assertEquals(20, manifest.size)
+        assertEquals(21, manifest.size)
         val provenance = File(assets, "material-symbols-provenance.json").readText()
         val records = Regex("\\{[^{}]*\\\"symbol\\\"[^{}]*}").findAll(provenance).map { it.value }.toList()
-        assertEquals(20, records.size)
+        assertEquals(21, records.size)
         val sums = File(assets, "material-symbols-SHA256SUMS").readLines().associate {
             val parts = it.trim().split(Regex("\\s+"), limit = 2); parts[1] to parts[0]
         }
@@ -117,6 +117,7 @@ class ComponentCatalogTests {
             "DS-SET-ROW" to mapOf("edit" to sourcePrefix + "designsystem/FcSetRow.kt"),
             "feature:session-swipe-row" to mapOf("folder" to sourcePrefix + "features/session/SessionSwipeRow.kt"),
             "feature:session-exercise-header" to mapOf("check_circle_filled" to sourcePrefix + "features/session/SessionChrome.kt"),
+            "feature:archive-exclusion-note" to mapOf("lock_filled" to sourcePrefix + "features/archiveexport/ArchiveExportScreen.kt"),
         )
         val implementationMap = File(root, "android/docs/s1/implementation-map.md").readText()
         (consumers.keys - approved).forEach { assertTrue("Unregistered feature component: $it", implementationMap.contains("| $it |")) }
@@ -185,8 +186,8 @@ class ComponentCatalogTests {
                 } else assertTrue("$name must be used by $owner in " + file.path, file.readText().contains("R.drawable.ic_ms_$name"))
             }
         }
-        assertEquals(20, File(assets, "material-symbols-svg").listFiles()!!.count { it.extension == "svg" })
-        assertEquals(20, File(app, "src/main/res/drawable").listFiles()!!.count { it.name.startsWith("ic_ms_") && it.extension == "xml" })
+        assertEquals(21, File(assets, "material-symbols-svg").listFiles()!!.count { it.extension == "svg" })
+        assertEquals(21, File(app, "src/main/res/drawable").listFiles()!!.count { it.name.startsWith("ic_ms_") && it.extension == "xml" })
         val edit = records.single { field(it, "symbol") == "edit" }
         assertEquals("symbols/web/edit/materialsymbolsoutlined/edit_24px.svg", field(edit, "upstreamPath"))
         assertEquals("pencil", field(edit, "iosSymbol"))

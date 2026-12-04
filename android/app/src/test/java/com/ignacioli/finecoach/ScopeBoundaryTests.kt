@@ -4,12 +4,15 @@ package com.ignacioli.finecoach
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.Assert.assertThrows
 import org.w3c.dom.Element
 
 internal object ScopeBoundaryPolicy {
     // Deliberately scans imports, aliases, calls and resource declarations, not
     // business words in text. Generic DS demonstration text is permitted.
     private val forbidden = mapOf(
+        "archive-deferred" to Regex("""\b(?:ArchiveImport\w*|ArchiveViewer\w*|ACTION_VIEW)\b|android.intent.action.VIEW|<data[^>]*fcarchive""", RegexOption.IGNORE_CASE),
+        "archive-export" to Regex("""\bArchiveExport\w*\b"""),
         "static-shortcut" to Regex("<\\s*shortcuts?\\b|android\\.app\\.shortcuts", RegexOption.IGNORE_CASE),
         "dynamic-shortcut" to Regex("\\b(?:ShortcutManager(?:Compat)?|ShortcutInfo(?:Compat)?|setDynamicShortcuts|addDynamicShortcuts|pushDynamicShortcut)\\b"),
         "pinned-shortcut" to Regex("\\b(?:requestPinShortcut|createShortcutResultIntent|ACTION_CREATE_SHORTCUT|INSTALL_SHORTCUT)\\b"),
@@ -349,6 +352,16 @@ internal object ScopeBoundaryPolicy {
         // S2-D01: exact alarms belong only to the appointment adapter and manifest.
         val appointmentAlarmOwner = path.endsWith("/notifications/AppointmentReminders.kt") || path.endsWith("AndroidManifest.xml")
         forbidden.forEach { (kind, pattern) ->
+            val archiveOwner=path.contains("/core/archive/") || path.contains("/features/archiveexport/") || path.contains("/platform/files/")
+            val archiveEntry=path.contains("/features/students/") || path.endsWith("/S1App.kt")
+            if(kind == "archive-export" && (archiveOwner || archiveEntry)) return@forEach
+            if(kind == "container-codecs" && (path.contains("/core/archive/") || path.contains("/features/archiveexport/"))) {
+                val calls=sourceWithoutComments.replace(Regex("""\bFcpaCodec\.(?:encode|decodePayload|plaintext)\b"""),"")
+                    .replace(Regex("""(?m)^import com\.ignacioli\.finecoach\.core\.interop\.fcpa\.FcpaCodec\s*$"""),"")
+                require(!pattern.containsMatchIn(calls)) { "Unapproved archive codec use: $path" }
+                return@forEach
+            }
+
             val backupOwner = path.contains("/features/backup/") || path.contains("/features/settings/") || path.contains("/platform/files/")
             // S4 T012/T013: FCBK/FCPA codecs are approved only under core/interop/.
             if (kind == "container-codecs" && path.contains("/core/interop/")) return@forEach
@@ -801,5 +814,24 @@ private object ApprovedRouteContent {
         for (word in listOf("appointment", "trend", "backup", "archive", "share", "widget")) {
             require(!route.contains(word, ignoreCase = true) || route in exceptions[word].orEmpty()) { "Unapproved route content" }
         }
+    }
+}
+
+// fictional-data: policy snippets contain no user data.
+class ArchiveExportScopeTests {
+    @Test fun exportNamesAreConfinedAndImportViewerAndPassiveOpenRemainForbidden() {
+        val root="main/java/com/ignacioli/finecoach/"
+        for(dir in listOf("core/archive","features/archiveexport","platform/files","features/students")) {
+            ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt","ArchiveExportState ArchiveExportScreen")
+            for(token in listOf("ArchiveImportState","ArchiveViewerScreen","ACTION_VIEW","android.intent.action.VIEW")) {
+                assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt",token) }
+            }
+        }
+        for(dir in listOf("core/archive","features/archiveexport")) {
+            ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt","FcpaCodec.encode(frames,password)")
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt","FcpaCodec.decode(bytes,password)") }
+        }
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("${root}features/history/Fictional.kt","ArchiveExportScreen") }
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("main/AndroidManifest.xml","<action android:name=\"android.intent.action.VIEW\" />") }
     }
 }

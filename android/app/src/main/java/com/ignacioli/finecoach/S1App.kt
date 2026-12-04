@@ -128,6 +128,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     val nav = rememberNavController()
     val navigator = remember(nav) { S1Navigator(nav) }
     var reportSessionID by remember { mutableStateOf<SessionID?>(null) }
+    var archiveStudentID by remember { mutableStateOf<StudentID?>(null) }
     var recovered by remember(graph) { mutableStateOf(false) }
     var recoveryError by remember { mutableStateOf(false) }
     var recoveryAttempt by remember { mutableIntStateOf(0) }
@@ -244,6 +245,10 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
         back()
     }
 
+    archiveStudentID?.let { id ->
+        S4ArchiveExportDestination(graph,id) { archiveStudentID=null }
+        return
+    }
     reportSessionID?.let { id ->
         S4ShareDestination(graph,id,{ reportSessionID=null }) {
             reportSessionID=null
@@ -341,7 +346,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
             val state = remember(id) { StudentDetailViewModel(id, graph.students, graph.sessions, graph.credits, graph.historyRepository, graph.clock, graph.zone, appointments = graph.appointments) }
             OnResume { state.reload(); insightBoard.load() }
-            StudentDetailScreen(state, navigator::open, back, autoLoad = false, insights = insightBoard, onAppointment = { selectedAppointment = it })
+            StudentDetailScreen(state, navigator::open, back, autoLoad = false, insights = insightBoard, onAppointment = { selectedAppointment = it }, onArchiveExport = { archiveStudentID=id })
         }
         composable(S1Routes.STUDENT_EDIT) { entry ->
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
@@ -511,4 +516,28 @@ private fun S4ShareDestination(graph: S1AppGraph, id: SessionID, onBack: () -> U
         com.ignacioli.finecoach.features.share.ShareReportPreviewScreen(state.dto,graph.zone,{ if (!state.busy) state.preview=false },
             { scope.launch { state.share(context.cacheDir,renderer,files) } },onDone,state.busy,state.outcome)
     } else com.ignacioli.finecoach.features.share.ShareReportSettingsScreen(state,graph.zone,onBack,{ state.preview=true })
+}
+
+@Composable
+private fun S4ArchiveExportDestination(graph: S1AppGraph, id: StudentID, onBack: () -> Unit) {
+    var state by remember(graph,id) { mutableStateOf<com.ignacioli.finecoach.features.archiveexport.ArchiveExportState?>(null) }
+    var failed by remember(graph,id) { mutableStateOf(false) }
+    val files=com.ignacioli.finecoach.platform.files.rememberArchiveExportFiles(graph.context)
+    val save=com.ignacioli.finecoach.platform.files.rememberBackupFiles(graph.context)
+    val scope=rememberCoroutineScope()
+    LaunchedEffect(graph,id) {
+        try {
+            val reader=withContext(Dispatchers.IO) { com.ignacioli.finecoach.core.archive.ArchiveSourceReader(graph.database,ExerciseCatalogLoader(graph.context.assets).load(graph.clock.now()),graph.zone) }
+            val source=withContext(Dispatchers.IO) { reader.read(id.value.toString()) }
+            state=com.ignacioli.finecoach.features.archiveexport.ArchiveExportState(source,{ reader.identity(id.value.toString()) },graph.clock::now,graph.zone,graph.context.cacheDir)
+        } catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled
+        } catch(_: Exception) { failed=true }
+    }
+    DisposableEffect(state) { val current=state; onDispose { current?.leave() } }
+    val current=state
+    if(current == null) FcPageSecondary("导出个人训练档案",onBack) {
+        FcText(if(failed) "加载失败，请返回重试" else "正在加载",style=FcTypography.body,color=FcColors.textPrimary)
+    } else com.ignacioli.finecoach.features.archiveexport.ArchiveExportScreen(current,onBack,
+        { scope.launch { current.deliver(graph.context.cacheDir,files) } },
+        { scope.launch { current.deliver(graph.context.cacheDir,files,save) } })
 }
