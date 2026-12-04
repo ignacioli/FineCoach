@@ -1769,3 +1769,25 @@ r6最终自测：全量 **1416/0/0/0**；s0Conformance、p4SharePreviewConforman
 本轮依 S4-D28（2026-12-04 负责人两项裁决与 r2 画板/图标补齐）在 6b1 增量上完成 `DS-LIST-ROW` 44dp 紧凑变体（`LocalFcCompactRows`，`ViewerRecordsScreen` / `ViewerExercisesScreen` 跟随 `display-settings.json`）、`W-01b` / `W-02` 首次说明（已补齐 `ic_ms_description` / `ic_ms_smartphone` / `ic_ms_lock`，资产 `27→30`，`onboarding.completed` 完成时才写入，修正 6a「选 Coach 即写并进今日」）、`M2-11` 严格一致性门禁（r2 回改画板 `198dc616` / `67faef6e`，`p4ViewerHomeConformance` `28 PASS / 0 FAIL / 0 MISSING / 19 VECTOR_INTERNAL`，`0/47` 手工例外）及 [T053](docs/s4/T053.md) / [T054](docs/s4/T054.md) 收口文档。
 
 - 门禁注册与待办：`p7SideBySide` 期望计数调为 **61**（新增 `W-01b`、`W-02`），`s0G4` 纳入 `OnboardingEntryLayoutTests`，`ComponentCatalogTests` / `S1ComponentAssetTests` / `convert-material-symbols.mjs` 同步至 30 枚图标并恢复 `ic_ms_notifications.xml` 原 hash；`p4ViewerHomeConformance` 已注册；负责人于 2026-12-04 批准 M2-11 基线（S4-D28），已写入 `coreBaselineScreens` / `baselines.json` / `APPROVALS.md`（宿主复跑 r3 全绿，UNIT 1456/0）；仍待Penpot 回填 `DS-LIST-ROW` 紧凑条目与真机/`assembleDebug`/`lint` 验证；最终自测计数见 [T054](docs/s4/T054.md)。
+
+### Phase 7 checkpoint · T060 seed 与 T063 证据（PASS，2026-12-04）
+
+[T060](docs/s4/T060.md) 新增 debug-only S4 扩展：复用 multi 趋势/收获专人的历史与身体数据，只给最新完成课补公开总结，不改变 seed v6 / dataset / 库存（multi 1479、single 1138、empty 1088）。`seed.S4SeedFixtureTests` 四项覆盖真备份恢复、真实收获/人体图分享 DTO、七模块 FCPA 生成与首次导入后的持久 viewer 查询。`S1DebugSeedTests` 仍 14 项、`S1SeedIsolationTests` 仍 4 项，不改固定计数。
+
+走查档案由该新类的导出测试使用实际 seed Room 数据和现有 FCPA 编码器生成到 `app/build/outputs/walkthrough/s4-viewer.fcarchive`，写入后 fsync/readback；口令只查测试 `PASSWORD` fixture。host 拷文件到另一台全新安装、无 Coach 数据的模拟器，按 [S4 走查清单](docs/s4/walkthrough.md) 集中执行「导出备份 → 恢复」「导入档案 → 查看」，不要在 viewer 安装上运行 multi seed。
+
+| SC | 证据位置或门禁 |
+|---|---|
+| SC-01 | [T010](docs/s4/T010.md)～[T015](docs/s4/T015.md)：双向 golden、错误向量、既有 iOS reader host 结果；本轮不跑 iOS |
+| SC-02 | [T022](docs/s4/T022.md)：RestorePipelineTests；本轮 S4 seed 真恢复与数据对照 |
+| SC-03 | [T030](docs/s4/T030.md)、[T033](docs/s4/T033.md)：ShareReportPrivacyTests DTO/PNG 源码边界与清理；本轮 seed 分享领域证明 |
+| SC-04 | [T050](docs/s4/T050.md)、[T051](docs/s4/T051.md)、[T054](docs/s4/T054.md)：安装态真值表、Coach 零读取；本轮档案导入重开 |
+| SC-05 | [implementation map](docs/s4/implementation-map.md)、s0G4：可见入口、mutation 与 width owner；本轮无新增产品入口 |
+| SC-06 | [T025](docs/s4/T025.md)、[T035](docs/s4/T035.md)、[T042](docs/s4/T042.md)、[T054](docs/s4/T054.md)：38、29、26-s4、M2-11 均已锁；本轮 conformance 见 T063；T062 集中实操 PENDING |
+| SC-07 | [T063](docs/s4/T063.md) 本轮自测；host 完整 android-host gate（含 G1～G4/G6、Room v5、Release s0SeedIsolation、隐私/KDF）PENDING |
+
+自测数字、原始日志与限制集中记录在 [T063](docs/s4/T063.md)。**T061 独立复核 PENDING；T062 模拟器安装与负责人集中走查 PENDING；S4 checkpoint 不宣称完成**。核心屏锁定已只读核对 `screenshot-baselines/screens/baselines.json` 与 `APPROVALS.md`：38=S4-D18、29/26-s4=S4-D27、M2-11=S4-D28。SC-06 的集中实操与既有 baseline 批准分别记录。
+
+Phase 7 本轮实测（tests/failures/errors/skips）：修正后全量 **1460/0/0/0**（1456 + S4 seed 4）；S1DebugSeedTests **14/0/0/0**、S1SeedIsolationTests **4/0/0/0**、S4SeedFixtureTests **4/0/0/0**；G3 **42/0/0/0**、G4 **46/0/0/0**、P7 **61/0/0/0**；s0Conformance / 分享 / 26-s4 / M2-11 各 **1/0/0/0**，备份两态 **2/0/0/0**。核心屏 hash 校验全部 PASS，G4/P7 与既有计数一致；初轮测试失败及修正保留在 T063，不算通过。文档落地后再执行交付前全量，最终报告另列结果；T061/T062 和宿主完整 gate 的 PENDING 不变。
+
+**收口（2026-12-04）**：宿主全量 gate 全绿（UNIT 1460/0，`s0SeedIsolation` ok，G1～G6、Room、核心屏 conformance、P7 61、基线清单 PASS）；iOS 互通重跑 build PASS、`FineCoachTests` 773/0（3 skip）；T061 cursor 复核 PASS（0 发现）；T062 负责人集中走查通过（S4-D29）。以上 PENDING 均已关闭，S4 checkpoint PASS，明细见 [T063](docs/s4/T063.md)「收口」。
