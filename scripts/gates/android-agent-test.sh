@@ -25,7 +25,7 @@ CLASSES=()
 TASK=testDebugUnitTest
 if [ "$1" = "--task" ]; then
   [ $# -eq 2 ] || { echo "AGENT-TEST: --task requires one name"; exit 2; }
-  case "$2" in testDebugUnitTest|s0G3|s0G4|s0G5|s0G6|s0G8|s0Room|s0Conformance|p7SideBySide|p4AddExerciseConformance|p4ExerciseLibraryConformance|p4TodayConformance|p4TodayS2Conformance|p4CalendarConformance|p4AppointmentEditorConformance|p4StudentListConformance|p4StudentDetailConformance|p4SessionDetailConformance|p4TrendsConformance|p4TodayS3Conformance|p4StudentDetailS3Conformance|p4BackupConformance|p4SharePreviewConformance|s0G1) TASK=$2 ;; *) echo "AGENT-TEST: task not allowed"; exit 2;; esac
+  case "$2" in testDebugUnitTest|s0G3|s0G4|s0G5|s0G6|s0G8|s0Room|s0Conformance|p7SideBySide|p4AddExerciseConformance|p4ExerciseLibraryConformance|p4TodayConformance|p4TodayS2Conformance|p4CalendarConformance|p4AppointmentEditorConformance|p4StudentListConformance|p4StudentDetailConformance|p4SessionDetailConformance|p4TrendsConformance|p4TodayS3Conformance|p4StudentDetailS3Conformance|p4BackupConformance|p4SharePreviewConformance|p4StudentDetailS4Conformance|s0G1) TASK=$2 ;; *) echo "AGENT-TEST: task not allowed"; exit 2;; esac
 else
   for c in "$@"; do
     [[ "$c" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_*]+)?$ ]] || { echo "AGENT-TEST: bad test name: $c"; exit 2; }
