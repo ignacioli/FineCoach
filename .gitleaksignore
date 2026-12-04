@@ -2,3 +2,6 @@
 # of a made-up password, not credentials. Exact fingerprints only.
 shared/test-vectors/s0/crypto/m1a-fr-044__kdf-nfc-equivalence.json:generic-api-key:30
 shared/test-vectors/s0/crypto/m1a-fr-044__kdf-nfc-equivalence.json:generic-api-key:31
+# Fictional S4 walkthrough archive passphrase (S4 T060): test-only fixture,
+# not a credential. Exact fingerprint only.
+android/app/src/test/java/com/ignacioli/finecoach/seed/S4SeedFixtureTests.kt:generic-api-key:138
