@@ -17,8 +17,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.compose.*
 import com.ignacioli.finecoach.core.application.*
+import com.ignacioli.finecoach.core.archive.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.designsystem.*
+import com.ignacioli.finecoach.features.archiveimport.*
+import com.ignacioli.finecoach.features.viewer.ViewerRoot
 import com.ignacioli.finecoach.features.students.*
 import com.ignacioli.finecoach.features.packages.*
 import com.ignacioli.finecoach.features.exercises.*
@@ -48,34 +51,171 @@ import kotlinx.coroutines.flow.conflate
 @Composable
 fun S1Root(activity: MainActivity) {
     val context = LocalContext.current
+    val archiveStore = remember(context) { ArchiveSnapshotStore.defaultStore(context) }
+    val archiveFiles = com.ignacioli.finecoach.platform.files.rememberArchiveImportFiles(context)
     var graph by remember { mutableStateOf<S1AppGraph?>(null) }
+    var installState by remember { mutableStateOf<InstallState?>(null) }
+    var viewerSnapshot by remember { mutableStateOf<ArchiveSnapshot?>(null) }
+    var firstLaunchImport by remember { mutableStateOf(false) }
+    var activeOpen by remember { mutableStateOf<Pair<String, ArchiveOpenDestination>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
+    val rootScope = rememberCoroutineScope()
+
+    fun makeUseCases(): ArchiveImportUseCases {
+        val probe = graph?.let { RoomCoachInstallProbe(it.database) } ?: object : CoachInstallProbe {
+            override suspend fun read(): CoachInstallSnapshot = throw IllegalStateException("Coach database unavailable")
+        }
+        return ArchiveImportUseCases(archiveStore, InstallStateResolver(archiveStore, probe), archiveFiles)
+    }
+
+    suspend fun reloadInstallState() {
+        val openedGraph = graph
+        val probe = openedGraph?.let { RoomCoachInstallProbe(it.database) } ?: object : CoachInstallProbe {
+            override suspend fun read(): CoachInstallSnapshot = throw IllegalStateException("Coach database unavailable")
+        }
+        val state = withContext(Dispatchers.IO) { InstallStateResolver(archiveStore, probe).resolve() }
+        viewerSnapshot = if (state == InstallState.VIEWER) withContext(Dispatchers.IO) { archiveStore.load() } else null
+        installState = state
+        failed = false
+    }
+
     LaunchedEffect(attempt, S1Runtime.graphRevision) {
         try { withContext(Dispatchers.IO) { com.ignacioli.finecoach.storage.backup.FileFlowJanitor.cleanup(context) } }
         catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-        catch (_: Exception) { failed = true; return@LaunchedEffect }
-        when (val result = S1Runtime.open(context)) {
-            is ApplicationResult.Failure -> failed = true
-            is ApplicationResult.Success -> { graph = result.value; failed = false }
+        catch (_: Exception) { failed = true; installState = null; return@LaunchedEffect }
+        val opened = when (val result = S1Runtime.open(context)) {
+            is ApplicationResult.Failure -> null
+            is ApplicationResult.Success -> result.value
+        }
+        graph = opened
+        try {
+            reloadInstallState()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed = true
+            installState = null
+            viewerSnapshot = null
         }
     }
+
+    val pendingUri = activity.pendingArchiveUri
+    LaunchedEffect(installState, activity.archiveOpenRevision, pendingUri) {
+        val currentState = installState ?: return@LaunchedEffect
+        val uri = pendingUri ?: return@LaunchedEffect
+        activeOpen = uri to ArchiveOpenRouter.destination(currentState)
+        activity.consumePendingArchiveUri()
+    }
+
     Box(Modifier.fillMaxSize()) {
-    graph?.let { value ->
-        LaunchedEffect(value) { value.reminders.permissionRequest.collect { if (it) { activity.requestRestNotificationPermission(); value.reminders.permissionRequest.value = false } } }
-        S1App(value, activity.restNotificationSessionID, activity::consumeRestNotificationRoute, activity.notificationPermissionRevision, activity.appointmentNotificationRevision, activity.permissionProgress.inFlight,
-            onDatabaseRestored = { database -> graph = S1Runtime.replace(database, context) })
-    } ?: if (!failed) FcLaunch(Modifier.testTag("s1-loading")) else FcPlatformShell({}, Modifier.testTag("s1-loading")) {
-        if (failed) {
-            FcText("没有完成，再试一次。", Modifier.testTag("s1-load-error"),
-                style = FcTypography.caption, color = FcColors.statusDestructive)
-            FcButton("重试", Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
+        when (installState) {
+            null -> if (!failed) FcLaunch(Modifier.testTag("s1-loading")) else FcPlatformShell({}, Modifier.testTag("s1-loading")) {
+                FcText("没有完成，再试一次。", Modifier.testTag("s1-load-error"),
+                    style = FcTypography.caption, color = FcColors.statusDestructive)
+                FcButton("重试", Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
+            }
+            InstallState.VIEWER -> viewerSnapshot?.let { ViewerRoot(it) }
+            InstallState.COACH -> graph?.let { value ->
+                LaunchedEffect(value) { value.reminders.permissionRequest.collect { if (it) { activity.requestRestNotificationPermission(); value.reminders.permissionRequest.value = false } } }
+                S1App(value, activity.restNotificationSessionID, activity::consumeRestNotificationRoute, activity.notificationPermissionRevision, activity.appointmentNotificationRevision, activity.permissionProgress.inFlight,
+                    onDatabaseRestored = { database -> graph = S1Runtime.replace(database, context) })
+            }
+            InstallState.UNSELECTED -> if (firstLaunchImport) {
+                val useCases = remember(archiveStore, graph, archiveFiles) { makeUseCases() }
+                val importState = remember(useCases) { ArchiveImportState(useCases) }
+                DisposableEffect(importState) { onDispose { importState.leave() } }
+                LaunchedEffect(importState.hostAction) {
+                    when (importState.hostAction) {
+                        ArchiveImportHostAction.NONE -> Unit
+                        ArchiveImportHostAction.BLOCKED, ArchiveImportHostAction.ALREADY_INSTALLED -> {
+                            firstLaunchImport = false
+                            runCatching { reloadInstallState() }
+                        }
+                    }
+                }
+                ArchiveImportScreen(
+                    state = importState,
+                    zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                    onPickFile = { rootScope.launch { importState.pickFile(archiveFiles) } },
+                    onBack = { firstLaunchImport = false },
+                    onStartViewing = {
+                        rootScope.launch {
+                            firstLaunchImport = false
+                            reloadInstallState()
+                        }
+                    },
+                )
+            } else {
+                FirstLaunchChoiceScreen(
+                    onChooseCoach = {
+                        val currentGraph = graph ?: return@FirstLaunchChoiceScreen
+                        rootScope.launch {
+                            withContext(Dispatchers.IO) { RoomCoachInstallProbe.markOnboardingCompleted(currentGraph.database) }
+                            reloadInstallState()
+                        }
+                    },
+                    onChooseImport = { firstLaunchImport = true },
+                )
+            }
         }
-    }
-    if(S1Runtime.restoreInProgress) {
-        androidx.activity.compose.BackHandler { }
-        FcLaunch(Modifier.fillMaxSize().then(Modifier.clickable { }))
-    }
+
+        activeOpen?.let { (uri, destination) ->
+            when (destination) {
+                ArchiveOpenDestination.BLOCKED -> ArchiveImportBlockedScreen(onDismiss = { activeOpen = null })
+                ArchiveOpenDestination.IMPORT_PREFILLED -> {
+                    val useCases = remember(uri, archiveStore, graph, archiveFiles) { makeUseCases() }
+                    val importState = remember(uri, useCases) { ArchiveImportState(useCases) }
+                    LaunchedEffect(uri) { importState.selectFile(archiveFiles.describeExternal(uri)) }
+                    DisposableEffect(importState) { onDispose { importState.leave() } }
+                    LaunchedEffect(importState.hostAction) {
+                        when (importState.hostAction) {
+                            ArchiveImportHostAction.NONE -> Unit
+                            ArchiveImportHostAction.BLOCKED -> activeOpen = uri to ArchiveOpenDestination.BLOCKED
+                            ArchiveImportHostAction.ALREADY_INSTALLED -> {
+                                activeOpen = null
+                                runCatching { reloadInstallState() }
+                            }
+                        }
+                    }
+                    ArchiveImportScreen(
+                        state = importState,
+                        zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                        onPickFile = { rootScope.launch { importState.pickFile(archiveFiles) } },
+                        onBack = { activeOpen = null },
+                        onStartViewing = {
+                            rootScope.launch {
+                                activeOpen = null
+                                reloadInstallState()
+                            }
+                        },
+                    )
+                }
+                ArchiveOpenDestination.REPLACE_PREFILLED -> {
+                    val useCases = remember(uri, archiveStore, graph, archiveFiles) { makeUseCases() }
+                    val replaceState = remember(uri, useCases) { ArchiveReplaceState(useCases) }
+                    LaunchedEffect(uri) { replaceState.selectFile(archiveFiles.describeExternal(uri)) }
+                    DisposableEffect(replaceState) { onDispose { replaceState.leave() } }
+                    LaunchedEffect(replaceState.replaced) {
+                        if (replaceState.replaced) {
+                            activeOpen = null
+                            reloadInstallState()
+                        }
+                    }
+                    ArchiveReplaceScreen(
+                        state = replaceState,
+                        zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                        onPickFile = { rootScope.launch { replaceState.pickFile(archiveFiles) } },
+                        onBack = { activeOpen = null },
+                    )
+                }
+            }
+        }
+
+        if(S1Runtime.restoreInProgress) {
+            androidx.activity.compose.BackHandler { }
+            FcLaunch(Modifier.fillMaxSize().then(Modifier.clickable { }))
+        }
     }
 }
 

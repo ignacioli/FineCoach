@@ -54,7 +54,8 @@ class S1ComponentAssetTests {
         val records = JSONObject(File(root, "android/design-assets/material-symbols-provenance.json").readText()).getJSONArray("icons")
         val rows = (0 until records.length()).associate { records.getJSONObject(it).let { r -> r.getString("symbol") to r } }
         mapOf("filter_alt" to 300, "filter_alt_filled" to 300, "info_i" to 600, "list_alt" to 300,
-            "folder" to 400, "check_circle_filled" to 400, "star_filled" to 400, "lock_filled" to 400).forEach { (name, weight) ->
+            "folder" to 400, "check_circle_filled" to 400, "star_filled" to 400, "lock_filled" to 400,
+            "person" to 300, "download" to 300).forEach { (name, weight) ->
             val row = rows.getValue(name)
             assertEquals(weight, row.getInt("weight")); assertEquals(if (name.endsWith("_filled")) 1 else 0, row.getInt("fill"))
             assertEquals("10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7", row.getString("upstreamCommit"))

@@ -78,10 +78,10 @@ class ComponentCatalogTests {
         val assets = File(root, "android/design-assets")
         val manifest = File(assets, "material-symbols-manifest.txt").readLines()
             .filter { it.isNotBlank() && !it.startsWith('#') }
-        assertEquals(21, manifest.size)
+        assertEquals(23, manifest.size)
         val provenance = File(assets, "material-symbols-provenance.json").readText()
         val records = Regex("\\{[^{}]*\\\"symbol\\\"[^{}]*}").findAll(provenance).map { it.value }.toList()
-        assertEquals(21, records.size)
+        assertEquals(23, records.size)
         val sums = File(assets, "material-symbols-SHA256SUMS").readLines().associate {
             val parts = it.trim().split(Regex("\\s+"), limit = 2); parts[1] to parts[0]
         }
@@ -109,7 +109,9 @@ class ComponentCatalogTests {
                 "star_filled" to sourcePrefix + "designsystem/FcRows.kt"),
             "DS-HUB-ROW" to mapOf("settings" to catalogFile, "grid_view" to catalogFile,
                 "list_alt" to sourcePrefix + "features/resources/ResourceHubScreen.kt",
-                "notifications" to sourcePrefix + "features/settings/ReminderSettingsScreen.kt"),
+                "notifications" to sourcePrefix + "features/settings/ReminderSettingsScreen.kt",
+                "person" to sourcePrefix + "features/archiveimport/FirstLaunchChoiceScreen.kt",
+                "download" to sourcePrefix + "features/archiveimport/FirstLaunchChoiceScreen.kt"),
             "DS-ACTION-ROW" to mapOf("delete" to catalogFile),
             "DS-SAVE-STATUS" to mapOf("sync" to catalogFile, "check_circle" to catalogFile, "warning" to catalogFile),
             "DS-STATUS" to mapOf("priority_high" to catalogFile, "info_i" to catalogFile),
@@ -186,8 +188,8 @@ class ComponentCatalogTests {
                 } else assertTrue("$name must be used by $owner in " + file.path, file.readText().contains("R.drawable.ic_ms_$name"))
             }
         }
-        assertEquals(21, File(assets, "material-symbols-svg").listFiles()!!.count { it.extension == "svg" })
-        assertEquals(21, File(app, "src/main/res/drawable").listFiles()!!.count { it.name.startsWith("ic_ms_") && it.extension == "xml" })
+        assertEquals(23, File(assets, "material-symbols-svg").listFiles()!!.count { it.extension == "svg" })
+        assertEquals(23, File(app, "src/main/res/drawable").listFiles()!!.count { it.name.startsWith("ic_ms_") && it.extension == "xml" })
         val edit = records.single { field(it, "symbol") == "edit" }
         assertEquals("symbols/web/edit/materialsymbolsoutlined/edit_24px.svg", field(edit, "upstreamPath"))
         assertEquals("pencil", field(edit, "iosSymbol"))

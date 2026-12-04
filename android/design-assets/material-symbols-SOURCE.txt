@@ -3,3 +3,4 @@ S0 step3: outlined variable font; _filled filenames use FILL=1; source paths rec
 Review cleanup: S0 inventory was 19 SVG/vector pairs. Superseded filter_list.svg/ic_ms_filter_list.xml and info.svg/ic_ms_info.xml removed after confirming zero code references; their hashes are excluded from current SHA256SUMS/provenance.
 
 S4-D26: lock_filled uses outlined/400, FILL=1, matching star_filled/folder decorative icons; current inventory is 21 pairs. Fixed upstream commit unchanged.
+S4-D28 (2026-12-04): person, download outlined/300 added from the same fixed commit (host fetch .handoff/assets/material-symbols-2026-12-04).

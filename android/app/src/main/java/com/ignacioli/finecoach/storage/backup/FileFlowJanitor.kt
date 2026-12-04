@@ -9,6 +9,7 @@ object FileFlowJanitor {
     fun cleanup(context: Context) = synchronized(GenerationFiles.lock) {
         com.ignacioli.finecoach.core.reporting.TempReportLease.cleanupOrphans(context.cacheDir)
         com.ignacioli.finecoach.core.archive.TempArchiveLease.cleanupOrphans(context.cacheDir)
+        com.ignacioli.finecoach.core.archive.ArchiveSnapshotStore.defaultStore(context).runStartupJanitor()
         // A legacy/first install has no pointer. Do not infer ownership of any orphan there.
         if (!GenerationFiles.pointer(context).isFile) return@synchronized
         val kept = mutableSetOf(GenerationFiles.currentName(context), FineCoachDatabaseFactory.DATABASE_NAME)

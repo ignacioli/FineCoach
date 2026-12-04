@@ -1755,3 +1755,11 @@ Phase 5 r2（S4-D26）：两项视觉缺口已补齐；全量 **1414/2/0/0**（�
 coreBaselineScreens新增分享预览、以S4学员详情替代S3；旧S3只从默认全量退役，历史类/显式任务/文件保留，照afd3c50先例，不使用Ignore或skip。T034/T035/T042证据PASS；宿主完整build/lint及最终复跑仍待定。r6指定自测结果见T042。
 
 r6最终自测：全量 **1416/0/0/0**；s0Conformance、p4SharePreviewConformance、p4StudentDetailS4Conformance各 **1/0/0/0**，P7 **43/0/0/0**、G3 **42/0/0/0**、G4 **30/0/0/0**。新core的真实baseline hash校验均PASS；原15张PNG逐项hash不变，当前17/17登记匹配；`git diff --check` PASS。T034/T035/T042 PASS，宿主最终复跑待定。
+
+### Phase 6a · T050–T051 安装态、首次二选一、档案导入与替换
+
+本轮完成安装态解析（`InstallStateResolver`、`RoomCoachInstallProbe`、`ArchiveOpenRouter`，`onboarding.completed` 存于 `backup_settings` 随 FCBK section 8 备份恢复）、私有目录原子快照库（`ArchiveSnapshotStore` `<filesDir>/archive-viewer/`，不改 Room schema 与迁移）、`ViewerRoot` 占位、首次二选一（`M2-07`）、`.fcarchive` 导入与摘要（`M2-08a/b`、`M2-10`）、Coach 零读取阻止页（`M2-09`）、viewer 替换策略与确认（`M2-19a/b`）、`MainActivity` `ACTION_VIEW`（`content`/`file` 无后缀过滤、按 magic 拒绝非档案）分流与 `FileFlowJanitor` 挂载；详见 [T050](docs/s4/T050.md)、[T051](docs/s4/T051.md) 与 [entry/layout map](docs/s4/implementation-map.md)。
+
+- 范围与清单门禁：`ScopeBoundaryTests` 最小放行 `ArchiveImport*` / `FcpaCodec.decode` 至 `core/archive/`、`features/archiveimport/`、`platform/files/`（及 `S1App.kt` 路由），`ArchiveViewer*` 限 `features/viewer/` 与 `S1App.kt`，`ACTION_VIEW` / `.fcarchive` 限 `MainActivity.kt` 与 `AndroidManifest.xml`；`CapabilityManifestTests` 登记 `MainActivity` 3 个 `intent-filter`，未新增任何权限。
+- P7、G4 与修复轮验证：`p7SideBySide` 期望计数调为 **50**（新增 `M2-07`～`M2-10`、`M2-19a/b` 共 7 项）；`s0G4` 纳入 `ArchiveImportEntryLayoutTests`（**34/0/0/0**）；`FcbkGoldenTests` **5/0**、`FcpaGoldenTests` **4/0**、`s0G3` **42/0**、`s0G1` **40/0**、四项 conformance 各 **1/0**，全量 `testDebugUnitTest` **1433/0/0/0**；`TodayNavigationEntryLayoutTests.coldLaunchSeedsCatalogAndHubCountsAndRepeatedGraphLaunchKeepsStableRows` 连续 3 次单类 **14/0**，判定为既有 `ResourceHubState.load` 异步时序疑似不稳定。
+- 停下与未完项：M2-07 已按 AD-01 经 `convert-material-symbols.mjs` 接入 `person` / `download`（`outlined/300`，inventory 21→23，`ComponentCatalogTests` 6/0）；T052～T054 查看模式页面、宿主 `lint`/`assembleDebug`、真机 SAF/`ACTION_VIEW` 与 L3 视觉验收待下轮处理。

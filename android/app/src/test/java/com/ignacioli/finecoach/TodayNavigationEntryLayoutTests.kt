@@ -278,8 +278,11 @@ class TodayNavigationEntryLayoutTests {
     @Test fun startupLoadRetryReopensDatabaseAfterInvalidGenerationIsRepaired() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val expected = graph.generation
-        f.test { f.db.openHelper.writableDatabase.execSQL("UPDATE store_metadata SET value=? WHERE `key`=?",
-            arrayOf("fictional-invalid-generation", "store_generation")) }
+        f.test {
+            RoomCoachInstallProbe.markOnboardingCompleted(f.db)
+            f.db.openHelper.writableDatabase.execSQL("UPDATE store_metadata SET value=? WHERE `key`=?",
+                arrayOf("fictional-invalid-generation", "store_generation"))
+        }
         // Only the notification bridge is needed; S1Root uses the real host's LocalContext to open Room.
         val bridge = org.robolectric.Robolectric.buildActivity(MainActivity::class.java).get()
         compose.setContent { FineCoachTheme { S1Root(bridge) } }

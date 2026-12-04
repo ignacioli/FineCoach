@@ -2,6 +2,7 @@ package com.ignacioli.finecoach.platform.files
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
@@ -16,18 +17,66 @@ interface BackupFiles {
 }
 
 private const val MAX_CONTAINER_BYTES = 536879186
-private fun readBounded(context: Context, uri: Uri): ByteArray {
-    require(uri.scheme == "content") { "Document provider required" }
+private const val MAX_ARCHIVE_CONTAINER_BYTES = 67_109_970
+
+private fun readBounded(context: Context, uri: Uri, maxBytes: Int = MAX_CONTAINER_BYTES, allowFileScheme: Boolean = false): ByteArray {
+    require(uri.scheme == "content" || (allowFileScheme && uri.scheme == "file")) { "Document provider required" }
     return checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(65536)
         while (true) {
             val n = input.read(buffer)
             if (n < 0) break
-            check(output.size().toLong() + n <= MAX_CONTAINER_BYTES) { "Document exceeds limit" }
+            check(output.size().toLong() + n <= maxBytes) { "Document exceeds limit" }
             output.write(buffer, 0, n)
         }
         output.toByteArray()
+    }
+}
+
+internal fun archiveDocumentDisplayName(context: Context, uriString: String): String {
+    val uri = Uri.parse(uriString)
+    if (uri.scheme == "content") {
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0 && !cursor.isNull(idx)) {
+                        val name = cursor.getString(idx)
+                        if (!name.isNullOrBlank()) return name
+                    }
+                }
+            }
+        }
+    }
+    return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "个人训练档案.fcarchive"
+}
+
+internal fun readArchiveDocumentBytes(context: Context, uriString: String): ByteArray {
+    val uri = Uri.parse(uriString)
+    return readBounded(context, uri, maxBytes = MAX_ARCHIVE_CONTAINER_BYTES, allowFileScheme = true)
+}
+
+@Composable
+internal fun rememberArchiveOpenDocumentLauncher(context: Context): suspend () -> SelectedArchiveFile? {
+    var openResult by remember { mutableStateOf<CancellableContinuation<Uri?>?>(null) }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        openResult?.takeIf { it.isActive }?.resume(uri); openResult = null
+    }
+    DisposableEffect(Unit) { onDispose { openResult?.cancel() } }
+    return remember(context, open) {
+        {
+            val uri = suspendCancellableCoroutine<Uri?> { continuation ->
+                check(openResult == null)
+                openResult = continuation
+                open.launch(arrayOf("*/*"))
+            }
+            uri?.let {
+                val uriString = it.toString()
+                val name = withContext(Dispatchers.IO) { archiveDocumentDisplayName(context, uriString) }
+                SelectedArchiveFile(id = uriString, displayName = name)
+            }
+        }
     }
 }
 
