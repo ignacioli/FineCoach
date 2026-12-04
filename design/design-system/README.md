@@ -380,7 +380,7 @@ Phase 6.5 人工审核（T063）发现 8 个核心界面需要结构调整，并
 | 空态（16） | 吉祥物插图 220×220 居中 → 标题 `headline` `action.primary`「还没有学员」→ 说明 `caption` `text.secondary` → 底部主按钮「＋ 新建学员」 |
 | 保存状态（训练中，无画稿） | 图标 + 文字横排，最小高 44：保存中 `arrow.triangle.2.circlepath`、已保存 `checkmark.circle`、保存失败 `exclamationmark.triangle`；文字 `body` 400；保存中 / 已保存 `text.secondary`，保存失败 `status.destructive`（图标同色）。整体读作一个无障碍元素。按 M1 已验收的实际呈现补登记，不出画稿（产品负责人 2026-10-05，§10 C12） |
 | 通知预览（样张） | 36×36 圆角 9 炭黑图标；标题 `callout` 600，正文 `caption`；只写通用文案和时间，不写姓名/性别/课包。例外：休息结束通知正文可写当前动作名（「杠铃深蹲 · 可以开始下一组了」），仍不写学员名、重量、次数（§10 C19） |
-| 系统入口（阶段 F，画稿 F-a～F-c，feature 专有 `SE-*`，anatomy 见 `design/system-entry/implementation-map.md` §2） | 字段白名单以 specs 006 §2.2 为唯一口径：小组件可写今天课数、开始时间和学员显示名，学员名标为隐私敏感；**真机 R1（2026-10-28）系统锁着不打码，锁屏矩形 / 单行与 StandBy 不放学员名，只有解锁后的主屏小 / 中号显示**。主屏小组件与实时活动底为 `action.primary`、字 `action.on` / `text.onActionSecondary`，系统字体；锁屏小组件由系统着色。Live Activity / 灵动岛只写「动作名 · 第 N 组 · 休息倒计时」；快捷指令只开页面、须解锁、Siri 不朗读内容；不建 Spotlight 索引。任何面都不写性别、课包、组数值、身体数据、伤病、备注（§10 C28） |
+| 系统入口（阶段 F，画稿 F-a～F-c，feature 专有 `SE-*`，anatomy 见 `design/system-entry/implementation-map.md` §2） | 字段白名单以 specs 006 §2.2 为唯一口径：小组件可写今天课数、开始时间和学员显示名，学员名标为隐私敏感；**真机 R1（2026-10-28）系统锁着不打码，锁屏矩形 / 单行与 StandBy 不放学员名，只有解锁后的主屏小 / 中号显示**。主屏小组件与实时活动底为 `action.primary`、字 `action.on` / `text.onActionSecondary`，系统字体；锁屏小组件由系统着色。Live Activity / 灵动岛只写「动作名 · 第 N 组 · 休息倒计时」；快捷指令只开页面、须解锁、Siri 不朗读内容；不建 Spotlight 索引。任何面都不写性别、课包、组数值、身体数据、伤病、备注（§10 C28）。Android 对应形态见 §15.7 |
 
 ### 8.1 D1–D9 新增组件（2026-09-26）
 
@@ -742,3 +742,13 @@ Android 14+ 字体缩放可以是非线性的，不能把 px 定义成 `sp × de
 | D09 | 负责人批准按 ADR A/B 处理、经 Penpot 审；系统壳使用安全 Insets、系统返回与 DS-PAGE-HEADER 的 ‹ 共用 callback，详见 `components.md` §8.4 | 不把 roadmap 旧 C 分类写成已批准；真实系统栏与手势效果仍需核实，不新增自动结束/删除行为 |
 
 三块批准画板导出已按摘要核验入库；文档回写、导出核验与自动测试不等于 Android 运行时视觉验收。
+
+### 15.7 Android 系统入口（AD-05、AD-06、AD-08，2026-12-04）
+
+负责人 2026-12-04 批准（S5-D02），画板在 Penpot「M1-B G5 Design」→「Android 差异」页，批准记录与画板 ID 见 `components.md` §5。隐私规则不变（§10 C28）；行为与范围以 specs 007 S5 spec 为准。
+
+| 来源 | 当前适用规则 | 与 iOS 的差异 |
+|---|---|---|
+| AD-05 小组件 | 主屏小号（目标 2×2）、中号（目标 4×2），可调尺寸。颜色与 iOS 主屏小组件相同：底 `action.primary`，主文字 `action.on`，次要文字 `text.onActionSecondary`，分割线 `surface.dividerOnAction`。圆角用系统 `system_app_widget_background_radius`，内边距 16。字号与字重同 iOS：13/600 标签，22/600 时间，17/400 学员名，13/400 课数；字体目标随包 Noto Sans SC，Glance 不支持时退回系统 sans-serif。文案同 `widget.today.*` | 不提供锁屏矩形、锁屏单行。被放进锁屏小组件区或读不到宿主类别时用「锁屏区降级」：小号去掉学员名行，中号只留时间，对应 iOS StandBy |
+| AD-06 训练进行中通知 | 系统模板持续通知，不着色、无自定义布局；App 只定文案、图标、层级。标题为动作名（空则「训练中」），正文为次行（文案同 `activity.session.*`），头部为应用名 · 「已超时」· 系统计时。小图标 Material `timer`。锁屏公开版本「训练中」+ 计时。状态栏胶囊（API 36+）：休息中为计时，不在休息「N 组」，已超时「已超时」，未确认组只有图标 | 没有灵动岛；到点后计时正向累加，用文字「已超时」代替 iOS 的「+」。设置区段标题「小组件与训练通知」，说明按 Android 改写（去掉灵动岛、实时活动、iPhone 设置，加手表一句） |
+| AD-08 快捷方式 | 长按应用图标三项：今日、开始训练、继续训练，文案同 iOS `shortcut.*`。图标 48dp 圆底 #F8F0E3 + 24dp `action.primary` 字形：`calendar_month`、`fitness_center`、`play_circle` | 只有静态快捷方式；没有 Siri 与快捷指令 App |
