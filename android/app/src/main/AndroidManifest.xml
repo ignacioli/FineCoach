@@ -10,6 +10,9 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.FineCoach">
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.reports" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_report_paths" />
+        </provider>
         <receiver android:name=".notifications.RestNotificationReceiver" android:exported="false" />
         <receiver android:name=".notifications.ReminderRescheduleReceiver" android:exported="false">
             <intent-filter>

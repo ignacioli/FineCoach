@@ -1708,3 +1708,28 @@ scripts/gates/android-agent-test.sh --task p7SideBySide
 scripts/gates/android-agent-test.sh --task s0Conformance
 scripts/gates/android-agent-test.sh --task s0G1
 ```
+
+### Phase 4 · 分享报告（T030–T035）
+
+`core/reporting/ShareReportDTO.kt` 是分享白名单边界，PNG renderer 只接受该 DTO。三个内容勾选默认开，个人最佳、训练容量与本节收获每次进入默认关；收获复用 S3 `SessionGains`。身体数据、伤病、联系方式与私有备注没有 DTO 字段或解锁路径。`TempReportLease` 将 PNG 放在私有 `cache/share-report-flows/<UUID>/report-N.png`，关闭与下次启动均清理；FileProvider 只暴露该子目录，经 READ grant 交给系统，不存相册、不增加 permission。
+
+`ComposeShareReportRenderer` 与预览共用 `ShareReportCard`，输出固定 780px / 2x、固定 fontScale=1；按完整内容块分页，每张最多 8000px，动作不跨页、footer 最后。系统目标选中仅表示「已交给系统分享」，返回或失败「未发送 · 重试」，不推断送达。
+
+训练总结「分享」保存成功后进入设置；历史详情「分享」加载同一 durable session；总结「跳过分享」与预览「完成」清栈回今日。入口与布局、组件执行记录见 [implementation map](docs/s4/implementation-map.md)。
+
+自测从 worktree root 运行（宿主 dsh-gate 执行，agent 不直接写 Gradle 缓存）：
+
+```sh
+scripts/gates/android-agent-test.sh reporting.ShareReportPrivacyTests
+scripts/gates/android-agent-test.sh BodyDiagramContractTests
+scripts/gates/android-agent-test.sh ShareReportEntryLayoutTests
+scripts/gates/android-agent-test.sh --task testDebugUnitTest
+scripts/gates/android-agent-test.sh --task s0G3
+scripts/gates/android-agent-test.sh --task s0G4
+scripts/gates/android-agent-test.sh --task p7SideBySide
+scripts/gates/android-agent-test.sh --task s0Conformance
+scripts/gates/android-agent-test.sh --task p4SharePreviewConformance
+scripts/gates/android-agent-test.sh --task s0G1
+```
+
+当前 checkpoint **PENDING**。29 使用严格门禁，token 实现与画板手工间距、真实 S3 内容的差异保留在 `proposed-board.json`，不更改比较规则或基线；最终计数、三联对照与宿主待办见 [T035](docs/s4/T035.md)。只有负责人审看对照、host 按 plan §5 复跑并通过独立 review 后才能关闭。15 张锁定基线保持不变。

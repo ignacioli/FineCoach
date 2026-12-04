@@ -246,7 +246,7 @@ class TodayNavigationEntryLayoutTests {
         f.test { f.student(1); original = f.sessionContent(true) }
         show(); await("hero-${original.session.sessionID.value}"); click("hero-${original.session.sessionID.value}"); readyActive(original.session.sessionID); click("session-finish")
         await("session-finish-confirm-accept"); click("session-finish-confirm-accept")
-        await("summary-public"); text("summary-public", "虚构端到端总结"); click("summary-save"); await("today-empty")
+        await("summary-public"); text("summary-public", "虚构端到端总结"); click("summary-skip-share"); await("today-empty")
         f.test { val stored = f.ok(f.sessions.loadContent(original.session.sessionID))!!
             assertEquals(SessionState.completed, stored.session.state); assertEquals(original.exercises, stored.exercises)
             assertEquals("虚构端到端总结", stored.session.studentFacingSummary); assertEquals(0L, f.count("active_session_pointers"))
@@ -267,7 +267,7 @@ class TodayNavigationEntryLayoutTests {
         lateinit var session: SessionContentRecord
         f.test { session = f.ok(graph.sessions.loadContent(f.ok(graph.sessions.listActiveSessions()).single().sessionID))!! }
         click("session-exercise-${session.exercises.single().sessionExerciseID.value}"); text("set-reps-input", "8"); click("set-save"); node("set-add-editor-content").assertExists(); readyActive(session.session.sessionID)
-        click("session-finish"); await("session-finish-credit-accept"); click("session-finish-credit-accept"); await("summary-public"); text("summary-public", "虚构全流程完成"); click("summary-save"); await("today-empty")
+        click("session-finish"); await("session-finish-credit-accept"); click("session-finish-credit-accept"); await("summary-public"); text("summary-public", "虚构全流程完成"); click("summary-skip-share"); await("today-empty")
         f.test {
             val saved = f.ok(graph.sessions.loadContent(session.session.sessionID))!!
             assertEquals(SessionState.completed, saved.session.state); assertEquals(SetRecordingState.completed, saved.exercises.single().sets.single().state)

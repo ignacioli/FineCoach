@@ -18,6 +18,7 @@ val S1CatalogEntries = listOf(
     S0CatalogEntry("DS-PAGE-SECONDARY", listOf("back", "bottom")),
     S0CatalogEntry("DS-EMPTY-STATE", listOf("static", "ambient")),
     S0CatalogEntry("DS-LAUNCH", listOf("white")),
+    S0CatalogEntry("DS-BODY-DIAGRAM", listOf("primary-secondary", "primary-only")),
     S0CatalogEntry("DS-KEYBOARD-ACCESSORY-ROW", listOf("done")),
 )
 
@@ -38,6 +39,7 @@ internal fun S1ComponentState(id: String, state: String) {
             FcEmptyState("虚构空态", "样例说明", modifier.fillMaxSize(), ambient = state == "ambient",
                 actionTitle = if (state == "static") "样例创建" else null)
         }
+        "DS-BODY-DIAGRAM" -> FcBodyDiagram(TrainedBodyPartsSummary(setOf(com.ignacioli.finecoach.core.domain.common.BodyPart.thighs, com.ignacioli.finecoach.core.domain.common.BodyPart.glutes), if (state == "primary-only") emptySet() else setOf(com.ignacioli.finecoach.core.domain.common.BodyPart.calves, com.ignacioli.finecoach.core.domain.common.BodyPart.core)), modifier, tag = "$id-$state")
         "DS-KEYBOARD-ACCESSORY-ROW" -> FcKeyboardAccessoryRow(modifier) {}
         "DS-LAUNCH" -> Box(Modifier.height(FcComponentMetrics.row * 4)) { FcLaunch(modifier) }
         else -> error("Unknown S1 catalog ID: $id")

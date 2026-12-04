@@ -146,7 +146,16 @@ fun FcSetRow(ordinal: Int, values: String, completed: Boolean, pending: Boolean,
 
 /** DS-SET-ROW's informational part, also used in the session-gains action slot. */
 @Composable
-fun FcSetRowRecordBadge(modifier: Modifier = Modifier) {
+fun FcSetRowRecordBadge(modifier: Modifier = Modifier, visualTagPrefix: String? = null) {
+    if (visualTagPrefix != null) {
+        Box(modifier.background(FcColors.surfaceSelected, FcShapes.capsule)
+            .testTag("$visualTagPrefix capsule").semantics(mergeDescendants = true) { hideFromAccessibility() }
+            .padding(horizontal = FcSpacing.space2, vertical = FcSpacing.space1)) {
+            FcText("新纪录", Modifier.testTag("$visualTagPrefix label"), style = FcTypography.sectionLabel, color = FcColors.actionPrimary)
+        }
+        return
+    }
+
     FcText("新纪录", modifier.background(FcColors.surfaceSelected, FcShapes.capsule)
         .padding(horizontal = FcSpacing.space2, vertical = FcSpacing.space1)
         .clearAndSetSemantics { hideFromAccessibility() },

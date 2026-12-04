@@ -57,7 +57,7 @@ class SessionSummaryUiState(val history: HistoryUseCases, val clock: AppClock,
 
 @Composable
 fun SessionSummaryScreen(state: SessionSummaryUiState, id: SessionID, onBack: () -> Unit, onSaved: () -> Unit,
-    templateSlot: @Composable () -> Unit = {}) {
+    onShare: (() -> Unit)? = null, templateSlot: @Composable () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(id) { state.load(id) }
     FcPlatformShell({ if (!state.busy) onBack() }) {
@@ -85,7 +85,10 @@ fun SessionSummaryScreen(state: SessionSummaryUiState, id: SessionID, onBack: ()
                 state.error?.let { FcListRow("保存失败，请检查输入后重试", Modifier.testTag("summary-error")) }
             }
             if (state.detail != null) {
-                FcButton("保存并返回今日", Modifier.padding(bottom = FcSpacing.space8).testTag("summary-save"), !state.busy) {
+                onShare?.let { share ->
+                    FcButton("分享", Modifier.testTag("summary-share"), !state.busy) { scope.launch { state.save(share) } }
+                    FcSecondaryButton("跳过分享", Modifier.testTag("summary-skip-share"), !state.busy) { scope.launch { state.save(onSaved) } }
+                } ?: FcButton("保存并返回今日", Modifier.padding(bottom = FcSpacing.space8).testTag("summary-save"), !state.busy) {
                     scope.launch { state.save(onSaved) }
                 }
             }

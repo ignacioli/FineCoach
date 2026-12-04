@@ -59,6 +59,23 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class P7SideBySideTests {
     @get:org.junit.Rule(order = 0) val insightPrivacy: org.junit.rules.TestRule = InsightTestPrivacyRule(setOf("insightsList", "insightsSwipe"))
+    @Test fun s4ShareSettings() = measure("28-share-settings-v2", "ShareReportSettingsScreen", "虚构王小明，固定时区与完成 session", "组数据计算得到 139 次；本节收获沿用 S3 输出；新增开关依 task。", designPath="design/m1-b-hifi/screens/28-share-settings-v2.png") {
+        val f=ShareReportFixture(); val state=f.state()
+        show { com.ignacioli.finecoach.features.share.ShareReportSettingsScreen(state,f.zone,{},{}) }
+        "share-generate"
+    }
+    @Test fun s4ShareGainsToggle() = measure("D-c-share-toggle", "ShareReportSettingsScreen", "虚构王小明，收获关闭", "真实 S3 提示为 1 项新纪录、第 25 节课；保留个人最佳独立开关。", designPath="design/progress-milestones/screens/D-c-share-toggle.png") {
+        val f=ShareReportFixture(); val state=f.state()
+        show { com.ignacioli.finecoach.features.share.ShareReportSettingsScreen(state,f.zone,{},{}) }
+        "share-gains"
+    }
+    @Test fun s4ShareGainsCard() = measure("D-c2-share-toggle-hint-card", "ShareReportCard gains block", "虚构王小明，S3 收获开", "只渲染产品卡片区块；参考图含说明文字与另一个 session 的示例，未伪造 domain 结果。", designPath="design/progress-milestones/screens/D-c2-share-toggle-hint-card.png") {
+        val f=ShareReportFixture()
+        show { com.ignacioli.finecoach.designsystem.FcPlatformShell({}) {
+            com.ignacioli.finecoach.features.share.ShareReportCard(f.dto(),f.zone,blocks=listOf("gains"))
+        } }
+        "share-block-gains"
+    }
     @Test fun s3RecordRow() = measure("D-a-record-row", "ActiveSessionScreen",
         "虚构历史 24 节；深蹲历史 120 kg，本次 122.5 kg × 6；无分享入口",
         "使用现有训练页；学员名、时长与画板不同；持有标记来自真实 SessionGains。",
