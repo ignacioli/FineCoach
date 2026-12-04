@@ -1,10 +1,24 @@
 // fictional-data: synthetic iOS golden only.
 package com.ignacioli.finecoach.interop
 
+import com.ignacioli.finecoach.core.application.CoachInstallProbe
+import com.ignacioli.finecoach.core.application.CoachInstallSnapshot
+import com.ignacioli.finecoach.core.application.InstallState
+import com.ignacioli.finecoach.core.application.InstallStateResolver
+import com.ignacioli.finecoach.core.archive.ArchiveImportOutcome
+import com.ignacioli.finecoach.core.archive.ArchiveImportUseCases
+import com.ignacioli.finecoach.core.archive.ArchiveReadContent
+import com.ignacioli.finecoach.core.archive.ArchiveSnapshotStore
 import com.ignacioli.finecoach.core.interop.canonical.*
 import com.ignacioli.finecoach.core.interop.fcbk.InteropFrame
 import com.ignacioli.finecoach.core.interop.fcpa.*
+import com.ignacioli.finecoach.features.viewer.ArchiveViewerPresentation
+import com.ignacioli.finecoach.platform.files.ArchiveFileReader
+import com.ignacioli.finecoach.platform.files.SelectedArchiveFile
 import java.nio.ByteBuffer
+import java.nio.file.Files
+import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -51,6 +65,37 @@ class FcpaGoldenTests {
         reject(mutate(4, "\"exerciseKey\":\"e1\"", "\"exerciseKey\":\"e2\""))
         reject(mutate(3, "\"kind\":\"builtIn\"", "\"kind\":\"custom\""))
         expect(FcpaError.INVALID_ARCHIVE) { FcpaCodec.decodePayload(FcpaCodec.plaintext(frames), 0) }
+    }
+    @Test fun iosGoldenImportsIntoSnapshotStoreAndEntersViewerState() = runBlocking {
+        val entry = GoldenSupport.entries("fcpa").first { it.string("id") == "fcpa-all-sections-nfc" }
+        val goldenBytes = GoldenSupport.bytes(entry)
+        val password = GoldenSupport.params("fcpa").string(entry.string("passwordKey"))
+        val dir = Files.createTempDirectory("fcpa-golden-viewer").toFile()
+        try {
+            val store = ArchiveSnapshotStore(dir)
+            val resolver = InstallStateResolver(
+                store,
+                object : CoachInstallProbe {
+                    override suspend fun read() = CoachInstallSnapshot(onboardingCompleted = false, hasWorkData = false)
+                },
+            )
+            val reader = object : ArchiveFileReader {
+                override suspend fun read(file: SelectedArchiveFile) = goldenBytes.copyOf()
+            }
+            val useCases = ArchiveImportUseCases(store, resolver, reader)
+            val outcome = useCases.importArchive(SelectedArchiveFile("golden", "FineCoach-档案-20260925-1830.fcarchive"), password)
+            assertTrue(outcome is ArchiveImportOutcome.Imported)
+            assertEquals(InstallState.VIEWER, resolver.resolve())
+
+            val snapshot = requireNotNull(store.load())
+            val content = ArchiveReadContent(snapshot)
+            assertTrue(ArchiveViewerPresentation.homeTitle(content).isNotBlank())
+            assertTrue(ArchiveViewerPresentation.banner(content, ZoneId.of("Asia/Shanghai")).startsWith("只读档案 · 来源 "))
+            assertTrue(content.hasTrainingRecords)
+            assertTrue(content.sessions().isNotEmpty())
+        } finally {
+            dir.deleteRecursively()
+        }
     }
     private fun expect(code: FcpaError, block: () -> Unit) {
         try { block(); fail("Expected $code") } catch (e: FcpaException) { assertEquals(code, e.code) }

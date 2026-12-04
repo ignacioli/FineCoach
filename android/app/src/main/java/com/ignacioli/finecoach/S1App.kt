@@ -21,6 +21,7 @@ import com.ignacioli.finecoach.core.archive.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.designsystem.*
 import com.ignacioli.finecoach.features.archiveimport.*
+import com.ignacioli.finecoach.features.onboarding.OnboardingWelcomeScreen
 import com.ignacioli.finecoach.features.viewer.ViewerRoot
 import com.ignacioli.finecoach.features.students.*
 import com.ignacioli.finecoach.features.packages.*
@@ -48,6 +49,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.conflate
 
+private enum class UnselectedFlow {
+    CHOICE,
+    IMPORT,
+    WELCOME,
+    FIRST_STUDENT,
+}
+
 @Composable
 fun S1Root(activity: MainActivity) {
     val context = LocalContext.current
@@ -56,7 +64,12 @@ fun S1Root(activity: MainActivity) {
     var graph by remember { mutableStateOf<S1AppGraph?>(null) }
     var installState by remember { mutableStateOf<InstallState?>(null) }
     var viewerSnapshot by remember { mutableStateOf<ArchiveSnapshot?>(null) }
-    var firstLaunchImport by remember { mutableStateOf(false) }
+    var unselectedFlow by remember { mutableStateOf(UnselectedFlow.CHOICE) }
+    var onboardingBusy by remember { mutableStateOf(false) }
+    var onboardingError by remember { mutableStateOf<String?>(null) }
+    var postOnboardingRoute by remember { mutableStateOf<String?>(null) }
+    var viewerReplaceRequested by remember { mutableStateOf(false) }
+    var viewerEpoch by remember { mutableIntStateOf(0) }
     var activeOpen by remember { mutableStateOf<Pair<String, ArchiveOpenDestination>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -100,6 +113,27 @@ fun S1Root(activity: MainActivity) {
         }
     }
 
+    fun completeOnboarding(route: String) {
+        val currentGraph = graph ?: return
+        if (onboardingBusy) return
+        onboardingBusy = true
+        onboardingError = null
+        rootScope.launch {
+            try {
+                withContext(Dispatchers.IO) { RoomCoachInstallProbe.markOnboardingCompleted(currentGraph.database) }
+                postOnboardingRoute = route
+                unselectedFlow = UnselectedFlow.CHOICE
+                reloadInstallState()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                onboardingError = "没有完成，再试一次。"
+            } finally {
+                onboardingBusy = false
+            }
+        }
+    }
+
     val pendingUri = activity.pendingArchiveUri
     LaunchedEffect(installState, activity.archiveOpenRevision, pendingUri) {
         val currentState = installState ?: return@LaunchedEffect
@@ -115,47 +149,122 @@ fun S1Root(activity: MainActivity) {
                     style = FcTypography.caption, color = FcColors.statusDestructive)
                 FcButton("重试", Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
             }
-            InstallState.VIEWER -> viewerSnapshot?.let { ViewerRoot(it) }
+            InstallState.VIEWER -> if (viewerReplaceRequested) {
+                val useCases = remember(archiveStore, graph, archiveFiles) { makeUseCases() }
+                val replaceState = remember(useCases) { ArchiveReplaceState(useCases) }
+                DisposableEffect(replaceState) { onDispose { replaceState.leave() } }
+                LaunchedEffect(replaceState.replaced) {
+                    if (replaceState.replaced) {
+                        viewerReplaceRequested = false
+                        viewerEpoch++
+                        reloadInstallState()
+                    }
+                }
+                ArchiveReplaceScreen(
+                    state = replaceState,
+                    zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                    onPickFile = { rootScope.launch { replaceState.pickFile(archiveFiles) } },
+                    onBack = { viewerReplaceRequested = false },
+                )
+            } else {
+                viewerSnapshot?.let { snapshot ->
+                    key(viewerEpoch) {
+                        ViewerRoot(
+                            snapshot = snapshot,
+                            store = archiveStore,
+                            zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                            onImportNewer = { viewerReplaceRequested = true },
+                            onDeleted = {
+                                viewerReplaceRequested = false
+                                rootScope.launch { reloadInstallState() }
+                            },
+                        )
+                    }
+                }
+            }
             InstallState.COACH -> graph?.let { value ->
                 LaunchedEffect(value) { value.reminders.permissionRequest.collect { if (it) { activity.requestRestNotificationPermission(); value.reminders.permissionRequest.value = false } } }
                 S1App(value, activity.restNotificationSessionID, activity::consumeRestNotificationRoute, activity.notificationPermissionRevision, activity.appointmentNotificationRevision, activity.permissionProgress.inFlight,
+                    initialRoute = postOnboardingRoute,
+                    onInitialRouteConsumed = { postOnboardingRoute = null },
                     onDatabaseRestored = { database -> graph = S1Runtime.replace(database, context) })
             }
-            InstallState.UNSELECTED -> if (firstLaunchImport) {
-                val useCases = remember(archiveStore, graph, archiveFiles) { makeUseCases() }
-                val importState = remember(useCases) { ArchiveImportState(useCases) }
-                DisposableEffect(importState) { onDispose { importState.leave() } }
-                LaunchedEffect(importState.hostAction) {
-                    when (importState.hostAction) {
-                        ArchiveImportHostAction.NONE -> Unit
-                        ArchiveImportHostAction.BLOCKED, ArchiveImportHostAction.ALREADY_INSTALLED -> {
-                            firstLaunchImport = false
-                            runCatching { reloadInstallState() }
+            InstallState.UNSELECTED -> when (unselectedFlow) {
+                UnselectedFlow.IMPORT -> {
+                    val useCases = remember(archiveStore, graph, archiveFiles) { makeUseCases() }
+                    val importState = remember(useCases) { ArchiveImportState(useCases) }
+                    DisposableEffect(importState) { onDispose { importState.leave() } }
+                    LaunchedEffect(importState.hostAction) {
+                        when (importState.hostAction) {
+                            ArchiveImportHostAction.NONE -> Unit
+                            ArchiveImportHostAction.BLOCKED, ArchiveImportHostAction.ALREADY_INSTALLED -> {
+                                unselectedFlow = UnselectedFlow.CHOICE
+                                runCatching { reloadInstallState() }
+                            }
                         }
                     }
+                    ArchiveImportScreen(
+                        state = importState,
+                        zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                        onPickFile = { rootScope.launch { importState.pickFile(archiveFiles) } },
+                        onBack = { unselectedFlow = UnselectedFlow.CHOICE },
+                        onStartViewing = {
+                            rootScope.launch {
+                                unselectedFlow = UnselectedFlow.CHOICE
+                                reloadInstallState()
+                            }
+                        },
+                    )
                 }
-                ArchiveImportScreen(
-                    state = importState,
-                    zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
-                    onPickFile = { rootScope.launch { importState.pickFile(archiveFiles) } },
-                    onBack = { firstLaunchImport = false },
-                    onStartViewing = {
-                        rootScope.launch {
-                            firstLaunchImport = false
-                            reloadInstallState()
-                        }
+                UnselectedFlow.WELCOME -> OnboardingWelcomeScreen(
+                    onAddFirstStudent = {
+                        onboardingError = null
+                        unselectedFlow = UnselectedFlow.FIRST_STUDENT
                     },
+                    onSkip = { completeOnboarding(S1Routes.STUDENTS) },
+                    onBack = {
+                        onboardingError = null
+                        unselectedFlow = UnselectedFlow.CHOICE
+                    },
+                    busy = onboardingBusy,
+                    errorMessage = onboardingError,
                 )
-            } else {
-                FirstLaunchChoiceScreen(
+                UnselectedFlow.FIRST_STUDENT -> graph?.let { currentGraph ->
+                    val editor = remember(currentGraph) {
+                        StudentFeatureFactory.editorViewModel(StudentEditorMode.FirstCreate, currentGraph.students)
+                    }
+                    StudentEditorScreen(
+                        viewModel = editor,
+                        onCancel = {
+                            onboardingError = null
+                            unselectedFlow = UnselectedFlow.WELCOME
+                        },
+                        onSaved = { record ->
+                            completeOnboarding(
+                                if (record != null) S1Routes.studentDetail(record.studentID)
+                                else S1Routes.STUDENTS,
+                            )
+                        },
+                        sessionRepository = currentGraph.sessions,
+                        historyRepository = currentGraph.historyRepository,
+                        appointments = currentGraph.appointments,
+                        makeDeleteViewModel = { studentID ->
+                            StudentFeatureFactory.deleteViewModel(
+                                studentID,
+                                currentGraph.students,
+                                currentGraph.sessions,
+                                currentGraph.historyRepository,
+                                currentGraph.appointments,
+                            )
+                        },
+                    )
+                }
+                UnselectedFlow.CHOICE -> FirstLaunchChoiceScreen(
                     onChooseCoach = {
-                        val currentGraph = graph ?: return@FirstLaunchChoiceScreen
-                        rootScope.launch {
-                            withContext(Dispatchers.IO) { RoomCoachInstallProbe.markOnboardingCompleted(currentGraph.database) }
-                            reloadInstallState()
-                        }
+                        onboardingError = null
+                        unselectedFlow = UnselectedFlow.WELCOME
                     },
-                    onChooseImport = { firstLaunchImport = true },
+                    onChooseImport = { unselectedFlow = UnselectedFlow.IMPORT },
                 )
             }
         }
@@ -252,6 +361,7 @@ private fun AfterStopResume(action: suspend () -> Unit) {
 
 @Composable
 fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNotification: () -> Unit = {}, permissionRevision: Int = 0, appointmentNotificationRevision: Int = 0, permissionInFlight: Boolean = false, readSavedReminderStatus: (suspend () -> ReminderSettingsState.Status)? = null,
+    initialRoute: String? = null, onInitialRouteConsumed: () -> Unit = {},
     onDatabaseRestored: suspend (com.ignacioli.finecoach.storage.FineCoachDatabase) -> Unit = {}) {
     val currentGraph by rememberUpdatedState(graph)
     val currentReopened by rememberUpdatedState(onDatabaseRestored)
@@ -302,6 +412,14 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
         if (permissionRevision != lastReminderPermissionRevision) {
             lastReminderPermissionRevision = permissionRevision
             reminderRequests.trySend(Unit)
+        }
+    }
+    LaunchedEffect(recovered, initialRoute) {
+        if (recovered) {
+            initialRoute?.let { route ->
+                navigator.open(route)
+                onInitialRouteConsumed()
+            }
         }
     }
     LaunchedEffect(recovered, notificationSession, backup.busy) {

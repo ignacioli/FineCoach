@@ -22,3 +22,10 @@ notifications | outlined/300 | bell | DS-HUB-ROW | integrated
 lock_filled | outlined/400 | lock.fill | feature:archive-exclusion-note | integrated
 person | outlined/300 | person | DS-HUB-ROW | integrated
 download | outlined/300 | arrow.down.doc | DS-HUB-ROW | integrated
+info | outlined/300 | info.circle | DS-HUB-ROW | integrated
+menu_book | outlined/300 | book | DS-HUB-ROW | integrated
+accessibility_new | outlined/300 | figure.stand | DS-HUB-ROW | integrated
+trending_up | outlined/300 | chart.line.uptrend.xyaxis | DS-HUB-ROW | integrated
+description | outlined/300 | doc.text | DS-HUB-ROW | integrated
+smartphone | outlined/300 | iphone | DS-HUB-ROW | integrated
+lock | outlined/300 | lock | DS-HUB-ROW | integrated

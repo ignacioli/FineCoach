@@ -888,4 +888,19 @@ class ArchiveExportScopeTests {
         assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("${root}features/history/Fictional.kt","ArchiveExportScreen") }
         assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("${root}features/students/Fictional.kt","ArchiveViewerScreen") }
     }
+
+    @Test fun viewerModeStaysIsolatedFromCoachWriteUseCasesAndRepositories() {
+        val srcRoot = File(MergedPrivacyInputs.property("sourceRoot"))
+        val viewerDir = File(srcRoot, "main/java/com/ignacioli/finecoach/features/viewer")
+        val files = viewerDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        assertTrue(files.isNotEmpty())
+        val forbidden = Regex(
+            """\b(?:\w*(?:UseCases|Repository|Dao)|FineCoachDatabase|S1AppGraph|S1Routes|ShareReport\w*|Backup\w*|ArchiveExport\w*|ArchiveImport\w*)\b""",
+        )
+        files.forEach { file ->
+            val cleaned = ScopeBoundaryPolicy.stripCommentsPreservingStrings(file.readText())
+            val hits = forbidden.findAll(cleaned).map { it.value }.toList()
+            assertEquals("Viewer source ${file.name} must not reference Coach/Share/Backup/Export/Import types", emptyList<String>(), hits)
+        }
+    }
 }

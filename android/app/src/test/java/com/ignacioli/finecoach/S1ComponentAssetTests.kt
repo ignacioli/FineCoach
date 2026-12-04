@@ -55,13 +55,16 @@ class S1ComponentAssetTests {
         val rows = (0 until records.length()).associate { records.getJSONObject(it).let { r -> r.getString("symbol") to r } }
         mapOf("filter_alt" to 300, "filter_alt_filled" to 300, "info_i" to 600, "list_alt" to 300,
             "folder" to 400, "check_circle_filled" to 400, "star_filled" to 400, "lock_filled" to 400,
-            "person" to 300, "download" to 300).forEach { (name, weight) ->
+            "person" to 300, "download" to 300,
+            "info" to 300, "menu_book" to 300, "accessibility_new" to 300, "trending_up" to 300,
+            "description" to 300, "smartphone" to 300, "lock" to 300).forEach { (name, weight) ->
             val row = rows.getValue(name)
             assertEquals(weight, row.getInt("weight")); assertEquals(if (name.endsWith("_filled")) 1 else 0, row.getInt("fill"))
             assertEquals("10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7", row.getString("upstreamCommit"))
             assertEquals(name.endsWith("_filled"), row.getString("upstreamPath").contains("fill1"))
         }
-        assertFalse("filter_list" in rows); assertFalse("info" in rows)
+        // S4-D28 (Phase 6b1): AD-01 `info` (info.circle, outlined/300) is integrated for viewer home; DS-STATUS retains `info_i` (600).
+        assertFalse("filter_list" in rows)
     }
 
     @Test fun launchThemeIsWhiteAndHasNoVisibleIconOrAnimation() {

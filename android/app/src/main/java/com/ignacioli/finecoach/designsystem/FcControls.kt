@@ -52,6 +52,7 @@ object FcComponentMetrics {
     val calendarIllustration = FcSpacing.space8 * 5 // 160, §4.9
     val touch = FcSpacing.space8 + FcSpacing.space3 // 44
     val row = FcSpacing.space8 + FcSpacing.space4 + FcSpacing.space1 // 52
+    val compactRow = touch // 44, DS-LIST-ROW compact variant (S4-D28)
     val field = FcSpacing.space8 + FcSpacing.space4 // 48
     val hub = FcSpacing.space8 * 2 // 64
     val label = FcSpacing.space8 * 3 // 96

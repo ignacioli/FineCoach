@@ -1,0 +1,61 @@
+{
+  "screen": "M2-11-viewer-home-s4",
+  "decision": "S4-D28",
+  "status": "BOARD_FIXED_STRICT_PASS_AWAITING_OWNER_APPROVAL",
+  "boardVersion": "M2-11-s4 board fix 2026-12-04 (S4-D28)",
+  "designPngSha256": "198dc61645f40076b39adfea0d6e6ce9a221287cf74791c0c45fae892393dd03",
+  "layersSha256": "67faef6e64f94d60654b7f64dd1a5274ba27bad59dd17a37ff7e8a6f86957123",
+  "strictSummary": {
+    "total": 47,
+    "passed": 28,
+    "failed": 0,
+    "uiDeviations": 0,
+    "missing": 0,
+    "unobservableVectorInternal": 19,
+    "manualExceptionEntries": 0,
+    "manualExceptionRatio": 0.0,
+    "automaticMappingRate": 1.0,
+    "globalSsim": 0.9717284302971763,
+    "min48dpSsim": 0.894698749195759,
+    "pixelDifferenceRatio": 0.02149486571879937,
+    "renderSha256": "d991347c6090ab51a1c9c1699b5a8480fd0e8e4b2f158d34ae312b2fa8edd6cf",
+    "stable": true
+  },
+  "boardItems": [
+    {
+      "id": "S4-D28-BOARD-1",
+      "status": "FIXED_AND_VERIFIED",
+      "category": "DS-PAGE-FLOW / FcSpacing.space4",
+      "path": "2..27",
+      "summary": "画板层 2～4 y−6、层 5～27 y−12 与 DS-PAGE-PRIMARY + space.4 对齐"
+    },
+    {
+      "id": "S4-D28-BOARD-2",
+      "status": "FIXED_AND_VERIFIED",
+      "category": "DS-TITLE-ACTION / AD-01",
+      "path": "1, 1/0..2",
+      "summary": "画板改名为 icon / gearshape，22×20 @ (341, 80)，手工 map 例外已删（0/47）"
+    },
+    {
+      "id": "S4-D28-BOARD-3",
+      "status": "FIXED_AND_VERIFIED",
+      "category": "DS-HUB-ROW trailing chevron",
+      "path": "9, 14, 18, 26",
+      "summary": "画板 chevron 统一为 x=366 w=8（右缘 374），与无 chevron 行 22 对齐"
+    },
+    {
+      "id": "S4-D28-BOARD-4",
+      "status": "FIXED_AND_VERIFIED",
+      "category": "AD-01 platform icon naming & leading slot / fill",
+      "path": "6, 11, 16, 20, 24",
+      "summary": "画板已改名为 icon / list.bullet.rectangle、figure.stand、chart.line.uptrend.xyaxis、info.circle（x=16，子层 fill 对齐），ViewerHomeScreen 同步 tag"
+    },
+    {
+      "id": "S4-D28-BOARD-5",
+      "status": "FIXED_AND_VERIFIED",
+      "category": "DS-STATUS / DS-HUB-ROW text box sizing",
+      "path": "3, 4, 8, 13, 22",
+      "summary": "画板文本框改为 auto-width（3: x24 w6, 4: w197, 8: x320 w32, 13: x301 w51, 22: x307 w67）"
+    }
+  ]
+}
