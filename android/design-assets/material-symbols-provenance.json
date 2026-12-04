@@ -348,6 +348,38 @@
       "upstreamPath": "symbols/web/lock/materialsymbolsoutlined/lock_fill1_24px.svg",
       "drawable": "app/src/main/res/drawable/ic_ms_lock_filled.xml",
       "drawableSha256": "e0105f095a7e6cad108af3455905e8adedbb60ae10992fc85b7320f5b5a4e648"
+    },
+    {
+      "symbol": "person",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "person",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/person.svg",
+      "sourceSha256": "5c8ff253b243f3100889600bae8618cc57936957c7f010541b0b7967a573e81a",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/person/materialsymbolsoutlined/person_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_person.xml",
+      "drawableSha256": "fae01bbb1e38b9ab077933a42e941e09958db844537868ce56bd626787fc5bd2"
+    },
+    {
+      "symbol": "download",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "arrow.down.doc",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/download.svg",
+      "sourceSha256": "7a259f5b0a2852d10c8eed246a5b25817719ec0a6e63bd368914f60fc813ff0d",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/download/materialsymbolsoutlined/download_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_download.xml",
+      "drawableSha256": "fee8b889c36ebfcd3dd92583e525803488aadb07b6c64cb4bc0ce88821639c3b"
     }
   ]
 }

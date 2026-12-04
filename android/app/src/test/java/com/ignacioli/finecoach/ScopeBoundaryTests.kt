@@ -354,9 +354,18 @@ internal object ScopeBoundaryPolicy {
         forbidden.forEach { (kind, pattern) ->
             val archiveOwner=path.contains("/core/archive/") || path.contains("/features/archiveexport/") || path.contains("/platform/files/")
             val archiveEntry=path.contains("/features/students/") || path.endsWith("/S1App.kt")
+            val archiveImportOwner=path.contains("/core/archive/") || path.contains("/features/archiveimport/") || path.contains("/platform/files/")
+            val archiveViewerOwner=path.contains("/features/viewer/") || path.endsWith("/S1App.kt")
+            val passiveOpenOwner=path.endsWith("/MainActivity.kt") || path.endsWith("/AndroidManifest.xml")
             if(kind == "archive-export" && (archiveOwner || archiveEntry)) return@forEach
-            if(kind == "container-codecs" && (path.contains("/core/archive/") || path.contains("/features/archiveexport/"))) {
-                val calls=sourceWithoutComments.replace(Regex("""\bFcpaCodec\.(?:encode|decodePayload|plaintext)\b"""),"")
+            if(kind == "container-codecs" && (archiveOwner || archiveImportOwner)) {
+                val allowedCodecCalls = buildList {
+                    if (path.contains("/core/archive/") || path.contains("/features/archiveexport/")) add("encode")
+                    if (archiveImportOwner) add("decode")
+                    add("decodePayload")
+                    add("plaintext")
+                }.joinToString("|")
+                val calls=sourceWithoutComments.replace(Regex("""\bFcpaCodec\.(?:$allowedCodecCalls)\b"""),"")
                     .replace(Regex("""(?m)^import com\.ignacioli\.finecoach\.core\.interop\.fcpa\.FcpaCodec\s*$"""),"")
                 require(!pattern.containsMatchIn(calls)) { "Unapproved archive codec use: $path" }
                 return@forEach
@@ -378,16 +387,26 @@ internal object ScopeBoundaryPolicy {
                 path.endsWith("/AndroidManifest.xml") && kind == "containers-and-sharing" -> sourceWithoutComments.replace("androidx.core.content.FileProvider", "")
                 else -> sourceWithoutComments
             }
+            val archiveInspected = if (kind == "archive-deferred") {
+                var text = shareInspected
+                if (archiveImportOwner || path.endsWith("/S1App.kt")) text = text.replace(Regex("""\bArchiveImport\w*\b""", RegexOption.IGNORE_CASE), "")
+                if (archiveViewerOwner) text = text.replace(Regex("""\bArchiveViewer\w*\b"""), "")
+                if (passiveOpenOwner) {
+                    require(!Regex("""<data[^>]*fcbackup""", RegexOption.IGNORE_CASE).containsMatchIn(text)) { "fcbackup VIEW entry forbidden: $path" }
+                    text = text.replace(Regex("""\bACTION_VIEW\b|android\.intent\.action\.VIEW|<data[^>]*fcarchive""", RegexOption.IGNORE_CASE), "")
+                }
+                text
+            } else shareInspected
             val inspected = when {
 
                 // S4 T023 / S4-D07: SAF backup entry only; sharing and archives stay forbidden.
-                backupOwner && kind == "containers-and-sharing" -> shareInspected.replace(Regex("\\b(?:ACTION_OPEN_DOCUMENT|ACTION_CREATE_DOCUMENT)\\b"), "")
-                backupOwner && kind == "deferred-business-entry" -> shareInspected.replace(Regex("\\bBackup(?:Screen|Route|Activity)\\b"), "")
+                backupOwner && kind == "containers-and-sharing" -> archiveInspected.replace(Regex("\\b(?:ACTION_OPEN_DOCUMENT|ACTION_CREATE_DOCUMENT)\\b"), "")
+                backupOwner && kind == "deferred-business-entry" -> archiveInspected.replace(Regex("\\bBackup(?:Screen|Route|Activity)\\b"), "")
                 // S4 T012: frozen payload type names in interop strings are data, not sharing code.
                 kind == "containers-and-sharing" && path.contains("/core/interop/") -> stripComments(source, stripStrings = true)
                 kind == "notifications" && notificationOwner ->
                     sourceWithoutComments.replace(Regex("\\b(?:NotificationManager|NotificationChannel|AlarmManager|POST_NOTIFICATIONS)\\b"), "")
-                else -> shareInspected
+                else -> archiveInspected
             }
             val approved = if (appointmentAlarmOwner && kind in setOf("exact-alarms", "notifications"))
                 inspected.replace(Regex("\\b(?:SCHEDULE_EXACT_ALARM|setExactAndAllowWhileIdle)\\b"), "") else inspected
@@ -413,8 +432,25 @@ internal object ScopeBoundaryPolicy {
                 val entries = MergedPrivacyInputs.children(node)
                 val pairs = entries.map { it.tagName to it.attr("name") }
                 when (parent.attr("name")) {
-                    "com.ignacioli.finecoach.MainActivity" -> require(pairs.size == 2 && pairs.toSet() == setOf(
-                        "action" to "android.intent.action.MAIN", "category" to "android.intent.category.LAUNCHER"))
+                    "com.ignacioli.finecoach.MainActivity" -> {
+                        val isLauncher = pairs.size == 2 && pairs.toSet() == setOf(
+                            "action" to "android.intent.action.MAIN", "category" to "android.intent.category.LAUNCHER")
+                        val nonData = entries.filter { it.tagName != "data" }.map { it.tagName to it.attr("name") }.toSet()
+                        val dataNodes = entries.filter { it.tagName == "data" }
+                        val isFcarchiveView = nonData == setOf(
+                            "action" to "android.intent.action.VIEW",
+                            "category" to "android.intent.category.DEFAULT",
+                            "category" to "android.intent.category.BROWSABLE",
+                        ) && dataNodes.isNotEmpty() &&
+                            dataNodes.all {
+                                it.attr("scheme") in setOf("content", "file") &&
+                                    it.attr("host") == "*" &&
+                                    it.attr("pathPattern") == ".*\\\\.fcarchive" &&
+                                    !it.attr("pathPattern").contains("fcbackup", ignoreCase = true) &&
+                                    (it.attr("mimeType").isEmpty() || it.attr("mimeType") == "*/*")
+                            }
+                        require(isLauncher || isFcarchiveView) { "Unapproved MainActivity intent-filter" }
+                    }
                     "androidx.profileinstaller.ProfileInstallReceiver" -> require(pairs.size == 1 &&
                         pairs.single().first == "action" && pairs.single().second in setOf(
                             "androidx.profileinstaller.action.INSTALL_PROFILE", "androidx.profileinstaller.action.SKIP_FILE",
@@ -819,19 +855,37 @@ private object ApprovedRouteContent {
 
 // fictional-data: policy snippets contain no user data.
 class ArchiveExportScopeTests {
-    @Test fun exportNamesAreConfinedAndImportViewerAndPassiveOpenRemainForbidden() {
+    @Test fun archiveExportImportViewerAndPassiveOpenExceptionsAreConfinedAndRejectMisuse() {
         val root="main/java/com/ignacioli/finecoach/"
         for(dir in listOf("core/archive","features/archiveexport","platform/files","features/students")) {
             ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt","ArchiveExportState ArchiveExportScreen")
-            for(token in listOf("ArchiveImportState","ArchiveViewerScreen","ACTION_VIEW","android.intent.action.VIEW")) {
+            for(token in listOf("ArchiveViewerScreen","ACTION_VIEW","android.intent.action.VIEW")) {
                 assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt",token) }
             }
         }
-        for(dir in listOf("core/archive","features/archiveexport")) {
-            ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt","FcpaCodec.encode(frames,password)")
+        for(dir in listOf("core/archive","features/archiveimport","platform/files")) {
+            ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt","ArchiveImportState FcpaCodec.decode(bytes,password)")
+            for(token in listOf("ArchiveViewerScreen","ACTION_VIEW","android.intent.action.VIEW","BackupFileCodec","FcbkCodec")) {
+                assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt",token) }
+            }
+        }
+        for(dir in listOf("features/archiveexport","features/students","features/history","features/backup")) {
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt","ArchiveImportState") }
             assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt","FcpaCodec.decode(bytes,password)") }
         }
+        for(dir in listOf("features/viewer")) {
+            ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt","ArchiveViewerScreen")
+            for(token in listOf("FcpaCodec.decode(bytes,password)","ACTION_VIEW","BackupFileCodec")) {
+                assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("$root$dir/Fictional.kt",token) }
+            }
+        }
+        ScopeBoundaryPolicy.validateSource("${root}S1App.kt","ArchiveImportState ArchiveViewerScreen")
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("${root}S1App.kt","ACTION_VIEW") }
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("${root}S1App.kt","FcpaCodec.decode(bytes,password)") }
+        ScopeBoundaryPolicy.validateSource("${root}MainActivity.kt","Intent.ACTION_VIEW")
+        ScopeBoundaryPolicy.validateSource("main/AndroidManifest.xml","""<action android:name="android.intent.action.VIEW" /><data android:scheme="content" android:host="*" android:pathPattern=".*\\.fcarchive" />""")
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("main/AndroidManifest.xml","""<action android:name="android.intent.action.VIEW" /><data android:scheme="content" android:host="*" android:pathPattern=".*\\.fcbackup" />""") }
         assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("${root}features/history/Fictional.kt","ArchiveExportScreen") }
-        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("main/AndroidManifest.xml","<action android:name=\"android.intent.action.VIEW\" />") }
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("${root}features/students/Fictional.kt","ArchiveViewerScreen") }
     }
 }

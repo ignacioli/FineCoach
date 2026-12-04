@@ -1115,7 +1115,7 @@ fun registerVisualGate(taskName: String, suite: String, expectedTests: Int): Tas
 val screenshotGate = registerVisualGate("s0G5", "ComponentScreenshotTests", 1)
 // P7 is capture-only: captureToImage writes sheets without invoking a comparator.
 registerVisualGate("p4SharePreviewConformance", "SharePreviewConformanceTests", 1)
-registerVisualGate("p7SideBySide", "P7SideBySideTests", 43).configure {
+registerVisualGate("p7SideBySide", "P7SideBySideTests", 50).configure {
     outputs.dir(layout.buildDirectory.dir("outputs/p7"))
 }
 val visualBaselineBefore = mutableMapOf<String, String>()
@@ -1148,7 +1148,7 @@ registerVisualGate("p4AppointmentEditorConformance", "AppointmentEditorConforman
 registerVisualGate("p4SessionDetailConformance", "SessionDetailConformanceTests", 1)
 registerVisualGate("p4TrendsConformance", "TrendsConformanceTests", 1)
 
-val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests")
+val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests")
 val entryLayoutGate = tasks.register<Test>("s0G4") {
     group = "verification"
     description = "Reusable entry and layout assertion fixtures"

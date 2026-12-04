@@ -20,3 +20,5 @@ check_circle_filled | outlined/400 | checkmark.circle.fill | feature:session-exe
 star_filled | outlined/400 | star.fill | DS-LIST-ROW | integrated
 notifications | outlined/300 | bell | DS-HUB-ROW | integrated
 lock_filled | outlined/400 | lock.fill | feature:archive-exclusion-note | integrated
+person | outlined/300 | person | DS-HUB-ROW | integrated
+download | outlined/300 | arrow.down.doc | DS-HUB-ROW | integrated

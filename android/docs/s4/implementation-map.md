@@ -103,3 +103,25 @@ Phase 5 最终结果（r6 / S4-D27）：全量1416/0/0/0，s0Conformance 1/0/0/0
 结果：两项实现缺口已补齐；最终门禁计数见 T042 r2；画板项 0，剩余实现项 0，host / owner approval PENDING。
 
 r2 最终：全量1414/2/0/0（旧 S3 预期 + inventory 20→21 计数差异）；G2 替代40/0/0/0及66/0/0/0，G3 42、G4 30、P7 43、S4 core 1、s0Conformance 1、G1 40均0 failures/errors/skips。S4 render hash与r1相同；T041实现PASS，整体验收PENDING；额外FAIL按要求只报告。
+
+## Phase 6a · T050–T051
+
+分类与来源：C（已批准 M2 画板与 S4-D28 的实现）；目标为 `design/m2-hifi/screens/M2-07..10` 与 `M2-19a/b` 及 AD-11。
+范围：复用 `DS-PAGE-HEADER` / `DS-PAGE-SECONDARY` / `DS-HUB-ROW` / `DS-LIST-ROW` / `DS-TEXT-FIELD` / `DS-BUTTON` / `DS-INLINE-RESULT` / `FcStatusLabel` / `FcSectionLabel`；无新 token、共享组件、Room schema 变更或导航过渡；`ViewerRoot` 仅为不含教练写用例的 T050 占位。
+设计决策：安装态不持久化，`backup_settings` 写入 `onboarding.completed`（`typedValue='true'`, `schemaVersion=1`，随 FCBK section 8 备份/恢复）；快照落 `<filesDir>/archive-viewer/` 原子指针切换；`M2-07` 按 AD-01 接入 `outlined/300` `ic_ms_person`（`person`）与 `ic_ms_download`（`arrow.down.doc`），assets 计数 21→23。
+实现与检查：下表为 Phase 6a visible entry / layout map，测试均使用 Compose v2 rule；`ComponentCatalogTests` 6/0、P7 50/0、G3 42/0、G4 34/0（含新 suite 4/0）、FcbkGolden 5/0、FcpaGolden 4/0、ScopeBoundary 25/0、Capability 10/0、InstallStateResolver 8/0、ArchiveImportUseCases 4/0、全量 `testDebugUnitTest` 1433/0。
+结果：T050 / T051 修复轮（含 M2-07 图标）代码与单测门禁 PASS；真机 SAF/ACTION_VIEW、宿主 `lint`/`assembleDebug` 与 L3 视觉对照仍 PENDING。
+
+| task | screen | visible control | testTag | mutation | width owner | test |
+|---|---|---|---|---|---|---|
+| T050/T051 | M2-07 | Coach 使用 | first-launch-coach | 写入 `backup_settings` `onboarding.completed` 并进今日 | FcHubRow / first-launch-content | ArchiveImportEntryLayoutTests.firstLaunchChoiceHasTwoFullWidthOptionsAndPickerCancelLeavesNoError |
+| T051 | M2-07 | 导入个人训练档案 | first-launch-import | 仅切入导入页 | FcHubRow / first-launch-content | 同上 |
+| T051 | M2-08a/b | 档案文件 | archive-import-file | SAF 只读选择；取消就地保持 | FcLabelValueRow / archive-import-content | ArchiveImportEntryLayoutTests.importPickCancelPasswordRetryAndSummaryAreVisibleAndFullWidth |
+| T051 | M2-08a/b | 输入档案密码 | archive-import-password | 仅内存口令；成功或离开清空 | FcTextField / archive-import-content | 同上 |
+| T051 | M2-08a | 导入 | archive-import-submit | 内存解码（含 magic 拒绝非档案）+ `ArchiveSnapshotStore.commit` | FcButton / archive-import-content | 同上 |
+| T051 | M2-08b | 失败内联提示 / 重试 | archive-import-failure / archive-import-result-retry | 重试重新解码 | FcInlineResult / archive-import-content | 同上 |
+| T051 | M2-10 | 开始查看 | archive-summary-start | 重载安装态进入 `ViewerRoot` | FcButton / FcPageSecondary | 同上 |
+| T051 | M2-09 | 知道了 / 顶栏返回 | archive-blocked-acknowledge / archive-blocked-header-back | 无读取、无写操作，关闭说明 | FcButton / archive-blocked-content | ArchiveImportEntryLayoutTests.blockedCoachScreenAndReplaceConfirmCancelAreVisibleAndFullWidth |
+| T051 | M2-19b | 档案文件 / 密码 / 导入 / 拒绝提示 / 重试 | archive-replace-file / archive-replace-password / archive-replace-submit / archive-replace-failure / archive-replace-result-retry | `prepareReplacement`（策略/magic 拒绝均不改旧快照）；重试重新解码 | FcLabelValueRow / FcTextField / FcButton / archive-replace-content | 同上 |
+| T051 | M2-19a | 返回（取消）/ 替换为新档案 | archive-replace-confirm-header-back / archive-replace-confirm | 取消丢弃候选；确认原子切换快照 | FcPageHeader / FcButton / archive-replace-confirm-content | 同上 |
+| T051 | `ACTION_VIEW`（无后缀 `content://` / `.fcarchive`） | 系统打开分流 | `MainActivity` -> `S1Root` | unselected 预填导入（解码按 magic 校验）；coach 直接拦截 M2-09 | — | ArchiveImportEntryLayoutTests.actionViewFcarchiveIntentOpensBlockedForCoachAndPrefilledImportForUnselected |

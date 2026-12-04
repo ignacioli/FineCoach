@@ -58,7 +58,68 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], qualifiers = "zh-rCN-w390dp-h844dp-notnight-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class P7SideBySideTests {
-    @get:org.junit.Rule(order = 0) val insightPrivacy: org.junit.rules.TestRule = InsightTestPrivacyRule(setOf("insightsList", "insightsSwipe", "s4ArchiveSelectionDefault", "s4ArchiveSelectionPartial", "s4ArchivePreview", "s4ArchiveWarning", "s4ArchiveMismatch", "s4ArchiveGenerated", "s4ArchiveHanded", "s4ArchiveCancelled", "s4ArchiveFailed"))
+    @get:org.junit.Rule(order = 0) val insightPrivacy: org.junit.rules.TestRule = InsightTestPrivacyRule(setOf("insightsList", "insightsSwipe", "s4ArchiveSelectionDefault", "s4ArchiveSelectionPartial", "s4ArchivePreview", "s4ArchiveWarning", "s4ArchiveMismatch", "s4ArchiveGenerated", "s4ArchiveHanded", "s4ArchiveCancelled", "s4ArchiveFailed", "s4FirstLaunchChoice", "s4ImportFileSelected", "s4ImportFailed", "s4ImportBlocked", "s4ImportSummary", "s4ReplaceConfirm", "s4ReplaceRejected"))
+    @Test fun s4FirstLaunchChoice() = measure("M2-07-first-launch-choice", "FirstLaunchChoiceScreen", "全新空安装态", "已按 AD-01 接入 outlined/300 的 ic_ms_person 与 ic_ms_download；P7 capture 不代表视觉验收。", designPath = "design/m2-hifi/screens/M2-07-first-launch-choice.png") {
+        show { com.ignacioli.finecoach.features.archiveimport.FirstLaunchChoiceScreen({}, {}) }
+        "first-launch-import"
+    }
+    @Test fun s4ImportFileSelected() = measure("M2-08a-import-file-selected", "ArchiveImportScreen", "虚构 .fcarchive 已选 + 密码已输入", "仅展示待导入表单态，不触发实际解码。", designPath = "design/m2-hifi/screens/M2-08a-import-file-selected.png") {
+        val state = com.ignacioli.finecoach.features.archiveimport.ArchiveImportState(
+            archiveImportUseCases(fictionalFcpaBytes()),
+            com.ignacioli.finecoach.platform.files.SelectedArchiveFile("file:///tmp/fictional.fcarchive", "虚构训练档案-20260925-1030.fcarchive"),
+        ).apply { password = "fictional-pass" }
+        show { com.ignacioli.finecoach.features.archiveimport.ArchiveImportScreen(state, ZoneId.of("Asia/Shanghai"), {}, {}, {}) }
+        "archive-import-submit"
+    }
+    @Test fun s4ImportFailed() = measure("M2-08b-import-failed", "ArchiveImportScreen", "虚构 .fcarchive + 错误口令提交后", "内联失败提示复用 FcInlineResult（含重试按钮）。", designPath = "design/m2-hifi/screens/M2-08b-import-failed.png") {
+        val state = com.ignacioli.finecoach.features.archiveimport.ArchiveImportState(
+            archiveImportUseCases(fictionalFcpaBytes()),
+            com.ignacioli.finecoach.platform.files.SelectedArchiveFile("file:///tmp/fictional.fcarchive", "虚构训练档案-20260925-1030.fcarchive"),
+        )
+        state.password = "wrong-fictional-pass"
+        kotlinx.coroutines.runBlocking { state.submit() }
+        show { com.ignacioli.finecoach.features.archiveimport.ArchiveImportScreen(state, ZoneId.of("Asia/Shanghai"), {}, {}, {}) }
+        "archive-import-failure"
+    }
+    @Test fun s4ImportBlocked() = measure("M2-09-import-blocked", "ArchiveImportBlockedScreen", "教练安装态从外部打开 .fcarchive", "不读取文件内容；顶部返回与底部「知道了」均返回。", designPath = "design/m2-hifi/screens/M2-09-import-blocked.png") {
+        show { com.ignacioli.finecoach.features.archiveimport.ArchiveImportBlockedScreen({}) }
+        "archive-blocked-acknowledge"
+    }
+    @Test fun s4ImportSummary() = measure("M2-10-import-summary", "ArchiveImportSummaryScreen", "虚构档案解码并写入快照后摘要", "展示来源编号、快照时间与包含内容；底部「开始查看」进入查看模式。", designPath = "design/m2-hifi/screens/M2-10-import-summary.png") {
+        val state = com.ignacioli.finecoach.features.archiveimport.ArchiveImportState(
+            archiveImportUseCases(fictionalFcpaBytes()),
+            com.ignacioli.finecoach.platform.files.SelectedArchiveFile("file:///tmp/fictional.fcarchive", "虚构训练档案-20260925-1030.fcarchive"),
+        )
+        state.password = "fictional-pass"
+        kotlinx.coroutines.runBlocking { state.submit() }
+        show { com.ignacioli.finecoach.features.archiveimport.ArchiveImportScreen(state, ZoneId.of("Asia/Shanghai"), {}, {}, {}) }
+        "archive-summary-start"
+    }
+    @Test fun s4ReplaceConfirm() = measure("M2-19a-replace-confirm", "ArchiveReplaceConfirmScreen", "viewer 态提交同来源、同学员、严格更新的虚构档案", "并排对比当前档案与新档案，确认后原子切换。", designPath = "design/m2-hifi/screens/M2-19a-replace-confirm.png") {
+        val existingBytes = fictionalFcpaBytes(Instant.parse("2026-09-25T10:30:00Z"))
+        val existing = com.ignacioli.finecoach.core.archive.ArchiveSnapshot.fromFrames(com.ignacioli.finecoach.core.interop.fcpa.FcpaCodec.decode(existingBytes, "fictional-pass"))
+        val newerBytes = fictionalFcpaBytes(Instant.parse("2026-09-26T10:30:00Z"))
+        val state = com.ignacioli.finecoach.features.archiveimport.ArchiveReplaceState(
+            archiveImportUseCases(newerBytes, existingSnapshot = existing),
+            com.ignacioli.finecoach.platform.files.SelectedArchiveFile("file:///tmp/fictional-newer.fcarchive", "虚构训练档案-20260926-1030.fcarchive"),
+        )
+        state.password = "fictional-pass"
+        kotlinx.coroutines.runBlocking { state.submit() }
+        show { com.ignacioli.finecoach.features.archiveimport.ArchiveReplaceScreen(state, ZoneId.of("Asia/Shanghai"), {}, {}) }
+        "archive-replace-confirm"
+    }
+    @Test fun s4ReplaceRejected() = measure("M2-19b-replace-rejected", "ArchiveReplaceScreen", "viewer 态提交快照时间未更新的虚构档案", "原快照保持不变，展示拒绝原因与重试按钮。", designPath = "design/m2-hifi/screens/M2-19b-replace-rejected.png") {
+        val existingBytes = fictionalFcpaBytes(Instant.parse("2026-09-25T10:30:00Z"))
+        val existing = com.ignacioli.finecoach.core.archive.ArchiveSnapshot.fromFrames(com.ignacioli.finecoach.core.interop.fcpa.FcpaCodec.decode(existingBytes, "fictional-pass"))
+        val state = com.ignacioli.finecoach.features.archiveimport.ArchiveReplaceState(
+            archiveImportUseCases(existingBytes, existingSnapshot = existing),
+            com.ignacioli.finecoach.platform.files.SelectedArchiveFile("file:///tmp/fictional-same.fcarchive", "虚构训练档案-20260925-1030.fcarchive"),
+        )
+        state.password = "fictional-pass"
+        kotlinx.coroutines.runBlocking { state.submit() }
+        show { com.ignacioli.finecoach.features.archiveimport.ArchiveReplaceScreen(state, ZoneId.of("Asia/Shanghai"), {}, {}) }
+        "archive-replace-failure"
+    }
     @Test fun s4ArchiveSelectionDefault() = archiveCapture("M2-02a-export-selection-default") { }
     @Test fun s4ArchiveSelectionPartial() = archiveCapture("M2-02b-export-selection-expanded-partial") { it.expand(1); it.expand(2); it.toggleMetric("fictional-metric") }
     @Test fun s4ArchivePreview() = archiveCapture("M2-03-export-preview") { kotlinx.coroutines.runBlocking { it.preview() } }
@@ -85,6 +146,71 @@ class P7SideBySideTests {
         val state=archiveFixture(); releaseFixture=state::leave; prepare(state)
         show { com.ignacioli.finecoach.features.archiveexport.ArchiveExportScreen(state,{}, {}, {}) }
         "archive-content"
+    }
+    private fun fictionalFcpaBytes(snapshotAt: Instant = Instant.parse("2026-09-25T10:30:00Z")): ByteArray {
+        val frames = com.ignacioli.finecoach.core.archive.ArchiveProjection.frames(
+            source = com.ignacioli.finecoach.core.archive.ArchiveSource(
+                student = com.ignacioli.finecoach.core.archive.ArchiveStudent("虚构学员", "male"),
+                sessions = listOf(
+                    com.ignacioli.finecoach.core.archive.ArchiveSession(
+                        completedAtUTC = snapshotAt.minusSeconds(3600),
+                        localDate = "2026-09-25",
+                        durationMinutes = 45,
+                        trainingFocus = listOf("chest"),
+                        summary = null,
+                        sections = listOf(
+                            com.ignacioli.finecoach.core.archive.ArchiveSection(
+                                name = null,
+                                exercises = listOf(
+                                    com.ignacioli.finecoach.core.archive.ArchiveExercise(
+                                        identity = null,
+                                        kind = "oneOff",
+                                        isAssisted = false,
+                                        name = "虚构卧推",
+                                        catalog = null,
+                                        recordMode = "reps",
+                                        sets = listOf(com.ignacioli.finecoach.core.archive.ArchiveSet("repetitions", "none", repetitionCount = "8")),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+                bodyMetrics = emptyList(),
+            ),
+            selection = com.ignacioli.finecoach.core.archive.ArchiveSelection(
+                setOf(
+                    com.ignacioli.finecoach.core.archive.ArchiveModule.displayName,
+                    com.ignacioli.finecoach.core.archive.ArchiveModule.trainingRecords,
+                ),
+            ),
+            identity = com.ignacioli.finecoach.core.archive.ArchiveIdentity(
+                UUID.fromString("11111111-1111-4111-8111-111111111111"),
+                UUID.fromString("22222222-2222-4222-8222-222222222222"),
+            ),
+            now = snapshotAt,
+        )
+        return com.ignacioli.finecoach.core.interop.fcpa.FcpaCodec.encode(frames, "fictional-pass")
+    }
+    private fun archiveImportUseCases(
+        bytes: ByteArray,
+        existingSnapshot: com.ignacioli.finecoach.core.archive.ArchiveSnapshot? = null,
+    ): com.ignacioli.finecoach.core.archive.ArchiveImportUseCases {
+        val dir = File(
+            ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir,
+            "p7-archive-import-${UUID.randomUUID()}",
+        ).apply { mkdirs() }
+        releaseFixture = { dir.deleteRecursively() }
+        val store = com.ignacioli.finecoach.core.archive.ArchiveSnapshotStore(dir).apply {
+            if (existingSnapshot != null) commit(existingSnapshot)
+        }
+        val resolver = InstallStateResolver(store, object : CoachInstallProbe {
+            override suspend fun read() = CoachInstallSnapshot(onboardingCompleted = false, hasWorkData = false)
+        })
+        val reader = object : com.ignacioli.finecoach.platform.files.ArchiveFileReader {
+            override suspend fun read(file: com.ignacioli.finecoach.platform.files.SelectedArchiveFile) = bytes.copyOf()
+        }
+        return com.ignacioli.finecoach.core.archive.ArchiveImportUseCases(store, resolver, reader)
     }
     @Test fun s4ShareSettings() = measure("28-share-settings-v2", "ShareReportSettingsScreen", "虚构王小明，固定时区与完成 session", "组数据计算得到 139 次；本节收获沿用 S3 输出；新增开关依 task。", designPath="design/m1-b-hifi/screens/28-share-settings-v2.png") {
         val f=ShareReportFixture(); val state=f.state()

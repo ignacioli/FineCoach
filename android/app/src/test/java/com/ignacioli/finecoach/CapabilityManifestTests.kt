@@ -53,9 +53,32 @@ internal object CapabilityPolicy {
         require(receiver.attr("permission") == "android.permission.DUMP") { "Library profile receiver must require DUMP" }
         val launcher = external.single { it.tagName == "activity" }
         val filters = MergedPrivacyInputs.children(launcher).filter { it.tagName == "intent-filter" }
-        require(filters.size == 1)
-        require(MergedPrivacyInputs.children(filters.single()).map { it.tagName to it.attr("name") }.toSet() == setOf(
-            "action" to "android.intent.action.MAIN", "category" to "android.intent.category.LAUNCHER"))
+        require(filters.size == 3)
+        val mainFilters = filters.filter { f ->
+            MergedPrivacyInputs.children(f).map { it.tagName to it.attr("name") }.toSet() == setOf(
+                "action" to "android.intent.action.MAIN", "category" to "android.intent.category.LAUNCHER")
+        }
+        require(mainFilters.size == 1)
+        val viewFilters = filters - mainFilters.single()
+        require(viewFilters.size == 2)
+        val mimeFlags = viewFilters.map { filter ->
+            val children = MergedPrivacyInputs.children(filter)
+            val nonData = children.filter { it.tagName != "data" }.map { it.tagName to it.attr("name") }.toSet()
+            require(nonData == setOf(
+                "action" to "android.intent.action.VIEW",
+                "category" to "android.intent.category.DEFAULT",
+                "category" to "android.intent.category.BROWSABLE",
+            ))
+            val dataNodes = children.filter { it.tagName == "data" }
+            require(dataNodes.size == 2)
+            require(dataNodes.map { it.attr("scheme") }.toSet() == setOf("content", "file"))
+            require(dataNodes.all { it.attr("host") == "*" && it.attr("pathPattern") == ".*\\\\.fcarchive" })
+            require(dataNodes.none { it.attr("pathPattern").contains("fcbackup", ignoreCase = true) })
+            val mimes = dataNodes.map { it.attr("mimeType") }.toSet()
+            require(mimes == setOf("*/*") || mimes == setOf(""))
+            mimes == setOf("*/*")
+        }.toSet()
+        require(mimeFlags == setOf(true, false))
         require(components.filter { it !== launcher && it !== receiver }.all { it.attr("exported") == "false" })
         val roomService = components.single { it.tagName == "service" && it.attr("name") == "androidx.room.MultiInstanceInvalidationService" }
         require(roomService.attr("exported") == "false") { "Room invalidation service must not be exported" }
@@ -131,5 +154,20 @@ class CapabilityManifestTests {
         activity.setAttributeNS(MergedPrivacyInputs.ANDROID, "android:exported", "false")
         manifest.getElementsByTagName("application").item(0).appendChild(activity)
         assertThrows(IllegalArgumentException::class.java) { CapabilityPolicy.validate(manifest, "release") }
+    }
+    @Test fun rejectsFcbackupOrHttpViewIntentFilterFixture() {
+        for (dataXml in listOf(
+            """<data android:scheme="content" android:host="*" android:pathPattern=".*\\.fcbackup" />""",
+            """<data android:scheme="https" android:host="example.invalid" android:pathPattern=".*\\.fcarchive" />""",
+        )) {
+            val manifest = MergedPrivacyInputs.manifest("debug")
+            val main = MergedPrivacyInputs.children(manifest.getElementsByTagName("application").item(0) as Element)
+                .single { it.tagName == "activity" && it.getAttributeNS(MergedPrivacyInputs.ANDROID, "name") == "com.ignacioli.finecoach.MainActivity" }
+            val fragment = MergedPrivacyInputs.parse(
+                "<root xmlns:android=\"${MergedPrivacyInputs.ANDROID}\"><intent-filter><action android:name=\"android.intent.action.VIEW\" /><category android:name=\"android.intent.category.DEFAULT\" /><category android:name=\"android.intent.category.BROWSABLE\" />$dataXml</intent-filter></root>",
+            )
+            main.appendChild(manifest.ownerDocument.importNode(fragment.firstChild, true))
+            assertThrows(IllegalArgumentException::class.java) { CapabilityPolicy.validate(manifest, "debug") }
+        }
     }
 }

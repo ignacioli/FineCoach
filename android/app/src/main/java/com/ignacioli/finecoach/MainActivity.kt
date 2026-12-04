@@ -33,6 +33,10 @@ class MainActivity : ComponentActivity() {
         private set
     var notificationPermissionRevision by mutableIntStateOf(0)
         private set
+    var pendingArchiveUri by mutableStateOf<String?>(null)
+        private set
+    var archiveOpenRevision by mutableIntStateOf(0)
+        private set
     internal val permissionProgress = NotificationPermissionProgress()
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         permissionProgress.complete(); notificationPermissionRevision = permissionProgress.revision
@@ -41,6 +45,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) { permissionProgress.begin(); notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
     }
     fun consumeRestNotificationRoute() { restNotificationSessionID = null }
+    fun consumePendingArchiveUri() { pendingArchiveUri = null }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent); setIntent(intent)
         applyLaunchIntent(intent)
@@ -49,6 +54,15 @@ class MainActivity : ComponentActivity() {
         showS0Shell = intent?.getBooleanExtra(EXTRA_S0_SHELL, false) == true
         if (com.ignacioli.finecoach.notifications.AppointmentReminders.parse(intent) != null) { appointmentNotificationRevision++; restNotificationSessionID = null }
         RestNotificationRoute.deliver(intent) { restNotificationSessionID = it; showS0Shell = false }
+        if (intent?.action == Intent.ACTION_VIEW) {
+            val raw = intent.dataString
+            val scheme = intent.scheme?.lowercase()
+            if (raw != null && scheme in setOf("content", "file")) {
+                pendingArchiveUri = raw
+                archiveOpenRevision++
+                showS0Shell = false
+            }
+        }
     }
     internal lateinit var privacyCover: PrivacyCoverPolicy
         private set
