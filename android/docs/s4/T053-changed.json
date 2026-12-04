@@ -1,0 +1,12 @@
+[
+  {
+    "id": "M2-11-viewer-home-s4",
+    "kind": "NEW_CORE_SCREEN_STRICT_PASS_PENDING_OWNER_APPROVAL",
+    "design": "design/m2-hifi/screens/M2-11-viewer-home-s4.png",
+    "actual": "android/app/build/outputs/conformance/M2-11-viewer-home-s4/M2-11-viewer-home-s4.android.png",
+    "lockedSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "actualSha256": "d991347c6090ab51a1c9c1699b5a8480fd0e8e4b2f158d34ae312b2fa8edd6cf",
+    "approvedAt": "PENDING",
+    "decision": "S4-D28 (strict PASS; awaiting owner L3 approval & baseline lock)"
+  }
+]

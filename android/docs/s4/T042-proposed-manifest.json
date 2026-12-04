@@ -1,0 +1,13 @@
+{
+  "id": "26-student-detail-s4",
+  "status": "APPROVED",
+  "decision": "S4-D27",
+  "approvedAt": "2026-12-04",
+  "designSha256": "a115ef3ca59cd0ada10183bfa5611e01cecfbb13c8da6239de0404b2f7b2b705",
+  "layersSha256": "c872e4bdade2987c4703c60a94d7c30e2790939b857049332e2629dd1622c649",
+  "sha256": "fd8d7bec52a851126771e30879a3615c3930566dc71338157b550834f93bbc05",
+  "strictPassed": true,
+  "manualExceptionRatio": 0.015625,
+  "replaces": "26-student-detail-s3",
+  "task": "p4StudentDetailS4Conformance"
+}

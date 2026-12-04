@@ -74,10 +74,12 @@ fun BodyDataScreen(state: BodyDataState, onBack: () -> Unit) {
                 else FcText("记下第一条后，这里会显示变化", Modifier.testTag("body-empty"), style = FcTypography.caption, color = FcColors.textSecondary)
                 Column(Modifier.fillMaxWidth().testTag("body-history")) {
                     state.history.forEach { measurement ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            FcText(measurement.localCalendarDay.toString(), Modifier.weight(1f).testTag("body-day-${measurement.id}"),
-                                style = FcTypography.body, color = FcColors.textPrimary)
-                            FcText(state.measurementLabel(measurement), Modifier.testTag("body-history-value-${measurement.id}"), style = FcTypography.callout)
+                        BodyMetricHistoryRow(
+                            dateText = measurement.localCalendarDay.toString(),
+                            valueText = state.measurementLabel(measurement),
+                            dateTag = "body-day-${measurement.id}",
+                            valueTag = "body-history-value-${measurement.id}",
+                        ) {
                             FcButton("删除", Modifier.weight(1f).testTag("body-delete-${measurement.id}")) { state.pendingDelete = measurement.id }
                         }
                     }
@@ -108,15 +110,42 @@ fun BodyDataScreen(state: BodyDataState, onBack: () -> Unit) {
 
 /** Feature-owned value columns from the approved body-data anatomy. */
 @Composable
-private fun BodyMetricValueRow(row: BodyRow, onClick: () -> Unit) {
+private fun BodyMetricValueRow(row: BodyRow, onClick: () -> Unit) =
+    BodyMetricValueRow(row.metric.name.value, row.value, row.unit, row.metric.id.toString(), onClick = onClick)
+
+@Composable
+fun BodyMetricValueRow(
+    name: String,
+    value: String,
+    unit: String,
+    idSuffix: String,
+    tagPrefix: String = "body",
+    onClick: () -> Unit,
+) {
     Row(Modifier.fillMaxWidth().heightIn(min = FcComponentMetrics.row)
-        .clickable(onClick = onClick).testTag("body-open-${row.metric.id}")
+        .clickable(onClick = onClick).testTag("$tagPrefix-open-$idSuffix")
         .padding(vertical = FcSpacing.space3)) {
-        FcText(row.metric.name.value, Modifier.weight(1f).alignByBaseline(),
+        FcText(name, Modifier.weight(1f).alignByBaseline(),
             style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
-        FcText(row.value, Modifier.width(FcSpacing.space8 * 2 + FcSpacing.space6 + FcSpacing.space1 / 2).alignByBaseline().testTag("body-number-${row.metric.id}"),
+        FcText(value, Modifier.width(FcSpacing.space8 * 2 + FcSpacing.space6 + FcSpacing.space1 / 2).alignByBaseline().testTag("$tagPrefix-number-$idSuffix"),
             style = FcTypography.numeralLarge, color = FcColors.textPrimary)
-        FcText(row.unit, Modifier.width(FcSpacing.space8 * 2 + FcSpacing.space4 + FcSpacing.space1).alignByBaseline().testTag("body-row-unit-${row.metric.id}"),
+        FcText(unit, Modifier.width(FcSpacing.space8 * 2 + FcSpacing.space4 + FcSpacing.space1).alignByBaseline().testTag("$tagPrefix-row-unit-$idSuffix"),
             style = FcTypography.caption, color = FcColors.textSecondary)
+    }
+}
+
+@Composable
+fun BodyMetricHistoryRow(
+    dateText: String,
+    valueText: String,
+    dateTag: String,
+    valueTag: String,
+    modifier: Modifier = Modifier,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        FcText(dateText, Modifier.weight(1f).testTag(dateTag), style = FcTypography.body, color = FcColors.textPrimary)
+        FcText(valueText, Modifier.testTag(valueTag), style = FcTypography.callout)
+        trailing()
     }
 }

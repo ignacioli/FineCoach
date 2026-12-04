@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "toleranceDp": 2,
+  "originOffsetY": -52,
+  "originRule": "S1-D50 measured platform-content origin (matches 01-today-s3.map.json); top flow only; M2-11 board 390x844.",
+  "viewport": {
+    "widthDp": 390,
+    "heightDp": 844,
+    "density": 2,
+    "fontScale": 1,
+    "locale": "zh-CN"
+  },
+  "elements": []
+}

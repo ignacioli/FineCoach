@@ -17,8 +17,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.compose.*
 import com.ignacioli.finecoach.core.application.*
+import com.ignacioli.finecoach.core.archive.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.designsystem.*
+import com.ignacioli.finecoach.features.archiveimport.*
+import com.ignacioli.finecoach.features.onboarding.OnboardingWelcomeScreen
+import com.ignacioli.finecoach.features.viewer.ViewerRoot
 import com.ignacioli.finecoach.features.students.*
 import com.ignacioli.finecoach.features.packages.*
 import com.ignacioli.finecoach.features.exercises.*
@@ -45,37 +49,282 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.conflate
 
+private enum class UnselectedFlow {
+    CHOICE,
+    IMPORT,
+    WELCOME,
+    FIRST_STUDENT,
+}
+
 @Composable
 fun S1Root(activity: MainActivity) {
     val context = LocalContext.current
+    val archiveStore = remember(context) { ArchiveSnapshotStore.defaultStore(context) }
+    val archiveFiles = com.ignacioli.finecoach.platform.files.rememberArchiveImportFiles(context)
     var graph by remember { mutableStateOf<S1AppGraph?>(null) }
+    var installState by remember { mutableStateOf<InstallState?>(null) }
+    var viewerSnapshot by remember { mutableStateOf<ArchiveSnapshot?>(null) }
+    var unselectedFlow by remember { mutableStateOf(UnselectedFlow.CHOICE) }
+    var onboardingBusy by remember { mutableStateOf(false) }
+    var onboardingError by remember { mutableStateOf<String?>(null) }
+    var postOnboardingRoute by remember { mutableStateOf<String?>(null) }
+    var viewerReplaceRequested by remember { mutableStateOf(false) }
+    var viewerEpoch by remember { mutableIntStateOf(0) }
+    var activeOpen by remember { mutableStateOf<Pair<String, ArchiveOpenDestination>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
+    val rootScope = rememberCoroutineScope()
+
+    fun makeUseCases(): ArchiveImportUseCases {
+        val probe = graph?.let { RoomCoachInstallProbe(it.database) } ?: object : CoachInstallProbe {
+            override suspend fun read(): CoachInstallSnapshot = throw IllegalStateException("Coach database unavailable")
+        }
+        return ArchiveImportUseCases(archiveStore, InstallStateResolver(archiveStore, probe), archiveFiles)
+    }
+
+    suspend fun reloadInstallState() {
+        val openedGraph = graph
+        val probe = openedGraph?.let { RoomCoachInstallProbe(it.database) } ?: object : CoachInstallProbe {
+            override suspend fun read(): CoachInstallSnapshot = throw IllegalStateException("Coach database unavailable")
+        }
+        val state = withContext(Dispatchers.IO) { InstallStateResolver(archiveStore, probe).resolve() }
+        viewerSnapshot = if (state == InstallState.VIEWER) withContext(Dispatchers.IO) { archiveStore.load() } else null
+        installState = state
+        failed = false
+    }
+
     LaunchedEffect(attempt, S1Runtime.graphRevision) {
         try { withContext(Dispatchers.IO) { com.ignacioli.finecoach.storage.backup.FileFlowJanitor.cleanup(context) } }
         catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-        catch (_: Exception) { failed = true; return@LaunchedEffect }
-        when (val result = S1Runtime.open(context)) {
-            is ApplicationResult.Failure -> failed = true
-            is ApplicationResult.Success -> { graph = result.value; failed = false }
+        catch (_: Exception) { failed = true; installState = null; return@LaunchedEffect }
+        val opened = when (val result = S1Runtime.open(context)) {
+            is ApplicationResult.Failure -> null
+            is ApplicationResult.Success -> result.value
+        }
+        graph = opened
+        try {
+            reloadInstallState()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed = true
+            installState = null
+            viewerSnapshot = null
         }
     }
+
+    fun completeOnboarding(route: String) {
+        val currentGraph = graph ?: return
+        if (onboardingBusy) return
+        onboardingBusy = true
+        onboardingError = null
+        rootScope.launch {
+            try {
+                withContext(Dispatchers.IO) { RoomCoachInstallProbe.markOnboardingCompleted(currentGraph.database) }
+                postOnboardingRoute = route
+                unselectedFlow = UnselectedFlow.CHOICE
+                reloadInstallState()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                onboardingError = "没有完成，再试一次。"
+            } finally {
+                onboardingBusy = false
+            }
+        }
+    }
+
+    val pendingUri = activity.pendingArchiveUri
+    LaunchedEffect(installState, activity.archiveOpenRevision, pendingUri) {
+        val currentState = installState ?: return@LaunchedEffect
+        val uri = pendingUri ?: return@LaunchedEffect
+        activeOpen = uri to ArchiveOpenRouter.destination(currentState)
+        activity.consumePendingArchiveUri()
+    }
+
     Box(Modifier.fillMaxSize()) {
-    graph?.let { value ->
-        LaunchedEffect(value) { value.reminders.permissionRequest.collect { if (it) { activity.requestRestNotificationPermission(); value.reminders.permissionRequest.value = false } } }
-        S1App(value, activity.restNotificationSessionID, activity::consumeRestNotificationRoute, activity.notificationPermissionRevision, activity.appointmentNotificationRevision, activity.permissionProgress.inFlight,
-            onDatabaseRestored = { database -> graph = S1Runtime.replace(database, context) })
-    } ?: if (!failed) FcLaunch(Modifier.testTag("s1-loading")) else FcPlatformShell({}, Modifier.testTag("s1-loading")) {
-        if (failed) {
-            FcText("没有完成，再试一次。", Modifier.testTag("s1-load-error"),
-                style = FcTypography.caption, color = FcColors.statusDestructive)
-            FcButton("重试", Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
+        when (installState) {
+            null -> if (!failed) FcLaunch(Modifier.testTag("s1-loading")) else FcPlatformShell({}, Modifier.testTag("s1-loading")) {
+                FcText("没有完成，再试一次。", Modifier.testTag("s1-load-error"),
+                    style = FcTypography.caption, color = FcColors.statusDestructive)
+                FcButton("重试", Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
+            }
+            InstallState.VIEWER -> if (viewerReplaceRequested) {
+                val useCases = remember(archiveStore, graph, archiveFiles) { makeUseCases() }
+                val replaceState = remember(useCases) { ArchiveReplaceState(useCases) }
+                DisposableEffect(replaceState) { onDispose { replaceState.leave() } }
+                LaunchedEffect(replaceState.replaced) {
+                    if (replaceState.replaced) {
+                        viewerReplaceRequested = false
+                        viewerEpoch++
+                        reloadInstallState()
+                    }
+                }
+                ArchiveReplaceScreen(
+                    state = replaceState,
+                    zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                    onPickFile = { rootScope.launch { replaceState.pickFile(archiveFiles) } },
+                    onBack = { viewerReplaceRequested = false },
+                )
+            } else {
+                viewerSnapshot?.let { snapshot ->
+                    key(viewerEpoch) {
+                        ViewerRoot(
+                            snapshot = snapshot,
+                            store = archiveStore,
+                            zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                            onImportNewer = { viewerReplaceRequested = true },
+                            onDeleted = {
+                                viewerReplaceRequested = false
+                                rootScope.launch { reloadInstallState() }
+                            },
+                        )
+                    }
+                }
+            }
+            InstallState.COACH -> graph?.let { value ->
+                LaunchedEffect(value) { value.reminders.permissionRequest.collect { if (it) { activity.requestRestNotificationPermission(); value.reminders.permissionRequest.value = false } } }
+                S1App(value, activity.restNotificationSessionID, activity::consumeRestNotificationRoute, activity.notificationPermissionRevision, activity.appointmentNotificationRevision, activity.permissionProgress.inFlight,
+                    initialRoute = postOnboardingRoute,
+                    onInitialRouteConsumed = { postOnboardingRoute = null },
+                    onDatabaseRestored = { database -> graph = S1Runtime.replace(database, context) })
+            }
+            InstallState.UNSELECTED -> when (unselectedFlow) {
+                UnselectedFlow.IMPORT -> {
+                    val useCases = remember(archiveStore, graph, archiveFiles) { makeUseCases() }
+                    val importState = remember(useCases) { ArchiveImportState(useCases) }
+                    DisposableEffect(importState) { onDispose { importState.leave() } }
+                    LaunchedEffect(importState.hostAction) {
+                        when (importState.hostAction) {
+                            ArchiveImportHostAction.NONE -> Unit
+                            ArchiveImportHostAction.BLOCKED, ArchiveImportHostAction.ALREADY_INSTALLED -> {
+                                unselectedFlow = UnselectedFlow.CHOICE
+                                runCatching { reloadInstallState() }
+                            }
+                        }
+                    }
+                    ArchiveImportScreen(
+                        state = importState,
+                        zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                        onPickFile = { rootScope.launch { importState.pickFile(archiveFiles) } },
+                        onBack = { unselectedFlow = UnselectedFlow.CHOICE },
+                        onStartViewing = {
+                            rootScope.launch {
+                                unselectedFlow = UnselectedFlow.CHOICE
+                                reloadInstallState()
+                            }
+                        },
+                    )
+                }
+                UnselectedFlow.WELCOME -> OnboardingWelcomeScreen(
+                    onAddFirstStudent = {
+                        onboardingError = null
+                        unselectedFlow = UnselectedFlow.FIRST_STUDENT
+                    },
+                    onSkip = { completeOnboarding(S1Routes.STUDENTS) },
+                    onBack = {
+                        onboardingError = null
+                        unselectedFlow = UnselectedFlow.CHOICE
+                    },
+                    busy = onboardingBusy,
+                    errorMessage = onboardingError,
+                )
+                UnselectedFlow.FIRST_STUDENT -> graph?.let { currentGraph ->
+                    val editor = remember(currentGraph) {
+                        StudentFeatureFactory.editorViewModel(StudentEditorMode.FirstCreate, currentGraph.students)
+                    }
+                    StudentEditorScreen(
+                        viewModel = editor,
+                        onCancel = {
+                            onboardingError = null
+                            unselectedFlow = UnselectedFlow.WELCOME
+                        },
+                        onSaved = { record ->
+                            completeOnboarding(
+                                if (record != null) S1Routes.studentDetail(record.studentID)
+                                else S1Routes.STUDENTS,
+                            )
+                        },
+                        sessionRepository = currentGraph.sessions,
+                        historyRepository = currentGraph.historyRepository,
+                        appointments = currentGraph.appointments,
+                        makeDeleteViewModel = { studentID ->
+                            StudentFeatureFactory.deleteViewModel(
+                                studentID,
+                                currentGraph.students,
+                                currentGraph.sessions,
+                                currentGraph.historyRepository,
+                                currentGraph.appointments,
+                            )
+                        },
+                    )
+                }
+                UnselectedFlow.CHOICE -> FirstLaunchChoiceScreen(
+                    onChooseCoach = {
+                        onboardingError = null
+                        unselectedFlow = UnselectedFlow.WELCOME
+                    },
+                    onChooseImport = { unselectedFlow = UnselectedFlow.IMPORT },
+                )
+            }
         }
-    }
-    if(S1Runtime.restoreInProgress) {
-        androidx.activity.compose.BackHandler { }
-        FcLaunch(Modifier.fillMaxSize().then(Modifier.clickable { }))
-    }
+
+        activeOpen?.let { (uri, destination) ->
+            when (destination) {
+                ArchiveOpenDestination.BLOCKED -> ArchiveImportBlockedScreen(onDismiss = { activeOpen = null })
+                ArchiveOpenDestination.IMPORT_PREFILLED -> {
+                    val useCases = remember(uri, archiveStore, graph, archiveFiles) { makeUseCases() }
+                    val importState = remember(uri, useCases) { ArchiveImportState(useCases) }
+                    LaunchedEffect(uri) { importState.selectFile(archiveFiles.describeExternal(uri)) }
+                    DisposableEffect(importState) { onDispose { importState.leave() } }
+                    LaunchedEffect(importState.hostAction) {
+                        when (importState.hostAction) {
+                            ArchiveImportHostAction.NONE -> Unit
+                            ArchiveImportHostAction.BLOCKED -> activeOpen = uri to ArchiveOpenDestination.BLOCKED
+                            ArchiveImportHostAction.ALREADY_INSTALLED -> {
+                                activeOpen = null
+                                runCatching { reloadInstallState() }
+                            }
+                        }
+                    }
+                    ArchiveImportScreen(
+                        state = importState,
+                        zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                        onPickFile = { rootScope.launch { importState.pickFile(archiveFiles) } },
+                        onBack = { activeOpen = null },
+                        onStartViewing = {
+                            rootScope.launch {
+                                activeOpen = null
+                                reloadInstallState()
+                            }
+                        },
+                    )
+                }
+                ArchiveOpenDestination.REPLACE_PREFILLED -> {
+                    val useCases = remember(uri, archiveStore, graph, archiveFiles) { makeUseCases() }
+                    val replaceState = remember(uri, useCases) { ArchiveReplaceState(useCases) }
+                    LaunchedEffect(uri) { replaceState.selectFile(archiveFiles.describeExternal(uri)) }
+                    DisposableEffect(replaceState) { onDispose { replaceState.leave() } }
+                    LaunchedEffect(replaceState.replaced) {
+                        if (replaceState.replaced) {
+                            activeOpen = null
+                            reloadInstallState()
+                        }
+                    }
+                    ArchiveReplaceScreen(
+                        state = replaceState,
+                        zone = graph?.zone ?: java.time.ZoneId.systemDefault(),
+                        onPickFile = { rootScope.launch { replaceState.pickFile(archiveFiles) } },
+                        onBack = { activeOpen = null },
+                    )
+                }
+            }
+        }
+
+        if(S1Runtime.restoreInProgress) {
+            androidx.activity.compose.BackHandler { }
+            FcLaunch(Modifier.fillMaxSize().then(Modifier.clickable { }))
+        }
     }
 }
 
@@ -112,6 +361,7 @@ private fun AfterStopResume(action: suspend () -> Unit) {
 
 @Composable
 fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNotification: () -> Unit = {}, permissionRevision: Int = 0, appointmentNotificationRevision: Int = 0, permissionInFlight: Boolean = false, readSavedReminderStatus: (suspend () -> ReminderSettingsState.Status)? = null,
+    initialRoute: String? = null, onInitialRouteConsumed: () -> Unit = {},
     onDatabaseRestored: suspend (com.ignacioli.finecoach.storage.FineCoachDatabase) -> Unit = {}) {
     val currentGraph by rememberUpdatedState(graph)
     val currentReopened by rememberUpdatedState(onDatabaseRestored)
@@ -127,6 +377,8 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     }
     val nav = rememberNavController()
     val navigator = remember(nav) { S1Navigator(nav) }
+    var reportSessionID by remember { mutableStateOf<SessionID?>(null) }
+    var archiveStudentID by remember { mutableStateOf<StudentID?>(null) }
     var recovered by remember(graph) { mutableStateOf(false) }
     var recoveryError by remember { mutableStateOf(false) }
     var recoveryAttempt by remember { mutableIntStateOf(0) }
@@ -160,6 +412,14 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
         if (permissionRevision != lastReminderPermissionRevision) {
             lastReminderPermissionRevision = permissionRevision
             reminderRequests.trySend(Unit)
+        }
+    }
+    LaunchedEffect(recovered, initialRoute) {
+        if (recovered) {
+            initialRoute?.let { route ->
+                navigator.open(route)
+                onInitialRouteConsumed()
+            }
         }
     }
     LaunchedEffect(recovered, notificationSession, backup.busy) {
@@ -243,7 +503,19 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
         back()
     }
 
+    archiveStudentID?.let { id ->
+        S4ArchiveExportDestination(graph,id) { archiveStudentID=null }
+        return
+    }
+    reportSessionID?.let { id ->
+        S4ShareDestination(graph,id,{ reportSessionID=null }) {
+            reportSessionID=null
+            nav.navigate(S1Routes.TODAY) { popUpTo(S1Routes.TODAY) { inclusive=true }; launchSingleTop=true }
+        }
+        return
+    }
     NavHost(
+
         nav, startDestination = S1Routes.TODAY,
         modifier = Modifier.fillMaxSize().testTag("s1-navigation").semantics { testTagsAsResourceId = true },
         enterTransition = { EnterTransition.None },
@@ -332,7 +604,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
             val state = remember(id) { StudentDetailViewModel(id, graph.students, graph.sessions, graph.credits, graph.historyRepository, graph.clock, graph.zone, appointments = graph.appointments) }
             OnResume { state.reload(); insightBoard.load() }
-            StudentDetailScreen(state, navigator::open, back, autoLoad = false, insights = insightBoard, onAppointment = { selectedAppointment = it })
+            StudentDetailScreen(state, navigator::open, back, autoLoad = false, insights = insightBoard, onAppointment = { selectedAppointment = it }, onArchiveExport = { archiveStudentID=id })
         }
         composable(S1Routes.STUDENT_EDIT) { entry ->
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
@@ -381,7 +653,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
             val id = SessionID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_SESSION_ID)))
             val state = remember(id) { HistoryUiState(graph.history, null, graph.students, sessionProgress(graph), graph.zone) }
             val templates = remember(id) { HistoryTemplateState(graph.templates, graph.clock, graph.ids) }
-            HistoryDetailScreen(state, id, graph.zone, back, templates)
+            HistoryDetailScreen(state, id, graph.zone, back, templates, onShare = { reportSessionID=id })
         }
         composable(S1Routes.RESOURCE_HUB) {
             ResourceHubScreen(graph.exerciseRepository, graph.templates, navigator::open, back)
@@ -402,7 +674,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
         }
         composable(S1Routes.SESSION_ACTIVE) { entry ->
             val id = SessionID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_SESSION_ID)))
-            S1ActiveDestination(graph, id, back, { navigator.open(S1Routes.TODAY) }, { adjustmentRequested = it; navigator.open(S1Routes.packageDetail(it)) })
+            S1ActiveDestination(graph, id, back, { nav.navigate(S1Routes.TODAY) { popUpTo(S1Routes.TODAY) { inclusive=true }; launchSingleTop=true } }, { adjustmentRequested = it; navigator.open(S1Routes.packageDetail(it)) }, { reportSessionID=id })
         }
     }
     selectedAppointment?.let { id ->
@@ -420,7 +692,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
 }
 
 @Composable
-private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> Unit, onToday: () -> Unit, onAdjust: (CoursePackageID) -> Unit) {
+private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> Unit, onToday: () -> Unit, onAdjust: (CoursePackageID) -> Unit, onShare: () -> Unit) {
     val active = remember(id) { ActiveSessionUiState(graph.active, graph.clock, graph.ids, graph.sessions, graph.historyRepository, graph.exercises, graph.rests, sessionProgress(graph), graph.zone) }
     val exercises = remember { ExerciseUiState(graph.exercises, graph.exerciseRepository, graph.historyRepository, graph.sessions) }
     val templates = remember { TemplateUiState(graph.templates, graph.clock, graph.ids) }
@@ -441,7 +713,7 @@ private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> 
     }
     Box(Modifier.fillMaxSize().testTag("active-destination-${id.value}").semantics { stateDescription = if (active.busy) "正在加载" else "已加载" }) {
     when {
-        summarizing -> SessionSummaryScreen(summary, id, onToday, onToday) { summary.detail?.let { HistoryTemplateEntry(summaryTemplates, it.content) } }
+        summarizing -> SessionSummaryScreen(summary, id, onToday, onToday, onShare = onShare) { summary.detail?.let { HistoryTemplateEntry(summaryTemplates, it.content) } }
         finishing -> {
             val state = remember(id) { FinishSessionUiState(active, graph.finisher, graph.sessions) }
             FinishSessionScreen(state, { finishing = false }, onToday, { summarizing = true }, onAdjust,
@@ -473,4 +745,57 @@ private fun sessionProgress(graph: S1AppGraph) = ProgressUseCases(graph.historyR
         is ApplicationResult.Failure -> result
         is ApplicationResult.Success -> ApplicationResult.Success(result.value.preferences.values.filter { it.isAssisted }.map { it.exerciseID }.toSet())
     }
+}
+
+/** Both visible entries load the same durable session and S3 gains before opening settings. */
+@Composable
+private fun S4ShareDestination(graph: S1AppGraph, id: SessionID, onBack: () -> Unit, onDone: () -> Unit) {
+    val loaded = remember(graph,id) { HistoryUiState(graph.history,null,graph.students,sessionProgress(graph),graph.zone) }
+    var report by remember(graph,id) { mutableStateOf<com.ignacioli.finecoach.features.share.ShareReportState?>(null) }
+    val context = LocalContext.current
+    val files = com.ignacioli.finecoach.platform.files.rememberShareReportFiles(context)
+    val activity = androidx.compose.ui.platform.LocalView.current.context as android.app.Activity
+    val renderer = remember(activity,graph.zone) { com.ignacioli.finecoach.features.share.ComposeShareReportRenderer(activity,graph.zone) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(id) {
+        loaded.load(id)
+        if (loaded.error == null && loaded.studentName.isNotBlank()) loaded.detail?.let { detail ->
+            report = com.ignacioli.finecoach.features.share.ShareReportState(
+                com.ignacioli.finecoach.core.domain.training.CompletedSession.make(detail.content.toDomain().session,NormalizedName.parse(loaded.studentName)),
+                loaded.gains,graph.exerciseRepository.browseMetadata)
+        }
+    }
+    val state=report
+    if (state == null) {
+        com.ignacioli.finecoach.designsystem.FcPageSecondary("分享报告",onBack) {
+            com.ignacioli.finecoach.designsystem.FcText(if (loaded.error == null) "正在加载" else "加载失败，请返回重试",style=com.ignacioli.finecoach.designsystem.FcTypography.body,color=com.ignacioli.finecoach.designsystem.FcColors.textPrimary)
+        }
+    } else if (state.preview) {
+        com.ignacioli.finecoach.features.share.ShareReportPreviewScreen(state.dto,graph.zone,{ if (!state.busy) state.preview=false },
+            { scope.launch { state.share(context.cacheDir,renderer,files) } },onDone,state.busy,state.outcome)
+    } else com.ignacioli.finecoach.features.share.ShareReportSettingsScreen(state,graph.zone,onBack,{ state.preview=true })
+}
+
+@Composable
+private fun S4ArchiveExportDestination(graph: S1AppGraph, id: StudentID, onBack: () -> Unit) {
+    var state by remember(graph,id) { mutableStateOf<com.ignacioli.finecoach.features.archiveexport.ArchiveExportState?>(null) }
+    var failed by remember(graph,id) { mutableStateOf(false) }
+    val files=com.ignacioli.finecoach.platform.files.rememberArchiveExportFiles(graph.context)
+    val save=com.ignacioli.finecoach.platform.files.rememberBackupFiles(graph.context)
+    val scope=rememberCoroutineScope()
+    LaunchedEffect(graph,id) {
+        try {
+            val reader=withContext(Dispatchers.IO) { com.ignacioli.finecoach.core.archive.ArchiveSourceReader(graph.database,ExerciseCatalogLoader(graph.context.assets).load(graph.clock.now()),graph.zone) }
+            val source=withContext(Dispatchers.IO) { reader.read(id.value.toString()) }
+            state=com.ignacioli.finecoach.features.archiveexport.ArchiveExportState(source,{ reader.identity(id.value.toString()) },graph.clock::now,graph.zone,graph.context.cacheDir)
+        } catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled
+        } catch(_: Exception) { failed=true }
+    }
+    DisposableEffect(state) { val current=state; onDispose { current?.leave() } }
+    val current=state
+    if(current == null) FcPageSecondary("导出个人训练档案",onBack) {
+        FcText(if(failed) "加载失败，请返回重试" else "正在加载",style=FcTypography.body,color=FcColors.textPrimary)
+    } else com.ignacioli.finecoach.features.archiveexport.ArchiveExportScreen(current,onBack,
+        { scope.launch { current.deliver(graph.context.cacheDir,files) } },
+        { scope.launch { current.deliver(graph.context.cacheDir,files,save) } })
 }

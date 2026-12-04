@@ -332,6 +332,166 @@
       "upstreamPath": "symbols/web/notifications/materialsymbolsoutlined/notifications_wght300_24px.svg",
       "drawable": "app/src/main/res/drawable/ic_ms_notifications.xml",
       "drawableSha256": "ad2927c96e4135804317f4abe93056054119777d70d265a3acb706561fdedff5"
+    },
+    {
+      "symbol": "lock_filled",
+      "style": "outlined",
+      "weight": 400,
+      "fill": 1,
+      "iosSymbol": "lock.fill",
+      "components": [
+        "feature:archive-exclusion-note"
+      ],
+      "sourceSvg": "material-symbols-svg/lock_filled.svg",
+      "sourceSha256": "64fd7f36a67d03e6071fe0963d6f67d15b37fdb22dcec2f06b83ba6e8bab6ea8",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/lock/materialsymbolsoutlined/lock_fill1_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_lock_filled.xml",
+      "drawableSha256": "e0105f095a7e6cad108af3455905e8adedbb60ae10992fc85b7320f5b5a4e648"
+    },
+    {
+      "symbol": "person",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "person",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/person.svg",
+      "sourceSha256": "5c8ff253b243f3100889600bae8618cc57936957c7f010541b0b7967a573e81a",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/person/materialsymbolsoutlined/person_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_person.xml",
+      "drawableSha256": "fae01bbb1e38b9ab077933a42e941e09958db844537868ce56bd626787fc5bd2"
+    },
+    {
+      "symbol": "download",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "arrow.down.doc",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/download.svg",
+      "sourceSha256": "7a259f5b0a2852d10c8eed246a5b25817719ec0a6e63bd368914f60fc813ff0d",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/download/materialsymbolsoutlined/download_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_download.xml",
+      "drawableSha256": "fee8b889c36ebfcd3dd92583e525803488aadb07b6c64cb4bc0ce88821639c3b"
+    },
+    {
+      "symbol": "info",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "info.circle",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/info.svg",
+      "sourceSha256": "1a6f533285ba7199e14d963b7de339caa7a2e56b5d7242847170e4dd8c682f40",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/info/materialsymbolsoutlined/info_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_info.xml",
+      "drawableSha256": "fdb3819af5180b7040d41e4bfb7b0fca8fac006483b543914bf745f4640e6b41"
+    },
+    {
+      "symbol": "menu_book",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "book",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/menu_book.svg",
+      "sourceSha256": "7083d6a9d08ca8a1ab17c991123b5cc150cf2bfeb9444127b29b374810b744ea",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/menu_book/materialsymbolsoutlined/menu_book_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_menu_book.xml",
+      "drawableSha256": "bdae46e81cf23c6e57f20d2f9242013d57cb471425057be51435bea33c4eb786"
+    },
+    {
+      "symbol": "accessibility_new",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "figure.stand",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/accessibility_new.svg",
+      "sourceSha256": "69d116ce07a60ba3418e22fdb31e4a65d6fb98fb8bba181f45d2e9cc6d52a672",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/accessibility_new/materialsymbolsoutlined/accessibility_new_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_accessibility_new.xml",
+      "drawableSha256": "3a31466d0b6bee3ea90f5159297a5fc0846f1f5051a27df2aa7b9d6af8b934bf"
+    },
+    {
+      "symbol": "trending_up",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "chart.line.uptrend.xyaxis",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/trending_up.svg",
+      "sourceSha256": "f605c4de352f7093a78555f5efff2ee66093199b74e091d2fce961eb7f28d6ce",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/trending_up/materialsymbolsoutlined/trending_up_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_trending_up.xml",
+      "drawableSha256": "00bed58eb1117b1d8217e33e2df5a3dfefeab44dce53bbacdd2ce11921bca3ba"
+    },
+    {
+      "symbol": "description",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "doc.text",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/description.svg",
+      "sourceSha256": "77d11de540a1ad88c70e77494a3ef032d6770b090296d4815128a61889cae226",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/description/materialsymbolsoutlined/description_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_description.xml",
+      "drawableSha256": "8b72e344969a5765746c8beb125b4713ebac0365ecaf92b1339058d9df93fb57"
+    },
+    {
+      "symbol": "smartphone",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "iphone",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/smartphone.svg",
+      "sourceSha256": "632f44de0e532686cddbd424ebac68c6537324a7f3ba245a8fed581b9aa56300",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/smartphone/materialsymbolsoutlined/smartphone_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_smartphone.xml",
+      "drawableSha256": "38e8a6d0ecb9998bcfef5cb5a3d80754e8914127e67b8388b0756e443824a4c3"
+    },
+    {
+      "symbol": "lock",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "lock",
+      "components": [
+        "DS-HUB-ROW"
+      ],
+      "sourceSvg": "material-symbols-svg/lock.svg",
+      "sourceSha256": "b9936f93938d81bcbdca189414fb3f6bb45c8f78b982406afda08794450fcb03",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/lock/materialsymbolsoutlined/lock_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_lock.xml",
+      "drawableSha256": "c3e16791dd51808de5ce240d299e3bbc5cbc697fc0ec2a42f30b71e3365e314e"
     }
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "toleranceDp": 2,
+  "originOffsetY": -52,
+  "originRule": "S1-D50 measured platform-content origin; top flow only; S4 student detail board 390×1296",
+  "elements": [
+    {
+      "path": "40",
+      "tag": "studentDetail.startTraining"
+    }
+  ]
+}

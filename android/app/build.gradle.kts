@@ -411,6 +411,8 @@ tasks.withType<Test>().matching { it.name in setOf("testDebugUnitTest", "testRel
         excludeTestsMatching("com.ignacioli.finecoach.SessionDetailConformanceTests")
         excludeTestsMatching("com.ignacioli.finecoach.StudentListConformanceTests")
         excludeTestsMatching("com.ignacioli.finecoach.StudentDetailConformanceTests")
+        // S4-D27: S4 replaces S3; retain the historical class, explicit task and baseline PNG.
+        excludeTestsMatching("com.ignacioli.finecoach.StudentDetailS3ConformanceTests")
         excludeTestsMatching("com.ignacioli.finecoach.P7SideBySideTests")
     }
     inputs.file(privacyDependencyReport)
@@ -435,7 +437,7 @@ val privacyGateExpectedCounts = mapOf(
     "com.ignacioli.finecoach.StoragePrivacyTests" to 3,
     "com.ignacioli.finecoach.PrivacyCoverTests" to 11,
     "com.ignacioli.finecoach.FictionalDataPolicyTests" to 16,
-    "com.ignacioli.finecoach.ScopeBoundaryTests" to 24,
+    "com.ignacioli.finecoach.ScopeBoundaryTests" to 25,
 )
 val privacyGate = tasks.register<Test>("s0G8") {
     group = "verification"
@@ -924,7 +926,7 @@ val validateComponentGate = tasks.register("validateS0G2Results") {
         val expectedCounts = mapOf(
             "com.ignacioli.finecoach.ComponentCatalogTests" to 6,
             "com.ignacioli.finecoach.ComponentCatalogStateTests" to 66,
-            "com.ignacioli.finecoach.ComponentContractTests" to 39,
+            "com.ignacioli.finecoach.ComponentContractTests" to 41,
             "com.ignacioli.finecoach.PlatformShellTests" to 5,
         )
         check(counts == expectedCounts) { "Unexpected G2 testcase counts: $counts; expected $expectedCounts" }
@@ -1026,7 +1028,11 @@ val coreBaselineScreens = mapOf(
     "p4TodayConformance" to listOf("01-today-s1" to "01-today-s1/01-today-s1"),
     "p4SessionDetailConformance" to listOf("35-session-detail-s1" to "35-session-detail-s1/35-session-detail-s1"),
     "p4StudentListConformance" to listOf("21-student-list-s1" to "21-student-list-s1/21-student-list-s1"),
-    "p4StudentDetailS3Conformance" to listOf("26-student-detail-s3" to "26-student-detail-s3/26-student-detail-s3"),
+    // S4-D27 (owner, 2026-12-04): lock share preview and replace the S3 student detail gate.
+    "p4SharePreviewConformance" to listOf("29-share-preview-s4" to "29-share-preview-s4/29-share-preview-s4"),
+    "p4StudentDetailS4Conformance" to listOf("26-student-detail-s4" to "26-student-detail-s4/26-student-detail-s4"),
+    // S4-D28 (owner, 2026-12-04): lock the viewer home core screen.
+    "p4ViewerHomeConformance" to listOf("m2-11-viewer-home-s4" to "M2-11-viewer-home-s4/M2-11-viewer-home-s4"),
     // S3-D25 (owner, 2026-11-26): replace Today/Student Detail; retain S2-D24 historical files.
     "p4TodayS3Conformance" to listOf("01-today-s3" to "01-today-s3/01-today-s3"),
     "p4TrendsConformance" to listOf("trends-s3" to "trends-s3/trends-s3"),
@@ -1110,7 +1116,9 @@ fun registerVisualGate(taskName: String, suite: String, expectedTests: Int): Tas
 }
 val screenshotGate = registerVisualGate("s0G5", "ComponentScreenshotTests", 1)
 // P7 is capture-only: captureToImage writes sheets without invoking a comparator.
-registerVisualGate("p7SideBySide", "P7SideBySideTests", 31).configure {
+registerVisualGate("p4SharePreviewConformance", "SharePreviewConformanceTests", 1)
+registerVisualGate("p4ViewerHomeConformance", "ViewerHomeConformanceTests", 1)
+registerVisualGate("p7SideBySide", "P7SideBySideTests", 61).configure {
     outputs.dir(layout.buildDirectory.dir("outputs/p7"))
 }
 val visualBaselineBefore = mutableMapOf<String, String>()
@@ -1137,12 +1145,13 @@ registerVisualGate("p4TodayConformance", "TodayConformanceTests", 1)
 registerVisualGate("p4TodayS2Conformance", "TodayS2ConformanceTests", 1)
 registerVisualGate("p4TodayS3Conformance", "TodayS3ConformanceTests", 1)
 registerVisualGate("p4StudentDetailS3Conformance", "StudentDetailS3ConformanceTests", 1)
+registerVisualGate("p4StudentDetailS4Conformance", "StudentDetailS4ConformanceTests", 1)
 registerVisualGate("p4CalendarConformance", "CalendarConformanceTests", 1)
 registerVisualGate("p4AppointmentEditorConformance", "AppointmentEditorConformanceTests", 1)
 registerVisualGate("p4SessionDetailConformance", "SessionDetailConformanceTests", 1)
 registerVisualGate("p4TrendsConformance", "TrendsConformanceTests", 1)
 
-val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests")
+val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests", "com.ignacioli.finecoach.OnboardingEntryLayoutTests", "com.ignacioli.finecoach.ViewerEntryLayoutTests")
 val entryLayoutGate = tasks.register<Test>("s0G4") {
     group = "verification"
     description = "Reusable entry and layout assertion fixtures"

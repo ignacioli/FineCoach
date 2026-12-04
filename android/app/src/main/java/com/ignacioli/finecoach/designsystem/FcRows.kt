@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -30,12 +31,15 @@ private fun Modifier.rowInteraction(mode: FcRowMode): Modifier = when (mode) {
     FcRowMode.Informational -> this
 }
 
+val LocalFcCompactRows = compositionLocalOf { false }
+
 @Composable
 fun FcListRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null,
     detail: String? = null, mode: FcRowMode = FcRowMode.Informational, leading: Painter? = null,
     reservesLeading: Boolean = false, indented: Boolean = false, favorite: Boolean = false,
     exerciseLibrary: Boolean = false, leadingModifier: Modifier = Modifier, disclosureVisualTag: String? = null) {
-    Row(modifier.fillMaxWidth().heightIn(min = FcComponentMetrics.row).semantics(mergeDescendants = true) { }
+    val minRowHeight = if (LocalFcCompactRows.current) FcComponentMetrics.compactRow else FcComponentMetrics.row
+    Row(modifier.fillMaxWidth().heightIn(min = minRowHeight).semantics(mergeDescendants = true) { }
         .rowInteraction(mode).padding(start = if (indented) FcSpacing.space4 else 0.dp,
             top = if (exerciseLibrary) FcSpacing.space3 else FcSpacing.space2,
             bottom = if (exerciseLibrary) FcSpacing.space3 else FcSpacing.space2),
@@ -78,15 +82,18 @@ fun fcGroupState(children: List<Boolean>): ToggleableState = when {
 
 @Composable
 fun FcListGroupRow(title: String, childSelections: List<Boolean>, expanded: Boolean, onExpand: () -> Unit,
-    onToggleAll: () -> Unit, collapse: Painter, minus: Painter, modifier: Modifier = Modifier, tag: String = "group") {
+    onToggleAll: () -> Unit, collapse: Painter, minus: Painter, modifier: Modifier = Modifier, tag: String = "group", trailingNote: String? = null) {
     val state = fcGroupState(childSelections)
+    val groupDescription = "${when (state) { ToggleableState.On -> "已全选"; ToggleableState.Off -> "未选"; else -> "部分选中" }}，${if (expanded) "已展开" else "已折叠"}"
     Row(modifier.fillMaxWidth().heightIn(min = FcComponentMetrics.row)
         .semantics(mergeDescendants = true) {
-            stateDescription = "${when (state) { ToggleableState.On -> "已全选"; ToggleableState.Off -> "未选"; else -> "部分选中" }}，${if (expanded) "已展开" else "已折叠"}"
+            stateDescription = groupDescription
         }, verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).heightIn(min = FcComponentMetrics.touch).testTag("$tag-expand")
-            .clickable(role = Role.Button, onClick = onExpand), verticalAlignment = Alignment.CenterVertically) {
+            .clickable(role = Role.Button, onClick = onExpand)
+            .then(if (trailingNote != null) Modifier.semantics { stateDescription = groupDescription } else Modifier), verticalAlignment = Alignment.CenterVertically) {
             FcText(title, Modifier.weight(1f), style = FcTypography.headline, color = FcColors.textPrimary)
+            trailingNote?.let { FcText(it, Modifier.padding(horizontal = FcSpacing.space3), style = FcTypography.caption, color = FcColors.textSecondary) }
             FcSymbol(collapse, Modifier.rotate(if (expanded) 180f else 0f))
         }
         Box(Modifier.sizeIn(minWidth = FcComponentMetrics.touch, minHeight = FcComponentMetrics.touch)
@@ -165,11 +172,12 @@ fun FcPageHeader(title: String, modifier: Modifier = Modifier, subtitle: String?
 @Composable
 fun FcHubRow(title: String, icon: Painter?, modifier: Modifier = Modifier, subtitle: String? = null,
     detail: String? = null, mode: FcRowMode = FcRowMode.Informational,
-    subtitleContent: (@Composable () -> Unit)? = null, trailingContent: (@Composable () -> Unit)? = null) {
+    subtitleContent: (@Composable () -> Unit)? = null, trailingContent: (@Composable () -> Unit)? = null,
+    iconModifier: Modifier = Modifier) {
     require(mode !is FcRowMode.Selection)
     Row(modifier.fillMaxWidth().heightIn(min = FcComponentMetrics.hub).semantics(mergeDescendants = true) { }.rowInteraction(mode),
         horizontalArrangement = Arrangement.spacedBy(FcSpacing.space4), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(FcComponentMetrics.icon)) { icon?.let { FcSymbol(it, tint = if (mode is FcRowMode.Unavailable) FcColors.textDisabled else FcColors.actionPrimary) } }
+        Box(Modifier.size(FcComponentMetrics.icon)) { icon?.let { FcSymbol(it, iconModifier, tint = if (mode is FcRowMode.Unavailable) FcColors.textDisabled else FcColors.actionPrimary) } }
         Column(Modifier.weight(1f)) {
             FcText(title, style = FcTypography.headline, color = if (mode is FcRowMode.Unavailable) FcColors.textDisabled else FcColors.textPrimary)
             if (subtitleContent != null) subtitleContent() else subtitle?.let { FcText(it, style = FcTypography.caption, color = FcColors.textSecondary) }

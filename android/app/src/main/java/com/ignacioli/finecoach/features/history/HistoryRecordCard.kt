@@ -50,6 +50,30 @@ internal fun HistoryEmpty(title: String, body: String, tag: String) {
     }
 }
 
+data class SessionRecordDisplaySet(
+    val id: String,
+    val summary: String,
+)
+
+data class SessionRecordDisplayExercise(
+    val id: String,
+    val name: String,
+    val sourceID: StableExerciseID? = null,
+    val showEquipmentSlot: Boolean = false,
+    val equipmentIcon: FcEquipmentIcon? = null,
+    val sets: List<SessionRecordDisplaySet>,
+)
+
+data class SessionRecordDisplayModel(
+    val dateText: String?,
+    val titleText: String,
+    val studentName: String = "",
+    val stats: List<Pair<String, String>>,
+    val bodyParts: TrainedBodyPartsSummary? = null,
+    val exercises: List<SessionRecordDisplayExercise>,
+    val summaryText: String? = null,
+)
+
 /** Page-only allowlist: completed sets, focus, date, statistics and nonempty student summary. */
 @Composable
 internal fun HistoryRecordCard(detail: HistoryDetail, zone: ZoneId, studentName: String = "",
@@ -67,38 +91,85 @@ internal fun HistoryRecordCard(detail: HistoryDetail, zone: ZoneId, studentName:
         if (BigDecimal(detail.statistics.displayedDurationSeconds.canonicalString) > BigDecimal.ZERO)
             add(historyMinutes(detail.statistics.displayedDurationSeconds.canonicalString) to "分钟")
     }
-    Column(Modifier.fillMaxWidth().testTag("history-record-card"),
+    val model = SessionRecordDisplayModel(
+        dateText = session.completedAtUTC?.let { historyDay(it, zone) },
+        titleText = historyFocus(session.trainingFocus).let { if (it.isEmpty()) "训练报告" else "${it}训练" },
+        studentName = studentName,
+        stats = stats,
+        bodyParts = null,
+        exercises = exercises.map { exercise ->
+            SessionRecordDisplayExercise(
+                id = exercise.sessionExerciseID.value,
+                name = exercise.displayNameSnapshot,
+                sourceID = exercise.sourceID.takeUnless { exercise.sourceKind == ExerciseSourceKind.sessionOnly },
+                showEquipmentSlot = true,
+                equipmentIcon = null,
+                sets = exercise.sets.filter { it.state == SetRecordingState.completed }.sortedBy { it.orderIndex }.map { set ->
+                    SessionRecordDisplaySet(set.trainingSetID.value, set.toDomain().displaySummary())
+                },
+            )
+        },
+        summaryText = session.studentFacingSummary?.takeIf { it.isNotEmpty() },
+    )
+    ReadOnlySessionRecordCard(model, tagPrefix = "history", useHistoryItemTags = true) {
+        SessionGainsSection(gains, "history-gains")
+    }
+}
+
+@Composable
+fun ReadOnlySessionRecordCard(
+    model: SessionRecordDisplayModel,
+    modifier: Modifier = Modifier,
+    tagPrefix: String = "history",
+    useHistoryItemTags: Boolean = false,
+    gainsContent: (@Composable () -> Unit)? = null,
+) {
+    Column(modifier.fillMaxWidth().testTag("$tagPrefix-record-card"),
         verticalArrangement = Arrangement.spacedBy(FcSpacing.space6)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
-            session.completedAtUTC?.let {
-                FcText(historyDay(it, zone), Modifier.testTag("history-record-date"), style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
+            model.dateText?.let {
+                FcText(it, Modifier.testTag("$tagPrefix-record-date"), style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
             }
-            FcText(historyFocus(session.trainingFocus).let { if (it.isEmpty()) "训练报告" else "${it}训练" },
-                Modifier.testTag("history-record-title"), style = FcTypography.titleLarge, color = FcColors.textPrimary)
-            if (studentName.isNotEmpty()) FcText(studentName, Modifier.testTag("history-student-name"),
+            FcText(model.titleText,
+                Modifier.testTag("$tagPrefix-record-title"), style = FcTypography.titleLarge, color = FcColors.textPrimary)
+            if (model.studentName.isNotEmpty()) FcText(model.studentName, Modifier.testTag("$tagPrefix-student-name"),
                 style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
         }
-        if (stats.isNotEmpty()) Row(Modifier.fillMaxWidth().testTag("history-record-stats"), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
-            stats.forEach { (value, label) -> Column(Modifier.weight(1f).testTag("history-stat-$label"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
-                FcText(value, Modifier.then(if (label == "总次数") Modifier.testTag("history-total-reps") else Modifier), style = FcTypography.numeralLarge, color = FcColors.textPrimary)
+        if (model.stats.isNotEmpty()) Row(Modifier.fillMaxWidth().testTag("$tagPrefix-record-stats"), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
+            model.stats.forEach { (value, label) -> Column(Modifier.weight(1f).testTag("$tagPrefix-stat-$label"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
+                FcText(value, Modifier.then(if (label == "总次数") Modifier.testTag("$tagPrefix-total-reps") else Modifier), style = FcTypography.numeralLarge, color = FcColors.textPrimary)
                 HistoryCaption(label)
             } }
         }
-        if (exercises.isNotEmpty()) HistoryRecordSection("动作", "history-record-exercises") {
-            exercises.forEachIndexed { exerciseIndex, exercise ->
+        model.bodyParts?.takeIf { !it.isEmpty }?.let { parts ->
+            HistoryRecordSection("训练部位", "$tagPrefix-record-parts") {
+                FcBodyDiagram(parts, tag = "$tagPrefix-body")
+            }
+        }
+        if (model.exercises.isNotEmpty()) HistoryRecordSection("动作", "$tagPrefix-record-exercises") {
+            model.exercises.forEachIndexed { exerciseIndex, exercise ->
                 if (exerciseIndex > 0) Spacer(Modifier.height(FcSpacing.space4))
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-                    FcEquipmentIconForExercise(exercise.sourceID.takeUnless { exercise.sourceKind == ExerciseSourceKind.sessionOnly },
-                        Modifier.testTag("conformance:icon / ${historyEquipmentName(exercise.sourceID)}"))
-                    FcText(exercise.displayNameSnapshot, Modifier.testTag("history-snapshot-${exercise.sessionExerciseID.value}"),
-                        style = FcTypography.headline, color = FcColors.textPrimary)
+                        if (exercise.showEquipmentSlot) {
+                            FcEquipmentIconForExercise(exercise.sourceID,
+                                Modifier.testTag("conformance:icon / ${historyEquipmentName(exercise.sourceID)}"))
+                        } else {
+                            exercise.equipmentIcon?.let { icon ->
+                                FcEquipmentIconView(icon)
+                            }
+                        }
+                        FcText(exercise.name,
+                            if (useHistoryItemTags) Modifier.testTag("history-snapshot-${exercise.id}") else Modifier.testTag("$tagPrefix-exercise-${exercise.id}"),
+                            style = FcTypography.headline, color = FcColors.textPrimary)
                     }
-                    exercise.sets.filter { it.state == SetRecordingState.completed }.sortedBy { it.orderIndex }.chunked(3).forEachIndexed { rowIndex, row ->
+                    exercise.sets.chunked(3).forEachIndexed { rowIndex, row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
                             row.forEachIndexed { index, set ->
-                                HistorySetCell("${rowIndex * 3 + index + 1}", set.toDomain().displaySummary(),
-                                    Modifier.weight(1f).alignByBaseline().testTag("history-set-${set.trainingSetID.value}"))
+                                HistorySetCell("${rowIndex * 3 + index + 1}", set.summary,
+                                    Modifier.weight(1f).alignByBaseline().testTag(
+                                        if (useHistoryItemTags) "history-set-${set.id}" else "$tagPrefix-set-${set.id}",
+                                    ))
                             }
                             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
@@ -106,9 +177,9 @@ internal fun HistoryRecordCard(detail: HistoryDetail, zone: ZoneId, studentName:
                 }
             }
         }
-        SessionGainsSection(gains, "history-gains")
-        session.studentFacingSummary?.takeIf { it.isNotEmpty() }?.let { summary ->
-            HistoryRecordSection("课后总结", "history-record-summary") {
+        gainsContent?.invoke()
+        model.summaryText?.takeIf { it.isNotEmpty() }?.let { summary ->
+            HistoryRecordSection("课后总结", "$tagPrefix-record-summary") {
                 FcText(summary, style = FcTypography.body, color = FcColors.textPrimary)
             }
         }

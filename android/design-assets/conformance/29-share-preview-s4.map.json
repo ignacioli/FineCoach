@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "toleranceDp": 2,
+  "originOffsetY": -52,
+  "originRule": "S1-D50 standard secondary-page origin; token flow; no anchor exceptions.",
+  "viewport": {
+    "widthDp": 390,
+    "heightDp": 1486,
+    "density": 2,
+    "fontScale": 1,
+    "locale": "zh-CN"
+  },
+  "elements": [
+    {
+      "path": "0",
+      "tag": "share-preview-back-visual",
+      "source": "DS-PAGE-HEADER visible chevron"
+    },
+    {
+      "path": "92",
+      "tag": "share-done",
+      "source": "DS-BUTTON visible background and hit target share the same 52-high Box"
+    },
+    {
+      "path": "7",
+      "tag": "share-stat-1-value",
+      "source": "S4-D21: observed DTO total is 139; expected text now matches the approved board"
+    },
+    {
+      "path": "27",
+      "tag": "share-body-back-right-shoulder",
+      "source": "S4-D21: observe the real back-body shape; strict geometry remains unchanged"
+    },
+    {
+      "path": "33",
+      "tag": "share-body-back-right-thigh",
+      "source": "S4-D21: observe the real back-body shape; strict geometry remains unchanged"
+    },
+    {
+      "path": "35",
+      "tag": "share-body-back-right-calf",
+      "source": "S4-D21: observe the real back-body shape; strict geometry remains unchanged"
+    },
+    {
+      "path": "88",
+      "tag": "share-streak-sticker",
+      "source": "Real second sticker, retained explicit observation; compare actual bounds strictly"
+    }
+  ]
+}
