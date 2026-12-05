@@ -65,6 +65,6 @@ provenance：[material-symbols-provenance.json](../design-assets/material-symbol
 ### 画板底部「不在本板」（照录四条）
 
 - `‹ › ✓` 随包 Noto Sans SC 字形，两端一致，不做映射（README §7.2）。
-- `timer` 归 AD-06（S5 前）。
+- `timer` 归 AD-06，S5 Phase 3 已集成：`ic_ms_timer.xml`（outlined/400、FILL=0）；中央 provenance 的 `icons[symbol=timer]`，consumer 为 `notifications/SessionOngoingNotifications.kt` 的持续通知小图标。
 - `calendar`、`figure.strengthtraining.traditional`、`play.circle` 快捷指令用，归 AD-08（S5 前）。
 - 器材图标 `equipment-*` 自有资产（README §7.1），两端共用同一组 SVG。

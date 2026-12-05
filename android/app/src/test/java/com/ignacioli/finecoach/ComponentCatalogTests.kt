@@ -78,10 +78,10 @@ class ComponentCatalogTests {
         val assets = File(root, "android/design-assets")
         val manifest = File(assets, "material-symbols-manifest.txt").readLines()
             .filter { it.isNotBlank() && !it.startsWith('#') }
-        assertEquals(30, manifest.size)
+        assertEquals(31, manifest.size)
         val provenance = File(assets, "material-symbols-provenance.json").readText()
         val records = Regex("\\{[^{}]*\\\"symbol\\\"[^{}]*}").findAll(provenance).map { it.value }.toList()
-        assertEquals(30, records.size)
+        assertEquals(31, records.size)
         val sums = File(assets, "material-symbols-SHA256SUMS").readLines().associate {
             val parts = it.trim().split(Regex("\\s+"), limit = 2); parts[1] to parts[0]
         }
@@ -126,10 +126,14 @@ class ComponentCatalogTests {
             "DS-SET-ROW" to mapOf("edit" to sourcePrefix + "designsystem/FcSetRow.kt"),
             "feature:session-swipe-row" to mapOf("folder" to sourcePrefix + "features/session/SessionSwipeRow.kt"),
             "feature:session-exercise-header" to mapOf("check_circle_filled" to sourcePrefix + "features/session/SessionChrome.kt"),
+            "AD-06" to mapOf("timer" to sourcePrefix + "notifications/SessionOngoingNotifications.kt"),
             "feature:archive-exclusion-note" to mapOf("lock_filled" to sourcePrefix + "features/archiveexport/ArchiveExportScreen.kt"),
         )
         val implementationMap = File(root, "android/docs/feature-components.md").readText()
-        (consumers.keys - approved).forEach { assertTrue("Unregistered feature component: $it", implementationMap.contains("| $it |")) }
+        (consumers.keys - approved).forEach {
+            val registry = if (it == "AD-06") File(root, "design/design-system/components.md").readText() else implementationMap
+            assertTrue("Unregistered component: $it", registry.contains("| $it |"))
+        }
         manifest.forEach {
             val columns = it.split('|').map(String::trim)
             assertEquals(5, columns.size)
@@ -195,8 +199,8 @@ class ComponentCatalogTests {
                 } else assertTrue("$name must be used by $owner in " + file.path, file.readText().contains("R.drawable.ic_ms_$name"))
             }
         }
-        assertEquals(30, File(assets, "material-symbols-svg").listFiles()!!.count { it.extension == "svg" })
-        assertEquals(30, File(app, "src/main/res/drawable").listFiles()!!.count { it.name.startsWith("ic_ms_") && it.extension == "xml" })
+        assertEquals(31, File(assets, "material-symbols-svg").listFiles()!!.count { it.extension == "svg" })
+        assertEquals(31, File(app, "src/main/res/drawable").listFiles()!!.count { it.name.startsWith("ic_ms_") && it.extension == "xml" })
         val edit = records.single { field(it, "symbol") == "edit" }
         assertEquals("symbols/web/edit/materialsymbolsoutlined/edit_24px.svg", field(edit, "upstreamPath"))
         assertEquals("pencil", field(edit, "iosSymbol"))

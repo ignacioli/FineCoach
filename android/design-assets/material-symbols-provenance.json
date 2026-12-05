@@ -492,6 +492,22 @@
       "upstreamPath": "symbols/web/lock/materialsymbolsoutlined/lock_wght300_24px.svg",
       "drawable": "app/src/main/res/drawable/ic_ms_lock.xml",
       "drawableSha256": "c3e16791dd51808de5ce240d299e3bbc5cbc697fc0ec2a42f30b71e3365e314e"
+    },
+    {
+      "symbol": "timer",
+      "style": "outlined",
+      "weight": 400,
+      "fill": 0,
+      "iosSymbol": "timer",
+      "components": [
+        "AD-06"
+      ],
+      "sourceSvg": "material-symbols-svg/timer.svg",
+      "sourceSha256": "b8c1250c9d909b84a05920be62ba7e83f6a4ddcccaf492edfc5d9c37e8400286",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/timer/materialsymbolsoutlined/timer_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_timer.xml",
+      "drawableSha256": "0871928936c2394ebf965fed23aeae9d9d3b0bc81522b3381e3d3f267c258826"
     }
   ]
 }

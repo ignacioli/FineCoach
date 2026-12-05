@@ -169,7 +169,7 @@ class ActiveSessionUiState(
         content = value
         recompute()
         val newlyCompleted = value.exercises.flatMap { it.sets }.lastOrNull { it.state == SetRecordingState.completed && it.trainingSetID !in completed }
-        if (newlyCompleted != null) { undoableSetID = newlyCompleted.trainingSetID; rests.start(value.session.sessionID) }
+        if (newlyCompleted != null) { undoableSetID = newlyCompleted.trainingSetID; rests.start(value.session.sessionID, value.exercises.first { it.sessionExerciseID == newlyCompleted.sessionExerciseID }.displayNameSnapshot) }
         else if (value.exercises.flatMap { it.sets }.none { it.trainingSetID == undoableSetID && it.state == SetRecordingState.completed }) undoableSetID = null
     }
     private suspend fun loadAfterRetry(id: SessionID) {

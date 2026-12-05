@@ -1,0 +1,36 @@
+{
+  "id": "s5-activity-deadline",
+  "rule": "M1B-FR-029",
+  "meta": {
+    "tags": [
+      "fictional-data"
+    ]
+  },
+  "given": {
+    "clock": {
+      "now": "2026-12-05T08:00:00Z"
+    },
+    "timeZone": "UTC",
+    "state": {
+      "exerciseName": "虚构深蹲",
+      "completedSetCount": 2,
+      "restEndsAt": "2026-12-05T08:00:00Z"
+    }
+  },
+  "when": {
+    "op": "s5.activity",
+    "args": {
+      "$ref": "/given/state"
+    }
+  },
+  "then": {
+    "state": {
+      "title": "虚构深蹲",
+      "secondary": "第 2 组 · 休息结束",
+      "overdue": true,
+      "compact": "+0:00",
+      "chip": "已超时",
+      "restBody": "虚构深蹲 · 可以开始下一组了"
+    }
+  }
+}

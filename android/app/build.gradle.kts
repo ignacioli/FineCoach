@@ -83,6 +83,10 @@ tasks.matching { it.name.contains("DebugAndroidTest") }.configureEach {
 }
 
 tasks.withType<Test>().configureEach {
+    // Multi-SDK Robolectric plus full-size conformance buffers exceed the default 512 MiB worker heap.
+    // Set the worker limit for unit tests and every derived gate; daemon org.gradle.jvmargs is separate.
+    maxHeapSize = "1g"
+    doFirst { logger.lifecycle("$name test JVM maxHeapSize=$maxHeapSize") }
     inputs.dir(layout.projectDirectory.dir("schemas"))
     systemProperty("finecoach.roomSchemaDirectory", layout.projectDirectory.dir("schemas").asFile.absolutePath)
     systemProperty("finecoach.storageProjectDirectory", layout.projectDirectory.asFile.absolutePath)
@@ -431,13 +435,13 @@ tasks.withType<Test>().matching { it.name in setOf("testDebugUnitTest", "testRel
 // belongs to s0Room; retain the explicit G8 contract rather than deduplicate it.
 val privacyGateExpectedCounts = mapOf(
     "com.ignacioli.finecoach.InfrastructureConfigurationTests" to 4,
-    "com.ignacioli.finecoach.CapabilityManifestTests" to 9,
+    "com.ignacioli.finecoach.CapabilityManifestTests" to 10,
     "com.ignacioli.finecoach.BackupRulesTests" to 5,
     "com.ignacioli.finecoach.PrivacySourceScanTests" to 12,
     "com.ignacioli.finecoach.StoragePrivacyTests" to 3,
     "com.ignacioli.finecoach.PrivacyCoverTests" to 11,
     "com.ignacioli.finecoach.FictionalDataPolicyTests" to 16,
-    "com.ignacioli.finecoach.ScopeBoundaryTests" to 25,
+    "com.ignacioli.finecoach.ScopeBoundaryTests" to 26,
 )
 val privacyGate = tasks.register<Test>("s0G8") {
     group = "verification"
@@ -943,6 +947,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("finecoach.sharedVectorRoot", sharedVectorRoot.asFile.absolutePath)
 }
 val sharedVectorClasses = listOf(
+    "com.ignacioli.finecoach.S5VectorRunnerTests",
     "com.ignacioli.finecoach.S3VectorRunnerTests",
     "com.ignacioli.finecoach.S2VectorRunnerTests",
     "com.ignacioli.finecoach.VectorFormatTests",
@@ -1010,6 +1015,7 @@ val validateSharedVectorGate = tasks.register("validateS0G6Results") {
             "com.ignacioli.finecoach.VectorFormatTests" to 72,
             "com.ignacioli.finecoach.S2VectorRunnerTests" to 10,
             "com.ignacioli.finecoach.S3VectorRunnerTests" to 5,
+            "com.ignacioli.finecoach.S5VectorRunnerTests" to 1,
             "com.ignacioli.finecoach.SharedVectorTests" to 5,
         )
         check(counts == expectedCounts) { "Unexpected G6 testcase counts: $counts; expected $expectedCounts" }
@@ -1151,7 +1157,7 @@ registerVisualGate("p4AppointmentEditorConformance", "AppointmentEditorConforman
 registerVisualGate("p4SessionDetailConformance", "SessionDetailConformanceTests", 1)
 registerVisualGate("p4TrendsConformance", "TrendsConformanceTests", 1)
 
-val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests", "com.ignacioli.finecoach.OnboardingEntryLayoutTests", "com.ignacioli.finecoach.ViewerEntryLayoutTests")
+val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests", "com.ignacioli.finecoach.OnboardingEntryLayoutTests", "com.ignacioli.finecoach.ViewerEntryLayoutTests", "com.ignacioli.finecoach.navigation.SystemEntryEntryLayoutTests")
 val entryLayoutGate = tasks.register<Test>("s0G4") {
     group = "verification"
     description = "Reusable entry and layout assertion fixtures"

@@ -57,6 +57,7 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
     var confirmSection by remember { mutableStateOf<SectionRecord?>(null) }
     var deleteExercise by remember { mutableStateOf<SessionExerciseRecord?>(null) }
     val content = state.content?.takeIf { it.session.sessionID == id }
+    LaunchedEffect(id, editor?.sessionExerciseID) { editor?.sessionExerciseID?.let { state.rests.selectExercise(id, it) } }
     var studentName by remember(id) { mutableStateOf("") }
     LaunchedEffect(content?.session?.studentID) {
         content?.session?.studentID?.let { studentID ->
