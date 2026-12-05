@@ -102,6 +102,19 @@ class ArchiveImportUseCasesTests {
         return FcpaCodec.encode(frames, password)
     }
 
+    @Test fun committedImportAndReplacementRefreshButRejectedReplacementDoesNot() = runBlocking {
+        val store = ArchiveSnapshotStore(tempDir("widget-refresh"))
+        var refreshes = 0
+        val reader = RecordingReader { file -> encodeArchive(snapshotAt = if (file.id == "newer") baseTime.plusSeconds(1) else baseTime) }
+        val cases = ArchiveImportUseCases(store, InstallStateResolver(store, StubProbe()), reader, WidgetRefreshPort { assertNotNull(store.load()); refreshes++ })
+        assertTrue(cases.importArchive(SelectedArchiveFile("initial", "a.fcarchive"), "fictional-pass") is ArchiveImportOutcome.Imported)
+        assertEquals(1, refreshes)
+        assertTrue(cases.prepareReplacement(SelectedArchiveFile("initial", "a.fcarchive"), "fictional-pass") is ArchiveReplacePrepareOutcome.Rejected)
+        assertEquals(1, refreshes)
+        assertTrue(cases.prepareReplacement(SelectedArchiveFile("newer", "a.fcarchive"), "fictional-pass") is ArchiveReplacePrepareOutcome.Ready)
+        assertTrue(cases.confirmReplacement() is ArchiveReplaceCommitOutcome.Replaced)
+        assertEquals(2, refreshes)
+    }
     @Test fun coachInstallBlocksImportAndNeverReadsFileContent() = runBlocking {
         val dir = tempDir("coach-block")
         try {

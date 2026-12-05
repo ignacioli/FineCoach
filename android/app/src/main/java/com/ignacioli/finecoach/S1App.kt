@@ -79,7 +79,7 @@ fun S1Root(activity: MainActivity) {
         val probe = graph?.let { RoomCoachInstallProbe(it.database) } ?: object : CoachInstallProbe {
             override suspend fun read(): CoachInstallSnapshot = throw IllegalStateException("Coach database unavailable")
         }
-        return ArchiveImportUseCases(archiveStore, InstallStateResolver(archiveStore, probe), archiveFiles)
+        return ArchiveImportUseCases(archiveStore, InstallStateResolver(archiveStore, probe), archiveFiles, com.ignacioli.finecoach.widget.TodayWidgetRefresher(context))
     }
 
     suspend fun reloadInstallState() {
@@ -90,6 +90,7 @@ fun S1Root(activity: MainActivity) {
         val state = withContext(Dispatchers.IO) { InstallStateResolver(archiveStore, probe).resolve() }
         viewerSnapshot = if (state == InstallState.VIEWER) withContext(Dispatchers.IO) { archiveStore.load() } else null
         installState = state
+        com.ignacioli.finecoach.widget.TodayWidgetRefresher(context).refresh()
         failed = false
     }
 
@@ -390,7 +391,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     val backup = remember {
         com.ignacioli.finecoach.features.backup.BackupState(backupFiles,
             com.ignacioli.finecoach.storage.backup.RoomBackupOperations(graph.context, { currentGraph.database }, { currentReopened(it) },
-                beforeRestore = { S1Runtime.beginRestore(); reminderJob?.let { it.cancel(); it.join() } }, afterRestore = { S1Runtime.endRestore(); reminderEpoch++ }))
+                beforeRestore = { S1Runtime.beginRestore(); reminderJob?.let { it.cancel(); it.join() } }, afterRestore = { S1Runtime.endRestore(); reminderEpoch++ }, widgets = com.ignacioli.finecoach.widget.TodayWidgetRefresher(graph.context)))
     }
     val nav = rememberNavController()
     val navigator = remember(nav) { S1Navigator(nav) }

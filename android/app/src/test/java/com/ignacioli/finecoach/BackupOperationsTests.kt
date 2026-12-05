@@ -25,7 +25,7 @@ class BackupOperationsTests {
         File(context.filesDir,"backup-generations").deleteRecursively()
         var current=FineCoachDatabaseFactory.create(context)
         S1Runtime.resetForTest()
-        var paused=0; var resumed=0; var refreshed=false
+        var paused=0; var resumed=0; var refreshed=false; var widgetRefreshes=0
         try { runBlocking {
             current.openHelper.writableDatabase
             val caller=Job()
@@ -34,12 +34,12 @@ class BackupOperationsTests {
                 val graph=S1Runtime.replace(reopened,context)
                 assertTrue(graph.database === reopened)
                 refreshed=true
-            },beforeRestore={ paused++; S1Runtime.beginRestore(); if(cancelCaller) caller.cancel() },afterRestore={ resumed++; S1Runtime.endRestore() })
+            },beforeRestore={ paused++; S1Runtime.beginRestore(); if(cancelCaller) caller.cancel() },afterRestore={ resumed++; S1Runtime.endRestore() }, widgets=com.ignacioli.finecoach.core.application.WidgetRefreshPort { assertFalse(S1Runtime.restoreInProgress); widgetRefreshes++ })
             val incoming=FcbkCodec.encode(goldenFrames(),password(),InteropRandom { n -> ByteArray(n) { it.toByte() } })
 val outcome=runCatching { withContext(caller) { operations.restore(incoming,password()) } }
 if(cancelCaller) assertTrue(outcome.exceptionOrNull() is CancellationException) else outcome.getOrThrow()
 assertFalse(S1Runtime.restoreInProgress)
-            assertTrue(refreshed); assertEquals(1,paused); assertEquals(1,resumed)
+            assertEquals(1,widgetRefreshes); assertTrue(refreshed); assertEquals(1,paused); assertEquals(1,resumed)
             sameFrames(goldenFrames(),BackupInventoryMapper.collect(current))
             sameFrames(goldenFrames(),FcbkCodec.decode(operations.export(password()),password()))
         } } finally {

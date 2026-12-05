@@ -11,6 +11,9 @@ class ReminderRescheduleReceiver : BroadcastReceiver() {
         val ACTIONS = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)
     }
+    internal suspend fun refreshWidgetEvent(action: String?, widgets: com.ignacioli.finecoach.core.application.WidgetRefreshPort) {
+        if (action in ACTIONS || action == AppointmentReminders.ACTION) widgets.refresh()
+    }
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS && AppointmentReminders.parse(intent) == null) return
         val pending = goAsync()
@@ -21,6 +24,7 @@ class ReminderRescheduleReceiver : BroadcastReceiver() {
                         else result.value.reminders.reconcile(force = true)
                     is ApplicationResult.Failure -> Unit // No state was available; launch reconciliation retries from Room.
                 }
+                refreshWidgetEvent(intent.action, com.ignacioli.finecoach.widget.TodayWidgetRefresher(context.applicationContext))
             } finally { pending.finish() }
         }
     }

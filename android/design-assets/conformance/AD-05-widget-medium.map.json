@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "toleranceDp": 2,
+  "originOffsetY": 0,
+  "originRule": "draft：写手实现时可按真实 testTag 调整. Widget local origin, no status bar or page header; token flow; no anchor exceptions.",
+  "viewport": {
+    "widthDp": 354,
+    "heightDp": 170,
+    "density": 2,
+    "fontScale": 1,
+    "locale": "zh-CN"
+  },
+  "elements": [
+    {
+      "path": "0",
+      "tag": "widget-medium-background",
+      "source": "AD-05 widget background: action.primary, system_app_widget_background_radius (draft: may be non-observable in RemoteViews; adjust)"
+    },
+    {
+      "path": "1",
+      "tag": "widget-medium-count",
+      "source": "SE-HOME count line 13/700"
+    },
+    {
+      "path": "2",
+      "tag": "widget-medium-time-1",
+      "source": "SE-HOME time 15/700 callout (S5-D04)"
+    },
+    {
+      "path": "3",
+      "tag": "widget-medium-student-1",
+      "source": "SE-HOME student name 17/400 (home only)"
+    },
+    {
+      "path": "4",
+      "tag": "widget-medium-divider-1",
+      "source": "surface.dividerOnAction 1pt row separator"
+    },
+    {
+      "path": "5",
+      "tag": "widget-medium-time-2",
+      "source": "SE-HOME time 15/700 callout (S5-D04)"
+    },
+    {
+      "path": "6",
+      "tag": "widget-medium-student-2",
+      "source": "SE-HOME text 17/400"
+    },
+    {
+      "path": "7",
+      "tag": "widget-medium-divider-2",
+      "source": "surface.dividerOnAction 1pt row separator"
+    },
+    {
+      "path": "8",
+      "tag": "widget-medium-time-3",
+      "source": "SE-HOME time 15/700 callout (S5-D04)"
+    },
+    {
+      "path": "9",
+      "tag": "widget-medium-student-3",
+      "source": "SE-HOME text 17/400"
+    }
+  ]
+}

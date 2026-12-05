@@ -18,13 +18,14 @@ class ActiveSessionUseCases(
     private val repository: SessionRepositoryPort,
     private val clock: AppClock,
     private val ids: StableIDGenerator,
+    private val widgets: WidgetRefreshPort = WidgetRefreshPort.None,
 ) {
     private val gate = Mutex()
     private val statuses = ConcurrentHashMap<SessionID, SessionSaveStatus>()
     private val pending = ConcurrentHashMap<SessionID, suspend () -> ApplicationResult<Revision>>()
     fun saveStatus(id: SessionID): SessionSaveStatus? = statuses[id]
     suspend fun startOrOpen(studentID: StudentID, focus: Set<BodyPart> = emptySet()) =
-        repository.startOrOpen(StartOrOpenSessionCommand(studentID, focus, clock.now()))
+        repository.startOrOpen(StartOrOpenSessionCommand(studentID, focus, clock.now())).refreshWidget(widgets)
     suspend fun load(sessionID: SessionID) = repository.loadContent(sessionID)
     suspend fun saveDraft(command: SaveSessionDraftCommand): ApplicationResult<SessionRecord> = gate.withLock {
         persist(command.sessionID, { retryRevision(repository.saveDraft(command)) { it.revision } },
@@ -42,7 +43,7 @@ class ActiveSessionUseCases(
     }
     suspend fun complete(command: CompleteSessionCommand): ApplicationResult<SessionRecord> = gate.withLock {
         if (pending.containsKey(command.sessionID)) return@withLock ApplicationResult.Failure(ApplicationError(ApplicationErrorCode.invalidState))
-        repository.complete(command)
+        repository.complete(command).refreshWidget(widgets)
     }
     private fun <T> retryRevision(result: ApplicationResult<T>, revision: (T) -> Revision): ApplicationResult<Revision> = when (result) {
         is ApplicationResult.Failure -> result

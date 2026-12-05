@@ -31,7 +31,7 @@ data class AbsentAppointmentResult(val appointment: Appointment, val settlement:
 data class AppointmentConflict(val appointmentID: UUID, val studentID: com.ignacioli.finecoach.core.domain.common.StudentID,
     val displayName: String, val start: java.time.Instant, val end: java.time.Instant)
 
-class AppointmentUseCases(private val repository: AppointmentRepositoryPort, private val reminders: AppointmentReminderPort = AppointmentReminderPort {}) {
+class AppointmentUseCases(private val repository: AppointmentRepositoryPort, private val reminders: AppointmentReminderPort = AppointmentReminderPort {}, private val widgets: WidgetRefreshPort = WidgetRefreshPort.None) {
     private suspend fun <T> ApplicationResult<T>.afterReminderChange(): ApplicationResult<T> {
         if (this is ApplicationResult.Success) {
             val enabled = when (val saved = value) {
@@ -40,6 +40,7 @@ class AppointmentUseCases(private val repository: AppointmentRepositoryPort, pri
                 else -> false
             }
             if (enabled) reminders.appointmentSaved() else reminders.reconcile()
+            widgets.refresh()
         }
 
         return this

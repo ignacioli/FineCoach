@@ -114,6 +114,7 @@ internal object LineBoxScanner {
         "offset" to Regex("""\.\s*(?:absoluteOffset|offset)\s*[({]"""),
     )
     val allowlist = listOf(
+        Allowed("main/java/com/ignacioli/finecoach/widget/TodayWidget.kt", "rawText", 1, "Glance WidgetLabel wraps RemoteViews Text with DS lineHeight times fontScale; Compose FcText cannot render in Glance"),
         Allowed("main/java/com/ignacioli/finecoach/designsystem/FcText.kt", "rawText", 2, "FcText wraps the platform Text with the line box"),
         Allowed("main/java/com/ignacioli/finecoach/designsystem/FcSetRow.kt", "rawText", 1, "set values use BasicText auto-size with fcLineBox"),
         Allowed("debug/java/com/ignacioli/finecoach/S0DebugApplication.kt", "rawText", 1, "S0 debug sample text, not a design screen"),
