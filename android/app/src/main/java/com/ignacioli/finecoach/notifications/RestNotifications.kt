@@ -11,13 +11,15 @@ import com.ignacioli.finecoach.core.domain.common.SessionID
 import com.ignacioli.finecoach.features.session.RestNotificationScheduler
 import com.ignacioli.finecoach.navigation.RestNotificationRoute
 import java.time.Instant
+import com.ignacioli.finecoach.core.systementry.SessionActivityProjection
 
 class RestNotifications(private val context: Context) : RestNotificationScheduler {
     companion object {
         const val CHANNEL = "rest-ended"
         const val TITLE = "休息结束"
-        const val BODY = "可以继续训练了"
+        const val BODY = "可以开始下一组了"
         private const val DEADLINE = "restDeadline"
+        private const val EXERCISE = "restExerciseName"
     }
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -29,30 +31,47 @@ class RestNotifications(private val context: Context) : RestNotificationSchedule
     fun clickIntent(id: SessionID): Intent = Intent(context, MainActivity::class.java).setAction(RestNotificationRoute.ACTION)
         .setIdentifier(id.value).putExtra(RestNotificationRoute.SESSION, id.value)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    private fun alarm(id: SessionID, end: Instant? = null): PendingIntent = PendingIntent.getBroadcast(context, 0,
+    private fun alarm(id: SessionID, end: Instant? = null, exerciseName: String = ""): PendingIntent = PendingIntent.getBroadcast(context, 0,
         Intent(context, RestNotificationReceiver::class.java).setAction(RestNotificationRoute.ACTION).setIdentifier(id.value)
-            .putExtra(RestNotificationRoute.SESSION, id.value).apply { if (end != null) putExtra(DEADLINE, end.toEpochMilli()) },
+            .putExtra(RestNotificationRoute.SESSION, id.value).apply { if (end != null) { putExtra(DEADLINE, end.toEpochMilli()); putExtra(EXERCISE, exerciseName) } },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    override fun replace(sessionID: SessionID, endsAt: Instant) {
+    override fun replace(sessionID: SessionID, endsAt: Instant) = replace(sessionID, endsAt, "")
+    override fun replace(sessionID: SessionID, endsAt: Instant, exerciseName: String) {
         cancel(sessionID)
-        if (!enabled() || endsAt <= Instant.now()) return
+        if ((!enabled() && !SessionOngoingNotifications(context).enabled()) || endsAt <= Instant.now()) return
         if (!pending.edit().putLong(sessionID.value, endsAt.toEpochMilli()).commit()) return
-        // Inexact by design: no exact-alarm permission, OS delivery can be delayed.
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt.toEpochMilli(), alarm(sessionID, endsAt))
+        val operation = alarm(sessionID, endsAt, exerciseName)
+        try {
+            if (alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt.toEpochMilli(), operation)
+            else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt.toEpochMilli(), operation)
+        } catch (_: SecurityException) {
+            // Exact access can be revoked between checking and registration.
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt.toEpochMilli(), operation)
+        }
+    }
+    fun pendingDeadline(id: SessionID): Instant? = pending.getLong(id.value, -1).takeIf { it >= 0 }?.let(Instant::ofEpochMilli)
+    override fun clear(sessionID: SessionID) {
+        cancel(sessionID)
+        SessionOngoingNotifications(context).clearRest(sessionID)
     }
     override fun cancel(sessionID: SessionID) {
         pending.edit().remove(sessionID.value).commit()
         alarms.cancel(alarm(sessionID)); manager.cancel(sessionID.value, 0)
     }
-    fun receive(intent: Intent) {
+    fun receive(intent: Intent, now: Instant = Instant.now()) {
         val id = RestNotificationRoute.parse(intent) ?: return
         val deadline = intent.getLongExtra(DEADLINE, -1)
-        if (deadline < 0 || pending.getLong(id.value, -2) != deadline || Instant.now().toEpochMilli() < deadline) return
-        if (!pending.edit().remove(id.value).commit() || !enabled()) return
+        if (deadline < 0 || pending.getLong(id.value, -2) != deadline || now.toEpochMilli() < deadline) return
+        if (!pending.edit().remove(id.value).commit()) return
+        SessionOngoingNotifications(context).restEnded(id, Instant.ofEpochMilli(deadline), now)
+        if (!enabled()) return
         val click = PendingIntent.getActivity(context, 0, clickIntent(id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         try {
             manager.notify(id.value, 0, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_ms_check_circle)
-                .setContentTitle(TITLE).setContentText(BODY).setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setContentTitle(TITLE).setContentText(SessionActivityProjection.restEndBody(intent.getStringExtra(EXERCISE)))
+                .setGroup("session-${id.value}").setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_ms_timer)
+                    .setContentTitle(TITLE).setContentText(BODY).build())
                 .setContentIntent(click).setAutoCancel(true).build())
         } catch (_: SecurityException) { /* Revocation between permission check and notify leaves training unaffected. */ }
     }

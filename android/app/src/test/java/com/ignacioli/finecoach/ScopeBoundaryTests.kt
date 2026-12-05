@@ -349,8 +349,8 @@ internal object ScopeBoundaryPolicy {
         val sourceWithoutComments = stripCommentsPreservingStrings(source)
         require(!path.substringAfterLast('/').equals("shortcuts.xml", ignoreCase = true)) { "Static shortcuts resource: $path" }
         val notificationOwner = path.contains("/notifications/") || path.endsWith("MainActivity.kt") || path.endsWith("AndroidManifest.xml")
-        // S2-D01: exact alarms belong only to the appointment adapter and manifest.
-        val appointmentAlarmOwner = path.endsWith("/notifications/AppointmentReminders.kt") || path.endsWith("AndroidManifest.xml")
+        // S2-D01 + S5 Q14: the two approved reminder adapters may use idle exact alarms.
+        val appointmentAlarmOwner = path.endsWith("/notifications/AppointmentReminders.kt") || path.endsWith("/notifications/RestNotifications.kt") || path.endsWith("AndroidManifest.xml")
         forbidden.forEach { (kind, pattern) ->
             val archiveOwner=path.contains("/core/archive/") || path.contains("/features/archiveexport/") || path.contains("/platform/files/")
             val archiveEntry=path.contains("/features/students/") || path.endsWith("/S1App.kt")
@@ -483,6 +483,16 @@ class ScopeBoundaryTests {
     }
     @Test fun bothMergedManifestsHaveOnlyShellAndApprovedLibraryEntries() {
         MergedPrivacyInputs.variants.forEach { ScopeBoundaryPolicy.validateManifest(MergedPrivacyInputs.manifest(it)) }
+    }
+    @Test fun onlyApprovedRestAdapterMayUseIdleExactAlarm() {
+        val owner = "main/java/com/ignacioli/finecoach/notifications/RestNotifications.kt"
+        ScopeBoundaryPolicy.validateSource(owner, "alarms.setExactAndAllowWhileIdle(type, at, operation)")
+        assertThrows(IllegalArgumentException::class.java) {
+            ScopeBoundaryPolicy.validateSource("main/java/fictional/Unapproved.kt", "alarms.setExactAndAllowWhileIdle(type, at, operation)")
+        }
+        for (call in listOf("USE_EXACT_ALARM", "alarms.setExact(type, at, operation)", "alarms.setAlarmClock(info, operation)")) {
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(owner, call) }
+        }
     }
     @Test fun rejectsStaticShortcutResource() = reject("<shortcuts><shortcut /></shortcuts>")
     @Test fun rejectsShortcutFileEvenWhenEmpty() {

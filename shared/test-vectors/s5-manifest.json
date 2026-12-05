@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "count": 8,
+  "meta": {
+    "tags": [
+      "fictional-data"
+    ]
+  },
+  "vectors": [
+    {
+      "id": "s5-activity-unconfirmed",
+      "path": "s5/activity/m1b-fr-029__s5-activity-unconfirmed.json",
+      "sha256": "3a9959df41ee12c889bde254a2f6f6cd38377e71b1db56bbaacff2cd846ac4df",
+      "androidAdapter": "s5.activity",
+      "iosAdapter": "s5.activity"
+    },
+    {
+      "id": "s5-activity-training",
+      "path": "s5/activity/m1b-fr-029__s5-activity-training.json",
+      "sha256": "7713c075a20d4f8c81763266cf0c9d0eaf7f23fef2431ff8c8ae738857c544ea",
+      "androidAdapter": "s5.activity",
+      "iosAdapter": "s5.activity"
+    },
+    {
+      "id": "s5-activity-resting",
+      "path": "s5/activity/m1b-fr-029__s5-activity-resting.json",
+      "sha256": "f62e18d0909bb9b145e323ce50542d63af67fc75448ed2cee0b6dbf840f5953d",
+      "androidAdapter": "s5.activity",
+      "iosAdapter": "s5.activity"
+    },
+    {
+      "id": "s5-activity-deadline",
+      "path": "s5/activity/m1b-fr-029__s5-activity-deadline.json",
+      "sha256": "02451c062d12e222953e3eca44113dd18b164e9fa5c0a8219ea25642a37a1aba",
+      "androidAdapter": "s5.activity",
+      "iosAdapter": "s5.activity"
+    },
+    {
+      "id": "s5-activity-overdue",
+      "path": "s5/activity/m1b-fr-029__s5-activity-overdue.json",
+      "sha256": "0dcb5ca124c22b719ad75eb287b838638116fe708b5cbe6be400325514a86d6f",
+      "androidAdapter": "s5.activity",
+      "iosAdapter": "s5.activity"
+    },
+    {
+      "id": "s5-activity-ceil",
+      "path": "s5/activity/m1b-fr-029__s5-activity-ceil.json",
+      "sha256": "6f54a5e26dcc439a27abf5b126fd7d8430e3ec58bbd635b168d06ef444a5325e",
+      "androidAdapter": "s5.activity",
+      "iosAdapter": "s5.activity"
+    },
+    {
+      "id": "s5-activity-floor",
+      "path": "s5/activity/m1b-fr-029__s5-activity-floor.json",
+      "sha256": "8bbba1dc0823fb3e6ad396480b92571c0bb7bd42395fa964fb568cdcbd840e28",
+      "androidAdapter": "s5.activity",
+      "iosAdapter": "s5.activity"
+    },
+    {
+      "id": "s5-activity-zero-rest",
+      "path": "s5/activity/m1b-fr-029__s5-activity-zero-rest.json",
+      "sha256": "0b3eac988f9d272c0814d0e6bfed1c4c38774a446d2766d51f1a04831c794674",
+      "androidAdapter": "s5.activity",
+      "iosAdapter": "s5.activity"
+    }
+  ]
+}

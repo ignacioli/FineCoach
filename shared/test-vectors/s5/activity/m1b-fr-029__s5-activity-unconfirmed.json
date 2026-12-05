@@ -1,0 +1,36 @@
+{
+  "id": "s5-activity-unconfirmed",
+  "rule": "M1B-FR-029",
+  "meta": {
+    "tags": [
+      "fictional-data"
+    ]
+  },
+  "given": {
+    "clock": {
+      "now": "2026-12-05T08:00:00Z"
+    },
+    "timeZone": "UTC",
+    "state": {
+      "exerciseName": "",
+      "completedSetCount": 0,
+      "restEndsAt": null
+    }
+  },
+  "when": {
+    "op": "s5.activity",
+    "args": {
+      "$ref": "/given/state"
+    }
+  },
+  "then": {
+    "state": {
+      "title": "训练中",
+      "secondary": null,
+      "overdue": false,
+      "compact": "0 组",
+      "chip": null,
+      "restBody": "可以开始下一组了"
+    }
+  }
+}

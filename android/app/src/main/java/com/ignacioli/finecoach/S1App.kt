@@ -134,6 +134,21 @@ fun S1Root(activity: MainActivity) {
         }
     }
 
+    LaunchedEffect(installState, activity.systemEntryRoute) {
+        val state = installState ?: return@LaunchedEffect
+        if (state != InstallState.COACH) {
+            SessionOngoingNotifications(context).cleanup(emptySet())
+            if (activity.systemEntryRoute != null) {
+                activeOpen = null
+                viewerReplaceRequested = false
+                viewerEpoch++
+                unselectedFlow = UnselectedFlow.CHOICE
+                activity.consumeSystemEntryRoute()
+            }
+            activity.consumeRestNotificationRoute()
+        }
+    }
+
     val pendingUri = activity.pendingArchiveUri
     LaunchedEffect(installState, activity.archiveOpenRevision, pendingUri) {
         val currentState = installState ?: return@LaunchedEffect
@@ -185,6 +200,7 @@ fun S1Root(activity: MainActivity) {
             InstallState.COACH -> graph?.let { value ->
                 LaunchedEffect(value) { value.reminders.permissionRequest.collect { if (it) { activity.requestRestNotificationPermission(); value.reminders.permissionRequest.value = false } } }
                 S1App(value, activity.restNotificationSessionID, activity::consumeRestNotificationRoute, activity.notificationPermissionRevision, activity.appointmentNotificationRevision, activity.permissionProgress.inFlight,
+                    systemEntry = activity.systemEntryRoute, consumeSystemEntry = activity::consumeSystemEntryRoute,
                     initialRoute = postOnboardingRoute,
                     onInitialRouteConsumed = { postOnboardingRoute = null },
                     onDatabaseRestored = { database -> graph = S1Runtime.replace(database, context) })
@@ -362,6 +378,7 @@ private fun AfterStopResume(action: suspend () -> Unit) {
 @Composable
 fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNotification: () -> Unit = {}, permissionRevision: Int = 0, appointmentNotificationRevision: Int = 0, permissionInFlight: Boolean = false, readSavedReminderStatus: (suspend () -> ReminderSettingsState.Status)? = null,
     initialRoute: String? = null, onInitialRouteConsumed: () -> Unit = {},
+    systemEntry: SystemEntryRoute? = null, consumeSystemEntry: () -> Unit = {},
     onDatabaseRestored: suspend (com.ignacioli.finecoach.storage.FineCoachDatabase) -> Unit = {}) {
     val currentGraph by rememberUpdatedState(graph)
     val currentReopened by rememberUpdatedState(onDatabaseRestored)
@@ -395,6 +412,19 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
             is ApplicationResult.Success -> { recovered = true; recoveryError = false }
         }
     }
+    val ongoing = remember(graph) { SessionOngoingNotifications(graph.context) }
+    LaunchedEffect(graph, recovered, permissionRevision, S1Runtime.restoreInProgress) {
+        if (recovered && !S1Runtime.restoreInProgress) {
+            val coordinator = SessionOngoingCoordinator(graph.sessions, graph.rests, ongoing, graph.clock)
+            val requests = Channel<Unit>(Channel.CONFLATED)
+            launch {
+                graph.database.invalidationTracker.createFlow("sessions", "session_exercises", "training_sets")
+                    .conflate().collect { requests.trySend(Unit) }
+            }
+            launch { snapshotFlow { graph.rests.snapshot() }.collect { requests.trySend(Unit) } }
+            for (request in requests) coordinator.reconcile()
+        }
+    }
     // Recovery publishes the S1 UI before reminder work starts on the IO dispatcher.
     LaunchedEffect(graph, recovered, reminderEpoch, S1Runtime.restoreInProgress) {
         if (recovered && !S1Runtime.restoreInProgress) launch(Dispatchers.IO) {
@@ -420,6 +450,18 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 navigator.open(route)
                 onInitialRouteConsumed()
             }
+        }
+    }
+    LaunchedEffect(recovered, systemEntry, backup.busy) {
+        if (recovered && systemEntry != null && !backup.busy) {
+            when (val result = graph.sessions.listActiveSessions()) {
+                is ApplicationResult.Failure -> Unit // Leave the current page intact on an unavailable store.
+                is ApplicationResult.Success -> systemEntry.destination(InstallState.COACH, result.value.map { it.sessionID }.toSet())?.let {
+                    showBackup = false
+                    navigator.open(it)
+                }
+            }
+            consumeSystemEntry()
         }
     }
     LaunchedEffect(recovered, notificationSession, backup.busy) {
