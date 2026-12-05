@@ -749,6 +749,6 @@ Android 14+ 字体缩放可以是非线性的，不能把 px 定义成 `sp × de
 
 | 来源 | 当前适用规则 | 与 iOS 的差异 |
 |---|---|---|
-| AD-05 小组件 | 主屏小号（目标 2×2）、中号（目标 4×2），可调尺寸。颜色与 iOS 主屏小组件相同：底 `action.primary`，主文字 `action.on`，次要文字 `text.onActionSecondary`，分割线 `surface.dividerOnAction`。圆角用系统 `system_app_widget_background_radius`，内边距 16。字号与字重同 iOS：13/600 标签，22/600 时间，17/400 学员名，13/400 课数；字体目标随包 Noto Sans SC，Glance 不支持时退回系统 sans-serif。文案同 `widget.today.*` | 不提供锁屏矩形、锁屏单行。被放进锁屏小组件区或读不到宿主类别时用「锁屏区降级」：小号去掉学员名行，中号只留时间，对应 iOS StandBy |
+| AD-05 小组件 | 主屏小号（目标 2×2）、中号（目标 4×2），可调尺寸。颜色与 iOS 主屏小组件相同：底 `action.primary`，主文字 `action.on`，次要文字 `text.onActionSecondary`，分割线 `surface.dividerOnAction`。圆角用系统 `system_app_widget_background_radius`，内边距 16。字号同 iOS：13 标签，时间小号 22、中号 15（`SE-HOME-MEDIUM` 的 `callout`，以 AD-05 画板为准），17 学员名，13 课数。字重：标签与时间 700（iOS 为 600；Glance 只有 400 / 500 / 700，S5-D04 用 Bold 700 保留层级），学员名与课数 400。字体用系统 sans-serif（S5-0 V1：Glance 标准 TextStyle 加载不了随包 Noto Sans SC，按已批准退路）。文案同 `widget.today.*` | 不提供锁屏矩形、锁屏单行。被放进锁屏小组件区或读不到宿主类别时用「锁屏区降级」：小号去掉学员名行，中号只留时间，对应 iOS StandBy |
 | AD-06 训练进行中通知 | 系统模板持续通知，不着色、无自定义布局；App 只定文案、图标、层级。标题为动作名（空则「训练中」），正文为次行（文案同 `activity.session.*`），头部为应用名 · 「已超时」· 系统计时。小图标 Material `timer`。锁屏公开版本「训练中」+ 计时。状态栏胶囊（API 36+）：休息中为计时，不在休息「N 组」，已超时「已超时」，未确认组只有图标 | 没有灵动岛；到点后计时正向累加，用文字「已超时」代替 iOS 的「+」。设置区段标题「小组件与训练通知」，说明按 Android 改写（去掉灵动岛、实时活动、iPhone 设置，加手表一句） |
 | AD-08 快捷方式 | 长按应用图标三项：今日、开始训练、继续训练，文案同 iOS `shortcut.*`。图标 48dp 圆底 #F8F0E3 + 24dp `action.primary` 字形：`calendar_month`、`fitness_center`、`play_circle` | 只有静态快捷方式；没有 Siri 与快捷指令 App |
