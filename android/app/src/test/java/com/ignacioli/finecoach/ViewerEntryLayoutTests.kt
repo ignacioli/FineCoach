@@ -99,6 +99,42 @@ class ViewerEntryLayoutTests {
         return dir to store
     }
 
+    @Test fun staticShortcutColdAndHotEntriesReturnViewerToHomeWithoutChangingArchive() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val archiveRoot = ArchiveSnapshotStore.defaultRootDir(context)
+        archiveRoot.deleteRecursively()
+        context.deleteDatabase(FineCoachDatabaseFactory.DATABASE_NAME)
+        S1Runtime.resetForTest()
+        val pages = listOf(com.ignacioli.finecoach.navigation.SystemEntryRoute.Page.today,
+            com.ignacioli.finecoach.navigation.SystemEntryRoute.Page.startTraining,
+            com.ignacioli.finecoach.navigation.SystemEntryRoute.Page.continueTraining)
+        val controller = Robolectric.buildActivity(MainActivity::class.java,
+            com.ignacioli.finecoach.navigation.SystemEntryRoute(pages.first()).intent(context)).create()
+        try {
+            val store = ArchiveSnapshotStore.defaultStore(context)
+            val snapshot = createSnapshot(includeExerciseInfo = false)
+            store.commit(snapshot)
+            val activity = controller.get()
+            compose.setContent { FineCoachTheme { S1Root(activity) } }
+            compose.waitUntil(15_000) { exists("viewer-home-settings") }
+            for (page in pages) {
+                node("viewer-home-settings").performClick()
+                compose.waitUntil(15_000) { exists("viewer-settings-delete") }
+                assertFalse(exists("settings-system-entry-note"))
+                compose.runOnIdle { controller.newIntent(com.ignacioli.finecoach.navigation.SystemEntryRoute(page).intent(context)) }
+                compose.waitUntil(15_000) { exists("viewer-home-settings") && activity.systemEntryRoute == null }
+                node("viewer-home-settings").assertIsDisplayed()
+                assertFalse(exists("today-content"))
+                assertEquals(snapshot, store.load())
+            }
+        } finally {
+            compose.runOnUiThread { compose.activity.setContent {} }; compose.waitForIdle()
+            controller.destroy(); S1Runtime.resetForTest()
+            archiveRoot.deleteRecursively()
+            context.deleteDatabase(FineCoachDatabaseFactory.DATABASE_NAME)
+        }
+    }
+
     @Test
     fun homeHasFiveClickableEntriesUnavailableExerciseRowAndFullWidthRows() {
         val snapshot = createSnapshot(includeExerciseInfo = false)

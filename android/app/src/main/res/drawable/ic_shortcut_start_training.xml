@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AD-08 (S5-D02): 48dp warm circle; 24dp Material glyph, DS action.primary #2A2822. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#F8F0E3" android:pathData="M24,0 A24,24 0,1 1,24,48 A24,24 0,1 1,24,0 Z" />
+    <!-- Material paths are verbatim; scale 960 units to 24dp and center at (24,24). -->
+    <group android:translateX="12" android:translateY="36" android:scaleX="0.025" android:scaleY="0.025">
+        <path android:fillColor="#2A2822" android:pathData="m539.85-94-46-46 142-142L282-635.85l-142 142-46-46 56.77-58-46-46 84-84-56-57.23 42.15-42.15 57.23 56 84-84 46 46 58-56.77 46 46-142 142L678-324.15l142-142 46 46-56.77 58 46 46-84 84 56 57.23-42.15 42.15-57.23-56-84 84-46-46-58 56.77Z" />
+    </group>
+</vector>
