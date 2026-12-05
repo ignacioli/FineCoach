@@ -58,7 +58,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], qualifiers = "zh-rCN-w390dp-h844dp-notnight-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class P7SideBySideTests {
-    @get:org.junit.Rule(order = 0) val insightPrivacy: org.junit.rules.TestRule = InsightTestPrivacyRule(setOf("insightsList", "insightsSwipe", "s4WelcomePoints", "s4WelcomeDataSheet", "s4ArchiveSelectionDefault", "s4ArchiveSelectionPartial", "s4ArchivePreview", "s4ArchiveWarning", "s4ArchiveMismatch", "s4ArchiveGenerated", "s4ArchiveHanded", "s4ArchiveCancelled", "s4ArchiveFailed", "s4FirstLaunchChoice", "s4ImportFileSelected", "s4ImportFailed", "s4ImportBlocked", "s4ImportSummary", "s4ReplaceConfirm", "s4ReplaceRejected", "s4ViewerHomeS4", "s4ViewerRecordsFiltered", "s4ViewerSessionDetailPlaceholder", "s4ViewerBodyData", "s4ViewerTrendsPlaceholder", "s4ViewerExerciseInfo", "s4ViewerAboutAttribution", "s4ViewerSettings", "s4ViewerDeleteConfirm"))
+    @get:org.junit.Rule(order = 0) val insightPrivacy: org.junit.rules.TestRule = InsightTestPrivacyRule(setOf("s5SettingsSystemEntry", "insightsList", "insightsSwipe", "s4WelcomePoints", "s4WelcomeDataSheet", "s4ArchiveSelectionDefault", "s4ArchiveSelectionPartial", "s4ArchivePreview", "s4ArchiveWarning", "s4ArchiveMismatch", "s4ArchiveGenerated", "s4ArchiveHanded", "s4ArchiveCancelled", "s4ArchiveFailed", "s4FirstLaunchChoice", "s4ImportFileSelected", "s4ImportFailed", "s4ImportBlocked", "s4ImportSummary", "s4ReplaceConfirm", "s4ReplaceRejected", "s4ViewerHomeS4", "s4ViewerRecordsFiltered", "s4ViewerSessionDetailPlaceholder", "s4ViewerBodyData", "s4ViewerTrendsPlaceholder", "s4ViewerExerciseInfo", "s4ViewerAboutAttribution", "s4ViewerSettings", "s4ViewerDeleteConfirm"))
     @Test fun s4WelcomePoints() = measure("W-01b-welcome-points", "OnboardingWelcomeScreen", "全新安装选 Coach 后欢迎页（W-01b）", "已复用 mascot_avatar 64dp，并按 AD-01 接入 outlined/300 的 ic_ms_description / ic_ms_smartphone / ic_ms_lock；P7 capture 不代表视觉验收。", designPath = "design/m2-hifi/screens/W-01b-welcome-points.png") {
         show { com.ignacioli.finecoach.features.onboarding.OnboardingWelcomeScreen(onAddFirstStudent = {}, onSkip = {}, onBack = {}) }
         "onboarding-start"
@@ -67,6 +67,15 @@ class P7SideBySideTests {
         show { com.ignacioli.finecoach.features.onboarding.OnboardingWelcomeScreen(onAddFirstStudent = {}, onSkip = {}, onBack = {}, initialShowDataSheet = true) }
         "onboarding-sheet-close"
     }
+    @Test fun s5SettingsSystemEntry() = measure("F-c-settings-note", "ReminderSettingsWithBackup",
+        "虚构通知状态 enabled；教练设置说明", "Android 文案改写稿按 AD-06，非核心屏，P7 capture 不代表视觉验收",
+        scrollTag = "settings-content", designPath = "design/system-entry/screens/F-c-settings-note.png") {
+        val state = com.ignacioli.finecoach.features.settings.ReminderSettingsState { com.ignacioli.finecoach.features.settings.ReminderSettingsState.Status.enabled }
+        show { com.ignacioli.finecoach.features.settings.ReminderSettingsWithBackup(state, {}, onBackup = {}, onOpenSettings = { false }) }
+        compose.waitUntil(15_000) { state.status != null }
+        "settings-system-entry-note"
+    }
+
     @Test fun s4ViewerHomeS4() = measure("M2-11-viewer-home-s4", "ViewerHomeScreen", "虚构只读档案，未导出显示名、未包含动作资料", "按 DS-PAGE-FLOW 与 FcHubRow/FcTitleIconButton 实现；AD-01 outlined/300 info/menu_book/accessibility_new/trending_up 与 list_alt/settings；P7 capture 不代表视觉验收。", designPath = "design/m2-hifi/screens/M2-11-viewer-home-s4.png") {
         val snapshot = viewerCaptureSnapshot(includeExerciseInfo = false, sessionCount = 24)
         val content = com.ignacioli.finecoach.core.archive.ArchiveReadContent(snapshot)

@@ -508,6 +508,40 @@
       "upstreamPath": "symbols/web/timer/materialsymbolsoutlined/timer_24px.svg",
       "drawable": "app/src/main/res/drawable/ic_ms_timer.xml",
       "drawableSha256": "0871928936c2394ebf965fed23aeae9d9d3b0bc81522b3381e3d3f267c258826"
+    },
+    {
+      "symbol": "fitness_center",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "figure.strengthtraining.traditional",
+      "components": [
+        "AD-08"
+      ],
+      "sourceSvg": "material-symbols-svg/fitness_center.svg",
+      "sourceSha256": "7738e242caa5aa72737d142733e1cdbdfab4a5e208f564bb5b13e07047588227",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/fitness_center/materialsymbolsoutlined/fitness_center_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_fitness_center.xml",
+      "drawableSha256": "c5be09c80cb27c56413a0eb1521ee4f5ffc19a9b48eb44afc5bcba9e40ec354a",
+      "consumer": "launcher shortcut icons (AD-08)"
+    },
+    {
+      "symbol": "play_circle",
+      "style": "outlined",
+      "weight": 300,
+      "fill": 0,
+      "iosSymbol": "play.circle",
+      "components": [
+        "AD-08"
+      ],
+      "sourceSvg": "material-symbols-svg/play_circle.svg",
+      "sourceSha256": "7b873165800a60f2039eb3f95faa16c5ea40b5edeadb889ca8eb9421085db006",
+      "upstreamCommit": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
+      "upstreamPath": "symbols/web/play_circle/materialsymbolsoutlined/play_circle_wght300_24px.svg",
+      "drawable": "app/src/main/res/drawable/ic_ms_play_circle.xml",
+      "drawableSha256": "1722bb91ad1e114f35ad68fb21680aaab673fbb1d77d5de4e55b4d51e01d0b39",
+      "consumer": "launcher shortcut icons (AD-08)"
     }
   ]
 }

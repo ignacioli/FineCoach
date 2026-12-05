@@ -443,7 +443,7 @@ val privacyGateExpectedCounts = mapOf(
     "com.ignacioli.finecoach.StoragePrivacyTests" to 3,
     "com.ignacioli.finecoach.PrivacyCoverTests" to 11,
     "com.ignacioli.finecoach.FictionalDataPolicyTests" to 17,
-    "com.ignacioli.finecoach.ScopeBoundaryTests" to 27,
+    "com.ignacioli.finecoach.ScopeBoundaryTests" to 28,
 )
 val privacyGate = tasks.register<Test>("s0G8") {
     group = "verification"
@@ -1131,7 +1131,7 @@ registerVisualGate("p4WidgetSmallConformance", "WidgetSmallConformanceTests", 1)
 registerVisualGate("p4WidgetMediumConformance", "WidgetMediumConformanceTests", 1)
 registerVisualGate("p4SharePreviewConformance", "SharePreviewConformanceTests", 1)
 registerVisualGate("p4ViewerHomeConformance", "ViewerHomeConformanceTests", 1)
-registerVisualGate("p7SideBySide", "P7SideBySideTests", 61).configure {
+registerVisualGate("p7SideBySide", "P7SideBySideTests", 62).configure {
     outputs.dir(layout.buildDirectory.dir("outputs/p7"))
 }
 val visualBaselineBefore = mutableMapOf<String, String>()
@@ -1164,7 +1164,7 @@ registerVisualGate("p4AppointmentEditorConformance", "AppointmentEditorConforman
 registerVisualGate("p4SessionDetailConformance", "SessionDetailConformanceTests", 1)
 registerVisualGate("p4TrendsConformance", "TrendsConformanceTests", 1)
 
-val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests", "com.ignacioli.finecoach.OnboardingEntryLayoutTests", "com.ignacioli.finecoach.ViewerEntryLayoutTests", "com.ignacioli.finecoach.navigation.SystemEntryEntryLayoutTests")
+val entryLayoutClasses = listOf("com.ignacioli.finecoach.SettingsSystemEntryTests", "com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests", "com.ignacioli.finecoach.OnboardingEntryLayoutTests", "com.ignacioli.finecoach.ViewerEntryLayoutTests", "com.ignacioli.finecoach.navigation.SystemEntryEntryLayoutTests")
 val entryLayoutGate = tasks.register<Test>("s0G4") {
     group = "verification"
     description = "Reusable entry and layout assertion fixtures"

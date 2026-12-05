@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.ActivityNotFoundException
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -46,7 +48,7 @@ fun ReminderSettingsWithBackup(state: ReminderSettingsState, onBack: () -> Unit,
     val scope=rememberCoroutineScope()
     LaunchedEffect(state) { state.refresh() }
     FcPlatformShell(onBack) {
-        Column(Modifier.fillMaxWidth().weight(1f).testTag("settings-content")) {
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).testTag("settings-content")) {
             FcPageHeader("设置",onBack=onBack,tag="settings")
             Spacer(Modifier.height(FcSpacing.space4))
             FcListRowDivider()
@@ -64,6 +66,16 @@ fun ReminderSettingsWithBackup(state: ReminderSettingsState, onBack: () -> Unit,
             }
             state.error?.let { FcText(it,Modifier.testTag("settings-error"),style=FcTypography.caption,color=FcColors.statusDestructive)
                 FcButton("重试",Modifier.testTag("settings-retry")) { scope.launch { state.refresh() } } }
+            Spacer(Modifier.height(FcSpacing.space6))
+            FcSectionLabel("小组件与训练通知", Modifier.testTag("settings-system-entry-title"))
+            Spacer(Modifier.height(FcSpacing.space2))
+            FcText(
+                "添加小组件后，主屏会显示今天的上课时间和学员名；小组件放到锁屏时不显示学员名。训练进行中，锁屏和通知栏会显示当前动作和休息倒计时，不显示学员名；已配对的手表也可能同步显示。\n" +
+                    "不想显示：不添加小组件；或在系统「设置」→「通知」里找到「精练教练」，关闭「训练进行中」。",
+                Modifier.fillMaxWidth().testTag("settings-system-entry-note"),
+                style = FcTypography.style("callout", 400), color = FcColors.textPrimary,
+            )
+            Spacer(Modifier.height(FcSpacing.space6))
         }
     }
 }

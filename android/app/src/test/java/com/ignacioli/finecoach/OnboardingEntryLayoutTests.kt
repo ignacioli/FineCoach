@@ -79,6 +79,31 @@ class OnboardingEntryLayoutTests {
         }
     }
 
+    @Test fun staticShortcutColdAndHotEntriesReturnUnselectedInstallToChoice() = withCleanRoot { context ->
+        val pages = listOf(com.ignacioli.finecoach.navigation.SystemEntryRoute.Page.today,
+            com.ignacioli.finecoach.navigation.SystemEntryRoute.Page.startTraining,
+            com.ignacioli.finecoach.navigation.SystemEntryRoute.Page.continueTraining)
+        val controller = Robolectric.buildActivity(MainActivity::class.java,
+            com.ignacioli.finecoach.navigation.SystemEntryRoute(pages.first()).intent(context)).create()
+        try {
+            val activity = controller.get()
+            compose.setContent { FineCoachTheme { S1Root(activity) } }
+            await("first-launch-coach")
+            for (page in pages) {
+                node("first-launch-coach").performClick()
+                await("onboarding-root")
+                compose.runOnIdle { controller.newIntent(com.ignacioli.finecoach.navigation.SystemEntryRoute(page).intent(context)) }
+                await("first-launch-coach")
+                node("first-launch-import").assertIsDisplayed()
+                compose.waitUntil(15_000) { activity.systemEntryRoute == null }
+                assertFalse(readOnboardingCompleted(context))
+            }
+        } finally {
+            compose.runOnUiThread { compose.activity.setContent {} }; compose.waitForIdle()
+            controller.destroy()
+        }
+    }
+
     @Test
     fun welcomeScreenButtonsFillWidthAndDataSheetOpensAndDismisses() {
         var backClicks = 0

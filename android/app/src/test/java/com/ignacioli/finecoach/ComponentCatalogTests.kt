@@ -78,10 +78,10 @@ class ComponentCatalogTests {
         val assets = File(root, "android/design-assets")
         val manifest = File(assets, "material-symbols-manifest.txt").readLines()
             .filter { it.isNotBlank() && !it.startsWith('#') }
-        assertEquals(31, manifest.size)
+        assertEquals(33, manifest.size)
         val provenance = File(assets, "material-symbols-provenance.json").readText()
         val records = Regex("\\{[^{}]*\\\"symbol\\\"[^{}]*}").findAll(provenance).map { it.value }.toList()
-        assertEquals(31, records.size)
+        assertEquals(33, records.size)
         val sums = File(assets, "material-symbols-SHA256SUMS").readLines().associate {
             val parts = it.trim().split(Regex("\\s+"), limit = 2); parts[1] to parts[0]
         }
@@ -99,6 +99,7 @@ class ComponentCatalogTests {
         val catalogFile = "src/debug/java/com/ignacioli/finecoach/S0ComponentCatalog.kt"
         val sourcePrefix = "src/main/java/com/ignacioli/finecoach/"
         val consumers = mapOf(
+            "AD-08" to mapOf("fitness_center" to "src/main/res/drawable/ic_shortcut_start_training.xml", "play_circle" to "src/main/res/drawable/ic_shortcut_continue_training.xml"),
             "DS-TITLE-ACTION" to mapOf("add" to catalogFile, "calendar_month" to catalogFile,
                 "settings" to catalogFile, "grid_view" to catalogFile,
                 "filter_alt" to sourcePrefix + "features/exercises/ExerciseScreens.kt",
@@ -131,7 +132,7 @@ class ComponentCatalogTests {
         )
         val implementationMap = File(root, "android/docs/feature-components.md").readText()
         (consumers.keys - approved).forEach {
-            val registry = if (it == "AD-06") File(root, "design/design-system/components.md").readText() else implementationMap
+            val registry = if (it in setOf("AD-06", "AD-08")) File(root, "design/design-system/components.md").readText() else implementationMap
             assertTrue("Unregistered component: $it", registry.contains("| $it |"))
         }
         manifest.forEach {
@@ -188,7 +189,16 @@ class ComponentCatalogTests {
             columns[3].split(',').forEach { owner ->
                 val file = File(app, consumers.getValue(owner).getValue(name))
                 assertTrue(file.path, file.isFile)
-                if (name == "check_circle_filled" && owner == "feature:session-exercise-header") {
+                if (owner == "AD-08") {
+                    val glyph = xml.newDocumentBuilder().parse(File(app, "src/main/res/drawable/ic_ms_$name.xml")).documentElement
+                    val shortcut = xml.newDocumentBuilder().parse(file).documentElement
+                    val glyphPaths = glyph.getElementsByTagName("path")
+                    val shortcutPaths = shortcut.getElementsByTagName("path")
+                    assertEquals(glyphPaths.length + 1, shortcutPaths.length)
+                    for (index in 0 until glyphPaths.length) assertEquals(
+                        (glyphPaths.item(index) as org.w3c.dom.Element).getAttributeNS(android, "pathData"),
+                        (shortcutPaths.item(index + 1) as org.w3c.dom.Element).getAttributeNS(android, "pathData"))
+                } else if (name == "check_circle_filled" && owner == "feature:session-exercise-header") {
                     // S1-D39 retires this consumer; its asset/hash/provenance remain validated above.
                     assertFalse(file.readText().contains("R.drawable.ic_ms_$name"))
                     assertFalse(file.readText().contains("FcSymbol(FcGlyph.Check)"))
@@ -199,8 +209,8 @@ class ComponentCatalogTests {
                 } else assertTrue("$name must be used by $owner in " + file.path, file.readText().contains("R.drawable.ic_ms_$name"))
             }
         }
-        assertEquals(31, File(assets, "material-symbols-svg").listFiles()!!.count { it.extension == "svg" })
-        assertEquals(31, File(app, "src/main/res/drawable").listFiles()!!.count { it.name.startsWith("ic_ms_") && it.extension == "xml" })
+        assertEquals(33, File(assets, "material-symbols-svg").listFiles()!!.count { it.extension == "svg" })
+        assertEquals(33, File(app, "src/main/res/drawable").listFiles()!!.count { it.name.startsWith("ic_ms_") && it.extension == "xml" })
         val edit = records.single { field(it, "symbol") == "edit" }
         assertEquals("symbols/web/edit/materialsymbolsoutlined/edit_24px.svg", field(edit, "upstreamPath"))
         assertEquals("pencil", field(edit, "iosSymbol"))

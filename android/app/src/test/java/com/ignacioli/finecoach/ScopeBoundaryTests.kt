@@ -345,15 +345,67 @@ internal object ScopeBoundaryPolicy {
         require(!Regex("\\bdeepLinks\\s*=").containsMatchIn(sourceWithoutComments)) { "Unapproved product route: $path" }
     }
 
+    // S5-D02 / FR-020: allow only the three reviewed page-only static entries.
+    private fun Element.hasExactAndroidAttributes(expected: Map<String, String>): Boolean {
+        val attrs = (0 until attributes.length).map { attributes.item(it) }
+            .filter { it.namespaceURI != javax.xml.XMLConstants.XMLNS_ATTRIBUTE_NS_URI }
+        return attrs.size == expected.size && attrs.all {
+            it.namespaceURI == MergedPrivacyInputs.ANDROID && expected[it.localName] == it.nodeValue
+        }
+    }
+    private fun approvedShortcutMetadata(node: Element, source: Boolean = false): Boolean {
+        val parent = node.parentNode as? Element ?: return false
+        val owners = if (source) setOf(".MainActivity", "com.ignacioli.finecoach.MainActivity") else setOf("com.ignacioli.finecoach.MainActivity")
+        return node.tagName == "meta-data" && parent.tagName == "activity" &&
+            parent.getAttributeNS(MergedPrivacyInputs.ANDROID, "name") in owners &&
+            MergedPrivacyInputs.children(node).isEmpty() && node.hasExactAndroidAttributes(mapOf(
+                "name" to "android.app.shortcuts", "resource" to "@xml/shortcuts"))
+    }
+    private fun validateStaticShortcuts(path: String, source: String) {
+        require(path.endsWith("/res/xml/shortcuts.xml") || path == "res/xml/shortcuts.xml" ||
+            (path.contains("/privacyMergedResources/") && path.endsWith("/xml/shortcuts.xml"))) { "Unapproved shortcuts path: $path" }
+        val root = MergedPrivacyInputs.parse(source)
+        require(root.tagName == "shortcuts" && root.hasExactAndroidAttributes(emptyMap()))
+        val entries = MergedPrivacyInputs.children(root)
+        val pages = listOf("today", "startTraining", "continueTraining")
+        val names = listOf("today", "start_training", "continue_training")
+        require(entries.size == 3)
+        entries.forEachIndexed { index, entry ->
+            require(entry.tagName == "shortcut" && entry.hasExactAndroidAttributes(mapOf(
+                "shortcutId" to pages[index], "enabled" to "true", "icon" to "@drawable/ic_shortcut_${names[index]}",
+                "shortcutShortLabel" to "@string/shortcut_${names[index]}_title",
+                "shortcutLongLabel" to "@string/shortcut_${names[index]}_title")))
+            val intent = MergedPrivacyInputs.children(entry).single()
+            require(intent.tagName == "intent" && intent.hasExactAndroidAttributes(mapOf(
+                "action" to "com.ignacioli.finecoach.SYSTEM_ENTRY", "targetPackage" to "com.ignacioli.finecoach",
+                "targetClass" to "com.ignacioli.finecoach.MainActivity")))
+            val extra = MergedPrivacyInputs.children(intent).single()
+            require(extra.tagName == "extra" && extra.hasExactAndroidAttributes(mapOf(
+                "name" to "systemEntryPage", "value" to pages[index])) && MergedPrivacyInputs.children(extra).isEmpty())
+        }
+    }
+
     fun validateSource(path: String, source: String) {
         val sourceWithoutComments = stripCommentsPreservingStrings(source)
-        require(!path.substringAfterLast('/').equals("shortcuts.xml", ignoreCase = true)) { "Static shortcuts resource: $path" }
+        if (path.substringAfterLast('/').equals("shortcuts.xml", ignoreCase = true)) {
+            validateStaticShortcuts(path, source)
+            return
+        }
         val widgetOwner = listOf("TodayWidget.kt", "TodayWidgetReceiver.kt", "TodayWidgetRefresher.kt")
             .any { path.endsWith("/widget/$it") }
         val notificationOwner = path.contains("/notifications/") || path.endsWith("MainActivity.kt") || path.endsWith("AndroidManifest.xml")
         // S2-D01 + S5 Q14: the two approved reminder adapters may use idle exact alarms.
         val appointmentAlarmOwner = path.endsWith("/notifications/AppointmentReminders.kt") || path.endsWith("/notifications/RestNotifications.kt") || path.endsWith("AndroidManifest.xml")
         forbidden.forEach { (kind, pattern) ->
+            if (kind == "static-shortcut" && path.endsWith("/AndroidManifest.xml") && sourceWithoutComments.contains("android.app.shortcuts")) {
+                val manifest = MergedPrivacyInputs.parse(source)
+                val nodes = manifest.getElementsByTagName("*")
+                val entries = (0 until nodes.length).map { nodes.item(it) as Element }
+                    .filter { it.getAttributeNS(MergedPrivacyInputs.ANDROID, "name") == "android.app.shortcuts" }
+                require(entries.size == 1 && approvedShortcutMetadata(entries.single(), source = true)) { "Unapproved shortcut metadata: $path" }
+                require(!pattern.containsMatchIn(sourceWithoutComments.replace("android.app.shortcuts", ""))) { "Unapproved static shortcut: $path" }
+                return@forEach
+            }
             val archiveOwner=path.contains("/core/archive/") || path.contains("/features/archiveexport/") || path.contains("/platform/files/")
             val archiveEntry=path.contains("/features/students/") || path.endsWith("/S1App.kt")
             val archiveImportOwner=path.contains("/core/archive/") || path.contains("/features/archiveimport/") || path.contains("/platform/files/")
@@ -449,7 +501,7 @@ internal object ScopeBoundaryPolicy {
         val nodes = manifest.getElementsByTagName("*")
         for (index in 0 until nodes.length) {
             val node = nodes.item(index) as Element
-            require(!node.attr("name").contains("shortcuts", ignoreCase = true)) { "Shortcut metadata/entry" }
+            require(!node.attr("name").contains("shortcuts", ignoreCase = true) || approvedShortcutMetadata(node)) { "Shortcut metadata/entry" }
             require(!Regex("actions\\.intent|com\\.google\\.android\\.actions", RegexOption.IGNORE_CASE)
                 .containsMatchIn(node.attr("name"))) { "Assistant metadata/entry" }
             if (node.tagName == "intent-filter") {
@@ -545,6 +597,21 @@ class ScopeBoundaryTests {
             assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(owner, call) }
         }
     }
+    @Test fun approvedStaticShortcutsRejectPagePayloadTargetIconAndOwnerDrift() {
+        val app = File(requireNotNull(System.getProperty("finecoach.storageProjectDirectory")))
+        val source = File(app, "src/main/res/xml/shortcuts.xml").readText()
+        ScopeBoundaryPolicy.validateSource("res/xml/shortcuts.xml", source)
+        for (bad in listOf(
+            source.replace("targetPackage=\"com.ignacioli.finecoach\"", "targetPackage=\"fictional.other\""),
+            source.replace("ic_shortcut_today", "ic_ms_calendar_month"),
+            source.replace("android:value=\"continueTraining\"", "android:value=\"session\""),
+            source.replace("</intent>", "<extra android:name=\"studentName\" android:value=\"虚构\" /></intent>"),
+            source.replace("</shortcuts>", "<shortcut android:shortcutId=\"fictional\" /></shortcuts>"),
+        )) assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("res/xml/shortcuts.xml", bad) }
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("res/xml/fictional.xml", source) }
+        mutateManifest("<meta-data android:name=\"android.app.shortcuts\" android:resource=\"@xml/shortcuts\" />")
+    }
+
     @Test fun rejectsStaticShortcutResource() = reject("<shortcuts><shortcut /></shortcuts>")
     @Test fun rejectsShortcutFileEvenWhenEmpty() {
         assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("res/xml/shortcuts.xml", "<resources />") }

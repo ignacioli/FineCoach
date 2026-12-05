@@ -17,10 +17,10 @@ const sums = new Map(fs.readFileSync(path.join(input, 'SHA256SUMS'), 'utf8').tri
   assert(match, `Unexpected checksum row: ${line}`);
   return [match[2], match[1]];
 }));
-assert.equal(sums.size, 32);
+assert.equal(sums.size, 34);
 const rows = fs.readFileSync(path.join(here, 'material-symbols-manifest.txt'), 'utf8').split('\n')
   .filter(line => line && !line.startsWith('#')).map(line => line.split('|').map(s => s.trim()));
-assert.equal(rows.length, 31);
+assert.equal(rows.length, 33);
 const drawableDir = path.resolve(here, '../app/src/main/res/drawable');
 const originals = path.join(here, 'material-symbols-svg');
 fs.mkdirSync(drawableDir, { recursive: true });
@@ -49,7 +49,8 @@ for (const [name, styleWeight, iosSymbol, components] of rows) {
   records.push({ symbol: name, style, weight: Number(weight), fill: filled ? 1 : 0, iosSymbol, components: components.split(','),
     sourceSvg: `material-symbols-svg/${filename}`, sourceSha256: sums.get(filename), upstreamCommit: commit,
     upstreamPath: `symbols/web/${upstreamName}/materialsymbolsoutlined/${upstreamName}${weight === '400' ? '' : `_wght${weight}`}${filled ? (weight === '400' ? '_fill1' : 'fill1') : ''}_24px.svg`,
-    drawable: `app/src/main/res/drawable/${drawable}`, drawableSha256: sha(xml) });
+    drawable: `app/src/main/res/drawable/${drawable}`, drawableSha256: sha(xml),
+    ...(components === 'AD-08' ? { consumer: 'launcher shortcut icons (AD-08)' } : {}) });
 }
 const license = fs.readFileSync(path.join(input, 'LICENSE'));
 assert.equal(sha(license), sums.get('LICENSE'));

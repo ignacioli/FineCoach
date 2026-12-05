@@ -80,6 +80,9 @@ internal object CapabilityPolicy {
         }
         val receiver = external.single { it.attr("name") == "androidx.profileinstaller.ProfileInstallReceiver" }
         val launcher = external.single { it.tagName == "activity" }
+        val shortcuts = MergedPrivacyInputs.children(launcher).filter { it.tagName == "meta-data" }
+        require(shortcuts.size == 1 && shortcuts.single().attr("name") == "android.app.shortcuts" &&
+            shortcuts.single().attr("resource") == "@xml/shortcuts")
         val filters = MergedPrivacyInputs.children(launcher).filter { it.tagName == "intent-filter" }
         require(filters.size == 3)
         val mainFilters = filters.filter { f ->
