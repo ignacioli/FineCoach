@@ -93,6 +93,8 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    implementation(libs.glance.appwidget)
+    testImplementation(libs.glance.appwidget.testing)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     androidTestImplementation(libs.room.testing)
@@ -440,8 +442,8 @@ val privacyGateExpectedCounts = mapOf(
     "com.ignacioli.finecoach.PrivacySourceScanTests" to 12,
     "com.ignacioli.finecoach.StoragePrivacyTests" to 3,
     "com.ignacioli.finecoach.PrivacyCoverTests" to 11,
-    "com.ignacioli.finecoach.FictionalDataPolicyTests" to 16,
-    "com.ignacioli.finecoach.ScopeBoundaryTests" to 26,
+    "com.ignacioli.finecoach.FictionalDataPolicyTests" to 17,
+    "com.ignacioli.finecoach.ScopeBoundaryTests" to 27,
 )
 val privacyGate = tasks.register<Test>("s0G8") {
     group = "verification"
@@ -1039,6 +1041,9 @@ val coreBaselineScreens = mapOf(
     "p4StudentDetailS4Conformance" to listOf("26-student-detail-s4" to "26-student-detail-s4/26-student-detail-s4"),
     // S4-D28 (owner, 2026-12-04): lock the viewer home core screen.
     "p4ViewerHomeConformance" to listOf("m2-11-viewer-home-s4" to "M2-11-viewer-home-s4/M2-11-viewer-home-s4"),
+    // S5-D07 (owner, 2026-12-05): lock the AD-05 home-screen widget core screens.
+    "p4WidgetSmallConformance" to listOf("ad-05-widget-small" to "AD-05-widget-small/AD-05-widget-small"),
+    "p4WidgetMediumConformance" to listOf("ad-05-widget-medium" to "AD-05-widget-medium/AD-05-widget-medium"),
     // S3-D25 (owner, 2026-11-26): replace Today/Student Detail; retain S2-D24 historical files.
     "p4TodayS3Conformance" to listOf("01-today-s3" to "01-today-s3/01-today-s3"),
     "p4TrendsConformance" to listOf("trends-s3" to "trends-s3/trends-s3"),
@@ -1122,6 +1127,8 @@ fun registerVisualGate(taskName: String, suite: String, expectedTests: Int): Tas
 }
 val screenshotGate = registerVisualGate("s0G5", "ComponentScreenshotTests", 1)
 // P7 is capture-only: captureToImage writes sheets without invoking a comparator.
+registerVisualGate("p4WidgetSmallConformance", "WidgetSmallConformanceTests", 1)
+registerVisualGate("p4WidgetMediumConformance", "WidgetMediumConformanceTests", 1)
 registerVisualGate("p4SharePreviewConformance", "SharePreviewConformanceTests", 1)
 registerVisualGate("p4ViewerHomeConformance", "ViewerHomeConformanceTests", 1)
 registerVisualGate("p7SideBySide", "P7SideBySideTests", 61).configure {

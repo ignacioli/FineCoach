@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "toleranceDp": 2,
+  "originOffsetY": 0,
+  "originRule": "draft：写手实现时可按真实 testTag 调整. Widget local origin, no status bar or page header; token flow; no anchor exceptions.",
+  "viewport": {
+    "widthDp": 170,
+    "heightDp": 170,
+    "density": 2,
+    "fontScale": 1,
+    "locale": "zh-CN"
+  },
+  "elements": [
+    {
+      "path": "0",
+      "tag": "widget-small-background",
+      "source": "AD-05 widget background: action.primary, system_app_widget_background_radius (draft: may be non-observable in RemoteViews; adjust)"
+    },
+    {
+      "path": "1",
+      "tag": "widget-small-label",
+      "source": "SE-HOME-SMALL next-lesson label 13/700"
+    },
+    {
+      "path": "2",
+      "tag": "widget-small-time",
+      "source": "SE-HOME time 22/700 (S5-D04)"
+    },
+    {
+      "path": "3",
+      "tag": "widget-small-student",
+      "source": "SE-HOME student name 17/400 (home only)"
+    },
+    {
+      "path": "4",
+      "tag": "widget-small-count",
+      "source": "SE-HOME count line 13/400"
+    }
+  ]
+}

@@ -30,6 +30,7 @@ class FinishSessionUseCases(
     private val notes: SessionSettlementNotePort,
     private val clock: AppClock,
     private val zoneID: ZoneId,
+    private val widgets: WidgetRefreshPort = WidgetRefreshPort.None,
 ) {
     /** Read-only confirmation context before completion; failures must block the finish action. */
     suspend fun availableAdhocPackage(sessionID: SessionID): ApplicationResult<CoursePackageRecord?> = settlementValidation {
@@ -100,7 +101,7 @@ class FinishSessionUseCases(
 
     suspend fun abandonEmpty(sessionID: SessionID, expectedRevision: Revision, confirmed: Boolean): ApplicationResult<SessionRecord> = settlementValidation {
         if (!confirmed) trainingFailure(ApplicationErrorCode.invalidState)
-        sessions.abandon(AbandonEmptySessionCommand(sessionID, expectedRevision, clock.now()))
+        sessions.abandon(AbandonEmptySessionCommand(sessionID, expectedRevision, clock.now())).refreshWidget(widgets)
     }
 
     /** Safe to call after process restart: this reads the choice context, never auto-selects a debit. */

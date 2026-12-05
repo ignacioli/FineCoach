@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "count": 8,
+  "count": 17,
   "meta": {
     "tags": [
       "fictional-data"
@@ -62,6 +62,69 @@
       "sha256": "0b3eac988f9d272c0814d0e6bfed1c4c38774a446d2766d51f1a04831c794674",
       "androidAdapter": "s5.activity",
       "iosAdapter": "s5.activity"
+    },
+    {
+      "id": "s5-widget-exact-start",
+      "path": "s5/widget/m1b-fr-011__s5-widget-exact-start.json",
+      "sha256": "7823247cdfbd94824788d0ee5b969af380860570afb49eea53abd610968997e9",
+      "androidAdapter": "s5.widget",
+      "iosAdapter": "s5.widget"
+    },
+    {
+      "id": "s5-widget-after-start",
+      "path": "s5/widget/m1b-fr-011__s5-widget-after-start.json",
+      "sha256": "93d0cf129473904131526f6461bb801dc033cca7ff06e6e8cfb1e28464d80c8a",
+      "androidAdapter": "s5.widget",
+      "iosAdapter": "s5.widget"
+    },
+    {
+      "id": "s5-widget-past-all-starts",
+      "path": "s5/widget/m1b-fr-011__s5-widget-past-all-starts.json",
+      "sha256": "eb5ebd13f0705203f7a7b63e28588fdaa1e4d44ab25b5fe0323679a4791c4968",
+      "androidAdapter": "s5.widget",
+      "iosAdapter": "s5.widget"
+    },
+    {
+      "id": "s5-widget-midnight",
+      "path": "s5/widget/m1b-fr-011__s5-widget-midnight.json",
+      "sha256": "816de62225290fe0932bb72b09377c1a31cc8485ede95a116da15dbfee37336a",
+      "androidAdapter": "s5.widget",
+      "iosAdapter": "s5.widget"
+    },
+    {
+      "id": "s5-widget-timezone",
+      "path": "s5/widget/m1b-fr-011__s5-widget-timezone.json",
+      "sha256": "0a6d4fc40d4b578d0e348e9cc1c69817612d402c10bfbb5abcf618054bcd0926",
+      "androidAdapter": "s5.widget",
+      "iosAdapter": "s5.widget"
+    },
+    {
+      "id": "s5-widget-finished",
+      "path": "s5/widget/m1b-fr-011__s5-widget-finished.json",
+      "sha256": "3ce85ff37db176d32bca9117b97ac9350c5e6011cda11ea45455e88fefa9a19a",
+      "androidAdapter": "s5.widget",
+      "iosAdapter": "s5.widget"
+    },
+    {
+      "id": "s5-widget-empty",
+      "path": "s5/widget/m1b-fr-011__s5-widget-empty.json",
+      "sha256": "61cad15247bdaa04a9cd1c8eb593e534f1a2761cb444c25f3a4fa1db94b4b068",
+      "androidAdapter": "s5.widget",
+      "iosAdapter": "s5.widget"
+    },
+    {
+      "id": "s5-widget-cancelled",
+      "path": "s5/widget/m1b-fr-011__s5-widget-cancelled.json",
+      "sha256": "dadd2382cdf531cef1a157ec60ada98ad848e5848f7861b4e74e02780d461028",
+      "androidAdapter": "s5.widget",
+      "iosAdapter": "s5.widget"
+    },
+    {
+      "id": "s5-widget-tie-order",
+      "path": "s5/widget/m1b-fr-011__s5-widget-tie-order.json",
+      "sha256": "2396e9175b6cdd8203e2f2e5ea6aaef5c247fb4f600f72822f04e71f254a2eec",
+      "androidAdapter": "s5.widget",
+      "iosAdapter": "s5.widget"
     }
   ]
 }

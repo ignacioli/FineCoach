@@ -18,6 +18,7 @@ class RoomBackupOperations(
     private val onReopened: suspend (FineCoachDatabase) -> Unit,
     private val beforeRestore: suspend () -> Unit = {},
     private val afterRestore: () -> Unit = {},
+    private val widgets: com.ignacioli.finecoach.core.application.WidgetRefreshPort = com.ignacioli.finecoach.core.application.WidgetRefreshPort.None,
 ) : BackupOperations {
     override suspend fun export(password: String): ByteArray = withContext(Dispatchers.IO) {
         val db = current()
@@ -37,6 +38,8 @@ class RoomBackupOperations(
                 RestoreGenerationSwitcher(context).switch(db, candidate)
             }
             onReopened(opened)
-        } finally { afterRestore() } }
+        } finally { afterRestore() }
+        widgets.refresh()
+        }
     }
 }

@@ -348,6 +348,8 @@ internal object ScopeBoundaryPolicy {
     fun validateSource(path: String, source: String) {
         val sourceWithoutComments = stripCommentsPreservingStrings(source)
         require(!path.substringAfterLast('/').equals("shortcuts.xml", ignoreCase = true)) { "Static shortcuts resource: $path" }
+        val widgetOwner = listOf("TodayWidget.kt", "TodayWidgetReceiver.kt", "TodayWidgetRefresher.kt")
+            .any { path.endsWith("/widget/$it") }
         val notificationOwner = path.contains("/notifications/") || path.endsWith("MainActivity.kt") || path.endsWith("AndroidManifest.xml")
         // S2-D01 + S5 Q14: the two approved reminder adapters may use idle exact alarms.
         val appointmentAlarmOwner = path.endsWith("/notifications/AppointmentReminders.kt") || path.endsWith("/notifications/RestNotifications.kt") || path.endsWith("AndroidManifest.xml")
@@ -397,6 +399,17 @@ internal object ScopeBoundaryPolicy {
                 }
                 text
             } else shareInspected
+            val widgetInspected = when {
+                // Glance AAR diagnostic string translations are text, not widget API calls.
+                kind == "widgets" && path.contains("/privacyMergedResources/") && path.endsWith(".xml") -> archiveInspected.replace(
+                    Regex("""<string\b[^>]*\bname="glance_error_layout_text"[^>]*>[\s\S]*?</string>"""), "").replace(
+                    Regex("""<declare-styleable\s+name="GlanceAppWidget">\s*<attr\s+format="boolean"\s+name="glance_isTopLevelLayout"\s*/>\s*</declare-styleable>"""), "")
+
+                kind == "widgets" && widgetOwner -> archiveInspected.replace(Regex("""\b(?:AppWidgetManager|GlanceAppWidget)\b|android\.appwidget"""), "")
+                kind == "widgets" && path.endsWith("/AndroidManifest.xml") -> archiveInspected.replace("android.appwidget.action.APPWIDGET_UPDATE", "").replace("android.appwidget.provider", "")
+                kind == "notifications" && path.endsWith("/widget/TodayWidgetRefresher.kt") -> archiveInspected.replace(Regex("""\bAlarmManager\b"""), "")
+                else -> archiveInspected
+            }
             val inspected = when {
 
                 // S4 T023 / S4-D07: SAF backup entry only; sharing and archives stay forbidden.
@@ -406,7 +419,7 @@ internal object ScopeBoundaryPolicy {
                 kind == "containers-and-sharing" && path.contains("/core/interop/") -> stripComments(source, stripStrings = true)
                 kind == "notifications" && notificationOwner ->
                     sourceWithoutComments.replace(Regex("\\b(?:NotificationManager|NotificationChannel|AlarmManager|POST_NOTIFICATIONS)\\b"), "")
-                else -> archiveInspected
+                else -> widgetInspected
             }
             val approved = if (appointmentAlarmOwner && kind in setOf("exact-alarms", "notifications"))
                 inspected.replace(Regex("\\b(?:SCHEDULE_EXACT_ALARM|setExactAndAllowWhileIdle)\\b"), "") else inspected
@@ -419,6 +432,18 @@ internal object ScopeBoundaryPolicy {
             "S1Routes extension member: $path"
         }
     }
+    // S5-D06: exact Glance 1.2.0 / WorkManager 2.7.1 contributions, not a package exemption.
+    private val widgetLibraryActions = mapOf(
+            "com.ignacioli.finecoach.widget.TodayWidgetReceiver" to setOf("android.appwidget.action.APPWIDGET_UPDATE"),
+            "androidx.glance.appwidget.MyPackageReplacedReceiver" to setOf("android.intent.action.MY_PACKAGE_REPLACED"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxy\$BatteryChargingProxy" to setOf("android.intent.action.ACTION_POWER_CONNECTED", "android.intent.action.ACTION_POWER_DISCONNECTED"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxy\$BatteryNotLowProxy" to setOf("android.intent.action.BATTERY_OKAY", "android.intent.action.BATTERY_LOW"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxy\$StorageNotLowProxy" to setOf("android.intent.action.DEVICE_STORAGE_LOW", "android.intent.action.DEVICE_STORAGE_OK"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxy\$NetworkStateProxy" to setOf("android.net.conn.CONNECTIVITY_CHANGE"),
+            "androidx.work.impl.background.systemalarm.RescheduleReceiver" to setOf("android.intent.action.BOOT_COMPLETED", "android.intent.action.TIME_SET", "android.intent.action.TIMEZONE_CHANGED"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver" to setOf("androidx.work.impl.background.systemalarm.UpdateProxies"),
+            "androidx.work.impl.diagnostics.DiagnosticsReceiver" to setOf("androidx.work.diagnostics.REQUEST_DIAGNOSTICS"),
+    )
     fun validateManifest(manifest: Element) {
         fun Element.attr(name: String) = getAttributeNS(MergedPrivacyInputs.ANDROID, name)
         val nodes = manifest.getElementsByTagName("*")
@@ -458,7 +483,11 @@ internal object ScopeBoundaryPolicy {
                     "com.ignacioli.finecoach.notifications.ReminderRescheduleReceiver" -> require(pairs.size == 4 && pairs.toSet() == setOf(
                         "action" to "android.intent.action.BOOT_COMPLETED", "action" to "android.intent.action.TIME_SET",
                         "action" to "android.intent.action.TIMEZONE_CHANGED", "action" to "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"))
-                    else -> require(false) { "Unapproved system intent-filter" }
+                    else -> {
+                        val expected = widgetLibraryActions[parent.attr("name")]
+                        require(expected != null && pairs.size == expected.size && pairs.toSet() == expected.map { "action" to it }.toSet()) { "Unapproved system intent-filter" }
+                    }
+
 
                 }
             }
@@ -470,6 +499,28 @@ internal object ScopeBoundaryPolicy {
 }
 
 class ScopeBoundaryTests {
+    @Test fun widgetOwnersDoNotUnlockOtherWidgetsExactAlarmsOrNetworks() {
+        val base = "main/java/com/ignacioli/finecoach/"
+        ScopeBoundaryPolicy.validateSource(base + "widget/TodayWidget.kt", "import android.appwidget.AppWidgetManager\nGlanceAppWidget()")
+        ScopeBoundaryPolicy.validateSource(base + "widget/TodayWidgetRefresher.kt", "AlarmManager.RTC_WAKEUP")
+        for (path in listOf(base + "features/Probe.kt", base + "widget/OtherWidget.kt")) {
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(path, "AppWidgetManager") }
+        }
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(base + "widget/TodayWidgetRefresher.kt", "alarms.setExact(0, at, op)") }
+        val valuesPath = "build/privacyMergedResources/debug/values-ro/values-ro.xml"
+        ScopeBoundaryPolicy.validateSource(valuesPath, """<string name="glance_error_layout_text">GlanceAppWidget</string>""")
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(valuesPath, """<string name="unapproved">GlanceAppWidget</string>""") }
+        ScopeBoundaryPolicy.validateSource(valuesPath, """<declare-styleable name="GlanceAppWidget"><attr format="boolean" name="glance_isTopLevelLayout"/></declare-styleable>""")
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(valuesPath, """<declare-styleable name="GlanceAppWidget"><attr name="unapproved"/></declare-styleable>""") }
+        for (variant in MergedPrivacyInputs.variants) {
+            val manifest = MergedPrivacyInputs.manifest(variant)
+            val actions = manifest.getElementsByTagName("action")
+            val update = (0 until actions.length).map { actions.item(it) as Element }
+                .single { it.getAttributeNS(MergedPrivacyInputs.ANDROID, "name") == "android.appwidget.action.APPWIDGET_UPDATE" }
+            update.setAttributeNS(MergedPrivacyInputs.ANDROID, "android:name", "fictional.UNAPPROVED")
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateManifest(manifest) }
+        }
+    }
     @Test fun allProductionSourcesAndMergedResourcesStayInsideS1Boundary() {
         val src = File(MergedPrivacyInputs.property("sourceRoot"))
         val roots = src.listFiles().orEmpty().filter { it.isDirectory && it.name !in setOf("test", "androidTest") } +
