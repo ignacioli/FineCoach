@@ -33,6 +33,8 @@ class SessionOngoingNotificationsTests {
         assertEquals(NotificationManager.IMPORTANCE_LOW, manager.getNotificationChannel(SessionOngoingNotifications.CHANNEL).importance)
         for (p in listOf(content.copy(completedSetCount = 0), content, content.copy(restEndsAt = now.plusSeconds(120)), content.copy(restEndsAt = now))) {
             val built = n.build(id, p, now)
+            assertTrue(built.flags and Notification.FLAG_LOCAL_ONLY != 0)
+            assertTrue(built.publicVersion.flags and Notification.FLAG_LOCAL_ONLY != 0)
             assertEquals(R.drawable.ic_ms_timer, built.smallIcon.resId)
             assertEquals(Notification.VISIBILITY_PRIVATE, built.visibility)
             assertTrue(built.flags and Notification.FLAG_ONGOING_EVENT != 0)

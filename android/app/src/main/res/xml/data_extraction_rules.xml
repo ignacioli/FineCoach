@@ -32,5 +32,6 @@
         <exclude domain="device_file" path="." />
         <exclude domain="device_database" path="." />
         <exclude domain="device_sharedpref" path="." />
+        <platform-specific-params bundleId="com.finecoach.app" teamId="L5VL8A64P3" contentVersion="1" />
     </cross-platform-transfer>
 </data-extraction-rules>

@@ -1,5 +1,6 @@
 package com.ignacioli.finecoach.core.application
 
+import com.ignacioli.finecoach.core.domain.training.DomainError
 import com.ignacioli.finecoach.core.domain.common.BodyPart
 import com.ignacioli.finecoach.core.domain.common.CoursePackageID
 import com.ignacioli.finecoach.core.domain.common.CoursePackageStatus
@@ -403,6 +404,15 @@ interface StudentRepositoryPort {
 }
 
 interface CoursePackageRepositoryPort {
+    /** Active-claim packages with authoritative ledger-derived balances, including expired claims. */
+    suspend fun activePackages(studentIDs: Set<StudentID>, asOf: LocalDate): ApplicationResult<Map<StudentID, CoursePackageRecord?>> {
+        val result = linkedMapOf<StudentID, CoursePackageRecord?>()
+        for (id in studentIDs) when (val found = active(id, asOf)) {
+            is ApplicationResult.Failure -> return found
+            is ApplicationResult.Success -> result[id] = found.value
+        }
+        return ApplicationResult.Success(result)
+    }
     suspend fun list(studentID: StudentID, asOf: LocalDate): ApplicationResult<List<CoursePackageRecord>>
     suspend fun active(studentID: StudentID, asOf: LocalDate): ApplicationResult<CoursePackageRecord?>
     suspend fun save(command: SaveCoursePackageCommand): ApplicationResult<SaveCoursePackageResult>
@@ -420,7 +430,28 @@ interface ExerciseRepositoryPort {
     suspend fun updatePreference(command: UpdateExercisePreferenceCommand): ApplicationResult<ExercisePreferenceRecord>
 }
 
+/** Read-only student-list projection; no fabricated scalar fields for an invalid session. */
+data class ActiveSessionListRecord(val sessionID: SessionID, val studentID: StudentID,
+    val startedAtUTC: Instant, val trainingFocus: Set<BodyPart>)
+
 interface SessionRepositoryPort {
+    suspend fun activeRecords(): ApplicationResult<List<ActiveSessionListRecord>> {
+        val snapshots = when (val result = listActiveSessions()) {
+            is ApplicationResult.Failure -> return result
+            is ApplicationResult.Success -> result.value
+        }
+        val records = snapshots.map { snapshot ->
+            val record = when (val result = find(snapshot.sessionID)) {
+                is ApplicationResult.Success -> result.value
+                is ApplicationResult.Failure -> {
+                    if (DomainError.entries.none { it.name == result.error.code.name }) return result
+                    null
+                }
+            }
+            ActiveSessionListRecord(snapshot.sessionID, snapshot.studentID, snapshot.startedAtUTC, record?.trainingFocus.orEmpty())
+        }
+        return ApplicationResult.Success(records)
+    }
     suspend fun linkedAppointmentID(sessionID: SessionID): ApplicationResult<String?> = ApplicationResult.Success(null)
     suspend fun startOrOpen(command: StartOrOpenSessionCommand): ApplicationResult<SessionRecord>
     suspend fun listActiveSessions(): ApplicationResult<List<ActiveSessionSnapshot>>

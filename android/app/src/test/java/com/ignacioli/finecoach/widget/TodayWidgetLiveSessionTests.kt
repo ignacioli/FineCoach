@@ -23,6 +23,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collect
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,6 +33,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "zh-rCN-xhdpi")
 class TodayWidgetLiveSessionTests {
+    @Test fun startupReadsOnceAndEachInvalidationReadsOnce() = live { renders ->
+        renders.expect { "今天还有 1 节" in it }
+        assertEquals(1, reads.get())
+        rows.set(rows.get() + row(2)); refresher.refresh()
+        renders.expect { "今天还有 2 节" in it }
+        assertEquals(2, reads.get())
+        rows.set(emptyList()); refresher.refresh()
+        renders.expect { "今天没有课" in it }
+        assertEquals(3, reads.get())
+    }
     private class Fixture {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val zone = ZoneId.of("Asia/Shanghai")

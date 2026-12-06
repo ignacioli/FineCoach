@@ -6,11 +6,13 @@ import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 
 /** Covers registered app windows synchronously, without waiting for recomposition. */
 internal class PrivacyCoverPolicy(private val activity: Activity) {
     private val windows = linkedMapOf<Window, View?>()
+    private val detachObservers = mutableMapOf<Window, Pair<ViewTreeObserver, ViewTreeObserver.OnWindowAttachListener>>()
     private var paused = false
 
     fun onCreate() {
@@ -23,11 +25,35 @@ internal class PrivacyCoverPolicy(private val activity: Activity) {
     fun registerWindow(window: Window) {
         if (windows.containsKey(window)) return
         windows[window] = null
+        if (Build.VERSION.SDK_INT < 33) {
+            val observer = window.decorView.viewTreeObserver
+            val listener = object : ViewTreeObserver.OnWindowAttachListener {
+                override fun onWindowAttached() = Unit
+                override fun onWindowDetached() {
+                    // ViewRootImpl announces window detach BEFORE ViewGroup walks its children.
+                    // Forget the window without mutating that child array; its cover dies with it.
+                    windows.remove(window)
+                    removeDetachObserver(window)
+                }
+            }
+            detachObservers[window] = observer to listener
+            observer.addOnWindowAttachListener(listener)
+        }
         if (paused && Build.VERSION.SDK_INT < 33) cover(window)
     }
 
     fun unregisterWindow(window: Window) {
+        removeDetachObserver(window)
         windows.remove(window)?.let { (it.parent as? ViewGroup)?.removeView(it) }
+    }
+
+    private fun removeDetachObserver(window: Window) {
+        detachObservers.remove(window)?.let { (observer, listener) ->
+            // The pre-attach observer may have been merged and killed during attachment.
+            val current = window.decorView.viewTreeObserver
+            if (current.isAlive) current.removeOnWindowAttachListener(listener)
+            if (observer !== current && observer.isAlive) observer.removeOnWindowAttachListener(listener)
+        }
     }
 
     fun onPause() {

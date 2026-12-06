@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.dropWhile
 
 /** Process-local invalidation only. No business data or refresh signal is persisted. */
 internal object TodayWidgetRefreshSignal {
@@ -72,12 +73,13 @@ class TodayWidget internal constructor(
     constructor() : this(Instant::now, ZoneId::systemDefault, TodayWidgetData::read, ::hostCategory)
     override val sizeMode = SizeMode.Responsive(setOf(FcWidgetTokens.small, FcWidgetTokens.medium))
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val initialGeneration = TodayWidgetRefreshSignal.changes.value
         val initial = load(context, id)
         provideContent {
             // updateAll does not restart provideGlance during a live Glance session.
             // StateFlow replays invalidations that happen between the initial read and collection.
             val input by produceState(initial) {
-                TodayWidgetRefreshSignal.changes.collect { value = load(context, id) }
+                TodayWidgetRefreshSignal.changes.dropWhile { it == initialGeneration }.collect { value = load(context, id) }
             }
             TodayWidgetContent(input.projection, input.now, input.zone, showsNames(input.category), LocalSize.current.width >= FcWidgetTokens.medium.width)
         }
@@ -85,7 +87,10 @@ class TodayWidget internal constructor(
     private data class Input(val projection: WidgetTodayProjection?, val now: Instant, val zone: ZoneId, val category: Int?)
     private suspend fun load(context: Context, id: GlanceId): Input {
         val time = now(); val tz = zone()
-        return Input(read(context, time, tz), time, tz, category(context, id))
+        val host = withContext(Dispatchers.IO) {
+            try { category(context, id) } catch (_: RuntimeException) { null }
+        }
+        return Input(read(context, time, tz), time, tz, host)
     }
     companion object {
         private fun hostCategory(context: Context, id: GlanceId): Int? = try {
