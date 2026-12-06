@@ -46,6 +46,7 @@ class ExerciseTemplateEntryLayoutTests {
     private var back = 0
     private fun node(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
     private fun click(tag: String) {
+        if (!exists(tag)) await(tag)
         val control = node(tag)
         if (control.onAncestors().filter(hasScrollAction()).fetchSemanticsNodes().isNotEmpty()) control.performScrollTo()
         try { control.assertIsDisplayed() } catch (failure: AssertionError) {
@@ -67,9 +68,30 @@ class ExerciseTemplateEntryLayoutTests {
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         gone("exercise-options-content")
     }
-    private fun text(tag: String, value: String) { node(tag).performScrollTo().assertIsDisplayed().performTextReplacement(value) }
+    private fun text(tag: String, value: String) {
+        val list = when (tag) {
+            "exercise-library-search" -> "exercise-library-content"
+            "exercise-search" -> "exercise-picker-content"
+            else -> null
+        }
+        if (list != null) node(list).performScrollToNode(hasTestTag(tag))
+        node(tag).performScrollTo().assertIsDisplayed().performTextReplacement(value)
+    }
     private fun exists(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-    private fun await(tag: String) { compose.waitUntil(15_000) { exists(tag) } }
+    private fun await(tag: String) {
+        val list = when {
+            tag.startsWith("exercise-options-") -> "exercise-library-content"
+            tag.startsWith("exercise-select-") -> "exercise-picker-content"
+            else -> null
+        }
+        if (list != null && !exists(tag)) {
+            compose.waitUntil(15_000) { exerciseState.entries.any {
+                tag == "exercise-options-${it.exerciseID.value}" || tag == "exercise-select-${it.exerciseID.value}"
+            } }
+            node(list).performScrollToNode(hasTestTag(tag))
+        }
+        compose.waitUntil(15_000) { exists(tag) }
+    }
     private fun gone(tag: String) { compose.waitUntil(15_000) { !exists(tag) } }
     private fun quiesceThenReopen() {
         compose.runOnUiThread { compose.activity.setContent { } }
@@ -286,6 +308,7 @@ class ExerciseTemplateEntryLayoutTests {
         val recentTag = "exercise-library-recent-${item.exerciseID.value}"
         full(recentTag, "platform-content"); click(recentTag); dismissOptions()
         // Complete list intentionally retains the same action as a separate row/tag.
+        await("exercise-options-${item.exerciseID.value}")
         node("exercise-options-${item.exerciseID.value}").assertExists()
         text("exercise-library-search", "虚构"); gone("exercise-library-recent")
         text("exercise-library-search", ""); await("exercise-library-recent")
@@ -329,7 +352,9 @@ class ExerciseTemplateEntryLayoutTests {
         compose.waitUntil(15_000) { exerciseState.entries == expectedMatches }
 
         val count = exerciseState.sections("胸", "杠铃").single().entries.size
+        node("exercise-picker-content").performScrollToNode(hasTestTag("exercise-picker-section-胸"))
         node("exercise-picker-section-胸").assertTextEquals("胸 · $count")
+        node("exercise-picker-content").performScrollToNode(hasTestTag("exercise-select-${first.exerciseID.value}"))
         full("exercise-select-${first.exerciseID.value}", "exercise-picker-content")
         click("exercise-select-${first.exerciseID.value}"); gone("exercise-picker")
         assertEquals(first.exerciseID, selected?.sourceID)
