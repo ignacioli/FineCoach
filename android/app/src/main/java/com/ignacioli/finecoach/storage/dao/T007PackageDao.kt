@@ -10,13 +10,13 @@ import java.util.UUID
 @Dao
 interface T007PackageDao {
     @Query("SELECT * FROM active_package_claims WHERE studentID IN (:ids)")
-    fun activeClaims(ids: List<UUID>): List<com.ignacioli.finecoach.storage.entity.ActivePackageClaimEntity>
+    fun activeClaims(ids: List<UUID>): List<PackageClaimListRow>
 
     @Query("SELECT * FROM course_packages WHERE studentID IN (:ids)")
-    fun packages(ids: List<UUID>): List<CoursePackageEntity>
+    fun packages(ids: List<UUID>): List<PackageListRow>
 
     @Query("SELECT ca.* FROM credit_adjustments ca INNER JOIN course_packages cp ON cp.id = ca.packageID WHERE cp.studentID IN (:ids)")
-    fun adjustments(ids: List<UUID>): List<CreditAdjustmentEntity>
+    fun adjustments(ids: List<UUID>): List<AdjustmentListRow>
     @Update
     fun updateCoursePackage(row: CoursePackageEntity): Int
 
@@ -41,3 +41,12 @@ interface T007PackageDao {
     )
     fun listStudentCreditAdjustments(studentID: UUID): List<CreditAdjustmentEntity>
 }
+
+// Read projections have no entity validators; one invalid row must not abort materialization.
+data class PackageClaimListRow(val studentID: String, val packageID: String)
+data class PackageListRow(val id: String, val studentID: String, val name: String?, val totalCredits: Long,
+    val remainingCreditsCache: Long, val startDate: String?, val endDate: String?, val status: String,
+    val createdAtUTC: String, val updatedAtUTC: String)
+data class AdjustmentListRow(val id: String, val packageID: String, val direction: String, val amount: Long,
+    val reasonKind: String, val reasonText: String?, val linkedSessionID: String?, val linkedAppointmentID: String?,
+    val sourceEventKey: String, val createdAtUTC: String)

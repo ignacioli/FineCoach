@@ -429,16 +429,19 @@ interface ExerciseRepositoryPort {
     suspend fun updatePreference(command: UpdateExercisePreferenceCommand): ApplicationResult<ExercisePreferenceRecord>
 }
 
+/** Read-only student-list projection; no fabricated scalar fields for an invalid session. */
+data class ActiveSessionListRecord(val sessionID: SessionID, val studentID: StudentID,
+    val startedAtUTC: Instant, val trainingFocus: Set<BodyPart>)
+
 interface SessionRepositoryPort {
-    suspend fun activeRecords(): ApplicationResult<List<SessionRecord>> {
+    suspend fun activeRecords(): ApplicationResult<List<ActiveSessionListRecord>> {
         val snapshots = when (val result = listActiveSessions()) {
             is ApplicationResult.Failure -> return result
             is ApplicationResult.Success -> result.value
         }
-        val records = mutableListOf<SessionRecord>()
-        for (snapshot in snapshots) when (val result = find(snapshot.sessionID)) {
-            is ApplicationResult.Failure -> return result
-            is ApplicationResult.Success -> result.value?.let(records::add)
+        val records = snapshots.map { snapshot ->
+            val record = (find(snapshot.sessionID) as? ApplicationResult.Success)?.value
+            ActiveSessionListRecord(snapshot.sessionID, snapshot.studentID, snapshot.startedAtUTC, record?.trainingFocus.orEmpty())
         }
         return ApplicationResult.Success(records)
     }

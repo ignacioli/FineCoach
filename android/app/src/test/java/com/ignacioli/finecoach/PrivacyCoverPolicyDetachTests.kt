@@ -14,6 +14,30 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [31])
 class PrivacyCoverPolicyDetachTests {
+    @Test fun unregisterRemovesListenerFromCurrentObserverAfterFloatingObserverMerge() {
+        val controller = Robolectric.buildActivity(Activity::class.java).create()
+        val activity = controller.get()
+        val policy = PrivacyCoverPolicy(activity)
+        val decor = activity.window.decorView
+        assertFalse(decor.isAttachedToWindow)
+        val floating = decor.viewTreeObserver
+        policy.onCreate()
+        controller.start().resume().visible()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(decor.isAttachedToWindow)
+        val current = decor.viewTreeObserver
+        assertNotSame(floating, current)
+        assertFalse(floating.isAlive)
+        fun count(): Int {
+            val listeners = org.robolectric.util.ReflectionHelpers.getField<Any?>(current, "mOnWindowAttachListeners") ?: return 0
+            return org.robolectric.util.ReflectionHelpers.callInstanceMethod(listeners, "size")
+        }
+        val before = count()
+        policy.unregisterWindow(activity.window)
+        assertEquals(before - 1, count())
+        policy.onDestroy()
+        controller.pause().stop().destroy()
+    }
     @Test fun disposingContentWhileCoveredWindowDetachesDoesNotMutateDecorChildren() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
         val activity = controller.get()

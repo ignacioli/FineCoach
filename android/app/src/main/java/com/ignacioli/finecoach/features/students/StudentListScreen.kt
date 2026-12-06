@@ -146,15 +146,19 @@ class StudentListViewModel(
                     return
                 }
                 val allStudents = (allRes as ApplicationResult.Success).value
-                val matches = try {
-                    com.ignacioli.finecoach.core.application.StudentSearch.predicate(uiState.query)
+                val activeRes = try {
+                    val matches = com.ignacioli.finecoach.core.application.StudentSearch.predicate(uiState.query)
+                    ApplicationResult.Success(allStudents.filter { it.lifecycle == StudentLifecycle.active && matches(it.displayName) })
                 } catch (_: IllegalArgumentException) {
+                    // Delegate invalid-input error mapping to the original repository query path.
+                    useCases.list(StudentQuery(searchText = uiState.query))
+                }
+                if (activeRes is ApplicationResult.Failure) {
                     uiState = uiState.copy(isLoading = false, errorMessage = StudentPresentation.errorMessage(
-                        com.ignacioli.finecoach.core.application.ApplicationError(
-                            com.ignacioli.finecoach.core.application.ApplicationErrorCode.persistenceFailed)))
+                        activeRes.error))
                     return
                 }
-                val activeStudents = allStudents.filter { it.lifecycle == StudentLifecycle.active && matches(it.displayName) }
+                val activeStudents = (activeRes as ApplicationResult.Success).value
                 val archivedCount = allStudents.count { it.lifecycle == StudentLifecycle.archived }
                 val nameByStudentId = allStudents.associate { it.studentID to it.displayName }
 

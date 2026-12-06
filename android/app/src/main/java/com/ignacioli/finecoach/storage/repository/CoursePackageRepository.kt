@@ -34,6 +34,9 @@ import com.ignacioli.finecoach.storage.FineCoachDatabase
 import com.ignacioli.finecoach.storage.entity.ActivePackageClaimEntity
 import com.ignacioli.finecoach.storage.entity.CoursePackageEntity
 import com.ignacioli.finecoach.storage.entity.CreditAdjustmentEntity
+import com.ignacioli.finecoach.storage.dao.PackageListRow
+import com.ignacioli.finecoach.storage.dao.AdjustmentListRow
+import com.ignacioli.finecoach.storage.value.StorageValueConverters
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -73,24 +76,34 @@ class CoursePackageRepository(
     private val keyBuilder: CreditLedgerSourceEventKeyBuilder = DefaultSourceEventKeyBuilder,
     private val ioContext: CoroutineContext = Dispatchers.IO,
     private val writeLock: Any = defaultLockFor(database),
+    private val packageDao: com.ignacioli.finecoach.storage.dao.T007PackageDao = database.t007PackageDao(),
 ) : CoursePackageRepositoryPort {
     private val s1Dao get() = database.s1Dao()
-    private val packageDao get() = database.t007PackageDao()
 
     override suspend fun activePackages(studentIDs: Set<StudentID>, asOf: LocalDate): ApplicationResult<Map<StudentID, CoursePackageRecord?>> = runStorage {
         val result = database.runInTransaction(Callable {
-            val ids = studentIDs.map { UUID.fromString(it.value) }
-            val claims = packageDao.activeClaims(ids).associateBy { it.studentID }
-            val packages = packageDao.packages(ids).associateBy { it.id }
-            val adjustments = packageDao.adjustments(ids).groupBy { it.packageID }
-            studentIDs.associateWith { id ->
-                claims[UUID.fromString(id.value)]?.let { claim ->
-                    val entity = packages[claim.packageID] ?: throw DomainAbortException(
-                        ApplicationError(ApplicationErrorCode.incompatibleInput, field = "activePackageClaim"))
-                    activePackage(entity, claim.studentID, adjustments[claim.packageID].orEmpty().map { it.toDomain() })
-                        .first.toRecord()
-                }
+            val result = linkedMapOf<StudentID, CoursePackageRecord?>()
+            val converters = StorageValueConverters()
+            for (batch in studentIDs.toList().chunked(900)) {
+                val ids = batch.map { UUID.fromString(it.value) }
+                // Storage failures escape the transaction; only in-memory row validation is isolated.
+                val claims = packageDao.activeClaims(ids).associateBy { it.studentID }
+                val packages = packageDao.packages(ids).associateBy { it.id }
+                val adjustments = packageDao.adjustments(ids).groupBy { it.packageID }
+                for (id in batch) result[id] = try {
+                    claims[id.value]?.let { claim ->
+                        val entity = packages[claim.packageID] ?: throw DomainAbortException(
+                            ApplicationError(ApplicationErrorCode.incompatibleInput, field = "activePackageClaim"))
+                        activePackage(entity.toEntity(converters), converters.stringToUuid(claim.studentID),
+                            adjustments[claim.packageID].orEmpty().map { it.toEntity(converters).toDomain() })
+                            .first.toRecord()
+                    }
+                } catch (_: DomainAbortException) { null
+                } catch (_: IllegalArgumentException) { null
+                } catch (_: ArithmeticException) { null }
+                catch (_: java.time.DateTimeException) { null }
             }
+            result
         })
         ApplicationResult.Success(result)
     }
@@ -516,6 +529,17 @@ class CoursePackageRepository(
             locks.getOrPut(database) { Any() }
     }
 }
+
+private fun PackageListRow.toEntity(c: StorageValueConverters) = CoursePackageEntity(
+    c.stringToUuid(id), c.stringToUuid(studentID), name, totalCredits, remainingCreditsCache,
+    startDate?.let(c::stringToLocalDate), endDate?.let(c::stringToLocalDate), c.stringToCoursePackageStatus(status),
+    c.stringToInstant(createdAtUTC), c.stringToInstant(updatedAtUTC),
+)
+private fun AdjustmentListRow.toEntity(c: StorageValueConverters) = CreditAdjustmentEntity(
+    c.stringToUuid(id), c.stringToUuid(packageID), c.stringToCreditDirection(direction), amount,
+    c.stringToCreditReasonKind(reasonKind), reasonText, linkedSessionID?.let(c::stringToUuid),
+    linkedAppointmentID?.let(c::stringToUuid), sourceEventKey, c.stringToInstant(createdAtUTC),
+)
 
 private fun CoursePackageEntity.toDomain(): CoursePackage = CoursePackage(
     coursePackageID = CoursePackageID.fromUUID(id),

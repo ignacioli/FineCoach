@@ -49,7 +49,10 @@ internal class PrivacyCoverPolicy(private val activity: Activity) {
 
     private fun removeDetachObserver(window: Window) {
         detachObservers.remove(window)?.let { (observer, listener) ->
-            if (observer.isAlive) observer.removeOnWindowAttachListener(listener)
+            // The pre-attach observer may have been merged and killed during attachment.
+            val current = window.decorView.viewTreeObserver
+            if (current.isAlive) current.removeOnWindowAttachListener(listener)
+            if (observer !== current && observer.isAlive) observer.removeOnWindowAttachListener(listener)
         }
     }
 
