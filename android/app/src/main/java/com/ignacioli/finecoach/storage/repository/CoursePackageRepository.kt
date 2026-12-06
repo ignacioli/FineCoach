@@ -77,6 +77,24 @@ class CoursePackageRepository(
     private val s1Dao get() = database.s1Dao()
     private val packageDao get() = database.t007PackageDao()
 
+    override suspend fun activePackages(studentIDs: Set<StudentID>, asOf: LocalDate): ApplicationResult<Map<StudentID, CoursePackageRecord?>> = runStorage {
+        val result = database.runInTransaction(Callable {
+            val ids = studentIDs.map { UUID.fromString(it.value) }
+            val claims = packageDao.activeClaims(ids).associateBy { it.studentID }
+            val packages = packageDao.packages(ids).associateBy { it.id }
+            val adjustments = packageDao.adjustments(ids).groupBy { it.packageID }
+            studentIDs.associateWith { id ->
+                claims[UUID.fromString(id.value)]?.let { claim ->
+                    val entity = packages[claim.packageID] ?: throw DomainAbortException(
+                        ApplicationError(ApplicationErrorCode.incompatibleInput, field = "activePackageClaim"))
+                    activePackage(entity, claim.studentID, adjustments[claim.packageID].orEmpty().map { it.toDomain() })
+                        .first.toRecord()
+                }
+            }
+        })
+        ApplicationResult.Success(result)
+    }
+
     override suspend fun list(
         studentID: StudentID,
         asOf: LocalDate,
@@ -425,14 +443,18 @@ class CoursePackageRepository(
             ?: throw DomainAbortException(
                 ApplicationError(ApplicationErrorCode.incompatibleInput, field = "activePackageClaim"),
             )
+        return activePackage(packageEntity, studentUUID, loadAdjustmentsForPackage(claim.packageID))
+    }
+
+    private fun activePackage(packageEntity: CoursePackageEntity, studentUUID: UUID, adjustments: List<CreditAdjustment>): Pair<CoursePackage, Long> {
         val domain = packageEntity.toDomain()
         if (domain.studentID.value != studentUUID.toString() || domain.status != CoursePackageStatus.active) {
             throw DomainAbortException(
                 ApplicationError(ApplicationErrorCode.incompatibleInput, field = "activePackageClaim"),
             )
         }
-        val adjustments = loadAdjustmentsForPackage(claim.packageID)
-        val balance = CreditLedger.balance(domain.totalCredits, adjustments)
+        val ordered = adjustments.sortedWith(compareBy<CreditAdjustment> { it.createdAtUTC }.thenBy { it.creditAdjustmentID.value })
+        val balance = CreditLedger.balance(domain.totalCredits, ordered)
         return domain.copy(remainingCreditsCache = balance) to balance
     }
 

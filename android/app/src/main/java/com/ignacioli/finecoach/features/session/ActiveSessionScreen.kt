@@ -77,7 +77,11 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
     val focus = LocalFocusManager.current
     var wasImeVisible by remember { mutableStateOf(false) }
     LaunchedEffect(imeVisible) {
-        if (wasImeVisible && !imeVisible) state.keyboardHidden(id)
+        if (wasImeVisible && !imeVisible) {
+            // IME may consume Back before the activity dispatcher sees it.
+            if (setInputFocused) focus.clearFocus()
+            state.keyboardHidden(id)
+        }
         wasImeVisible = imeVisible
     }
     val lifecycle = LocalLifecycleOwner.current

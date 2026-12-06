@@ -8,6 +8,10 @@ import java.util.UUID
 
 @Dao
 interface T008SessionDao {
+    @Query("SELECT * FROM session_training_focus WHERE sessionID IN (SELECT id FROM sessions WHERE state = 'inProgress')")
+    fun activeFocus(): List<SessionTrainingFocusEntity>
+    @Query("SELECT s.* FROM sessions s INNER JOIN active_session_pointers p ON p.sessionID = s.id")
+    fun pointedSessions(): List<SessionEntity>
     @Query("SELECT * FROM active_session_pointers ORDER BY `key`")
     fun pointers(): List<ActiveSessionPointerEntity>
     @Query("SELECT * FROM sessions WHERE state = 'inProgress'")

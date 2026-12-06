@@ -49,6 +49,18 @@ class SessionRepository(
             ActiveSessionSnapshot(it.sessionID, it.studentID, it.startedAtUTC, it.lastCheckpointUTC, it.durationNeedsReview)
         }
     }
+    override suspend fun activeRecords(): ApplicationResult<List<SessionRecord>> = transaction {
+        val pointed = writes.pointedSessions().associateBy { it.id }
+        for (pointer in writes.pointers()) {
+            val row = pointed[pointer.sessionID] ?: continue
+            if (row.studentID.toString() != pointer.key) trainingFailure(ApplicationErrorCode.invalidState)
+        }
+        val rows = writes.activeSessions()
+        if (rows.groupBy { it.studentID }.any { it.value.size > 1 }) trainingFailure(ApplicationErrorCode.conflict)
+        val focus = writes.activeFocus().groupBy { it.sessionID }
+        rows.map { row -> sessionRecord(database, row, focus[row.id].orEmpty().map { it.bodyPart }.toSet()).toDomain().toRecord() }
+            .sortedWith(compareBy<SessionRecord> { it.startedAtUTC }.thenBy { it.sessionID.value })
+    }
     override suspend fun linkedAppointmentID(sessionID: SessionID): ApplicationResult<String?> = transaction {
         dao.findSession(sessionID.t008UUID())?.appointmentID?.toString()
     }
@@ -178,10 +190,12 @@ internal fun SectionID.t008UUID(): UUID = UUID.fromString(value)
 internal fun SessionExerciseID.t008UUID(): UUID = UUID.fromString(value)
 internal fun TemplateExerciseID.t008UUID(): UUID = UUID.fromString(value)
 internal fun TrainingSetID.t008UUID(): UUID = UUID.fromString(value)
-internal fun sessionRecord(db: FineCoachDatabase, row: SessionEntity) = SessionRecord(
+internal fun sessionRecord(db: FineCoachDatabase, row: SessionEntity,
+    focus: Set<BodyPart> = db.s1Dao().sessionFocus(row.id).map { it.bodyPart }.toSet(),
+) = SessionRecord(
     SessionID.fromUUID(row.id), StudentID.fromUUID(row.studentID), row.state, row.startedAtUTC, row.lastCheckpointUTC,
     row.elapsedSeconds, row.interruptionStartedAtUTC, row.durationNeedsReview, row.coachAdjustedDurationSeconds,
-    db.s1Dao().sessionFocus(row.id).map { it.bodyPart }.toSet(), row.studentFacingSummary, row.privateCoachNote,
+    focus, row.studentFacingSummary, row.privateCoachNote,
     Revision(row.revision.toULong()), row.createdAtUTC, row.updatedAtUTC, row.completedAtUTC,
 )
 internal fun SessionRecord.toEntity(previous: SessionEntity? = null) = SessionEntity(sessionID.t008UUID(), studentID.t008UUID(),

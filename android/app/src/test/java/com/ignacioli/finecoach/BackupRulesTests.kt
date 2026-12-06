@@ -17,7 +17,19 @@ internal object BackupRulePolicy {
         require(sections.size == 3 && sections.map { it.tagName }.toSet() ==
             setOf("cloud-backup", "device-transfer", "cross-platform-transfer"))
         require(sections.single { it.tagName == "cross-platform-transfer" }.getAttribute("platform") == "ios")
-        sections.forEach(::exclusions)
+        sections.forEach { section ->
+            if (section.tagName == "cross-platform-transfer") {
+                val children = MergedPrivacyInputs.children(section)
+                val params = children.single { it.tagName == "platform-specific-params" }
+                require(params.getAttribute("bundleId") == "com.finecoach.app")
+                require(params.getAttribute("teamId") == "L5VL8A64P3")
+                require(params.getAttribute("contentVersion") == "1")
+                require(MergedPrivacyInputs.children(params).isEmpty())
+                val exclusionsOnly = section.cloneNode(true) as Element
+                exclusionsOnly.removeChild(exclusionsOnly.getElementsByTagName("platform-specific-params").item(0))
+                exclusions(exclusionsOnly)
+            } else exclusions(section)
+        }
     }
 }
 
@@ -31,8 +43,25 @@ class BackupRulesTests {
             require(legacy.tagName == "full-backup-content")
             BackupRulePolicy.exclusions(legacy)
         }
+        rejectsMissingOrIncorrectPlatformParameters()
     }
-    private fun fixture(): Element = MergedPrivacyInputs.parse(requireNotNull(javaClass.getResource("/privacy/valid-extraction.xml")).readText())
+    private fun fixture(): Element = MergedPrivacyInputs.parse(requireNotNull(javaClass.getResource("/privacy/valid-extraction.xml")).readText()).apply {
+        val params = ownerDocument.createElement("platform-specific-params").apply {
+            setAttribute("bundleId", "com.finecoach.app"); setAttribute("teamId", "L5VL8A64P3"); setAttribute("contentVersion", "1")
+        }
+        getElementsByTagName("cross-platform-transfer").item(0).appendChild(params)
+    }
+    private fun rejectsMissingOrIncorrectPlatformParameters() {
+        for (attribute in listOf("bundleId", "teamId", "contentVersion")) {
+            val root = fixture()
+            (root.getElementsByTagName("platform-specific-params").item(0) as Element).setAttribute(attribute, "invalid")
+            assertThrows(IllegalArgumentException::class.java) { BackupRulePolicy.extraction(root) }
+        }
+        val root = fixture()
+        val params = root.getElementsByTagName("platform-specific-params").item(0)
+        params.parentNode.removeChild(params)
+        assertThrows(NoSuchElementException::class.java) { BackupRulePolicy.extraction(root) }
+    }
     @Test fun rejectsMissingSection() {
         val root = fixture(); root.removeChild(root.getElementsByTagName("device-transfer").item(0))
         assertThrows(IllegalArgumentException::class.java) { BackupRulePolicy.extraction(root) }

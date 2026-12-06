@@ -137,17 +137,6 @@ class StudentListViewModel(
                     }
                 }
             } else {
-                val activeQuery = StudentQuery(includeArchived = false, searchText = uiState.query)
-                val activeRes = useCases.list(activeQuery)
-                if (activeRes is ApplicationResult.Failure) {
-                    uiState = uiState.copy(
-                        isLoading = false,
-                        errorMessage = StudentPresentation.errorMessage(activeRes.error),
-                    )
-                    return
-                }
-                val activeStudents = (activeRes as ApplicationResult.Success).value
-
                 val allRes = useCases.list(StudentQuery(includeArchived = true))
                 if (allRes is ApplicationResult.Failure) {
                     uiState = uiState.copy(
@@ -157,6 +146,15 @@ class StudentListViewModel(
                     return
                 }
                 val allStudents = (allRes as ApplicationResult.Success).value
+                val matches = try {
+                    com.ignacioli.finecoach.core.application.StudentSearch.predicate(uiState.query)
+                } catch (_: IllegalArgumentException) {
+                    uiState = uiState.copy(isLoading = false, errorMessage = StudentPresentation.errorMessage(
+                        com.ignacioli.finecoach.core.application.ApplicationError(
+                            com.ignacioli.finecoach.core.application.ApplicationErrorCode.persistenceFailed)))
+                    return
+                }
+                val activeStudents = allStudents.filter { it.lifecycle == StudentLifecycle.active && matches(it.displayName) }
                 val archivedCount = allStudents.count { it.lifecycle == StudentLifecycle.archived }
                 val nameByStudentId = allStudents.associate { it.studentID to it.displayName }
 
@@ -210,21 +208,19 @@ class StudentListViewModel(
         nameByStudentId: Map<StudentID, String>,
     ): List<StudentInProgressSummary> {
         val repo = sessionRepository ?: return emptyList()
-        val snapshots = when (val res = repo.listActiveSessions()) {
+        val snapshots = when (val res = repo.activeRecords()) {
             is ApplicationResult.Failure -> return emptyList()
             is ApplicationResult.Success -> res.value
         }
         return snapshots.mapNotNull { snapshot ->
             val displayName = nameByStudentId[snapshot.studentID]
-                ?: (useCases.find(snapshot.studentID) as? ApplicationResult.Success)?.value?.displayName
                 ?: return@mapNotNull null
-            val sessionRecord = (repo.find(snapshot.sessionID) as? ApplicationResult.Success)?.value
             StudentInProgressSummary(
                 sessionID = snapshot.sessionID,
                 studentID = snapshot.studentID,
                 studentDisplayName = displayName,
                 startedAtUTC = snapshot.startedAtUTC,
-                trainingFocus = sessionRecord?.trainingFocus.orEmpty(),
+                trainingFocus = snapshot.trainingFocus,
             )
         }
     }
@@ -232,15 +228,11 @@ class StudentListViewModel(
     private suspend fun loadRowInfo(students: List<StudentRecord>): Map<StudentID, StudentListRowInfo> {
         val credits = creditUseCases ?: return emptyMap()
         val today = clock.today(zoneId)
+        val balances = (credits.activePackageBalances(students.map { it.studentID }.toSet(), today)
+            as? ApplicationResult.Success)?.value.orEmpty()
         val result = mutableMapOf<StudentID, StudentListRowInfo>()
         for (student in students) {
-            val activePkg = (credits.activePackage(student.studentID, today) as? ApplicationResult.Success)?.value
-            val trailing = if (activePkg != null) {
-                val balance = (credits.balance(student.studentID, activePkg.coursePackageID, today) as? ApplicationResult.Success)?.value
-                balance?.let(StudentPresentation::packageRemainingText)
-            } else {
-                null
-            }
+            val trailing = balances[student.studentID]?.let(StudentPresentation::packageRemainingText)
             result[student.studentID] = StudentListRowInfo(focus = emptySet(), trailing = trailing)
         }
         return result

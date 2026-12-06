@@ -10,6 +10,29 @@ import org.junit.Test
 
 /** AD-04 stage B adaptive icon (design/design-system/README.md §9.2). */
 class AppIconAssetTests {
+    private fun assertSamples(image: java.awt.image.BufferedImage) {
+        for ((x, y) in listOf(0 to 0, image.width - 1 to 0, 0 to image.height - 1, image.width - 1 to image.height - 1))
+            assertEquals(0, image.getRGB(x, y) ushr 24)
+        assertEquals(255, image.getRGB(image.width / 2, image.height / 2) ushr 24)
+    }
+    private fun densitySamples(density: String) = assertSamples(requireNotNull(ImageIO.read(File(res, "mipmap-$density/ic_launcher_foreground.png"))))
+    @Test fun mdpiSamples() = densitySamples("mdpi")
+    @Test fun hdpiSamples() = densitySamples("hdpi")
+    @Test fun xhdpiSamples() = densitySamples("xhdpi")
+    @Test fun xxhdpiSamples() = densitySamples("xxhdpi")
+    @Test fun xxxhdpiSamples() = densitySamples("xxxhdpi")
+    @Test fun sampleChecksRejectInMemoryCornerAndCenterCorruption() {
+        for (density in densities.keys) {
+            val source = requireNotNull(ImageIO.read(File(res, "mipmap-$density/ic_launcher_foreground.png")))
+            for ((x, y) in listOf(0 to 0, source.width - 1 to 0, 0 to source.height - 1,
+                source.width - 1 to source.height - 1, source.width / 2 to source.height / 2)) {
+                val image = java.awt.image.BufferedImage(source.width, source.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                image.setRGB(0, 0, source.width, source.height, source.getRGB(0, 0, source.width, source.height, null, 0, source.width), 0, source.width)
+                image.setRGB(x, y, source.getRGB(x, y) xor (255 shl 24))
+                assertThrows(AssertionError::class.java) { assertSamples(image) }
+            }
+        }
+    }
     private val app = File(requireNotNull(System.getProperty("finecoach.storageProjectDirectory")))
     private val root = app.parentFile.parentFile
     private val res = File(app, "src/main/res")

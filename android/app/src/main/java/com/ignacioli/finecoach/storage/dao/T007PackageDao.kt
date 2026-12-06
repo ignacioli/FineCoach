@@ -9,6 +9,14 @@ import java.util.UUID
 
 @Dao
 interface T007PackageDao {
+    @Query("SELECT * FROM active_package_claims WHERE studentID IN (:ids)")
+    fun activeClaims(ids: List<UUID>): List<com.ignacioli.finecoach.storage.entity.ActivePackageClaimEntity>
+
+    @Query("SELECT * FROM course_packages WHERE studentID IN (:ids)")
+    fun packages(ids: List<UUID>): List<CoursePackageEntity>
+
+    @Query("SELECT ca.* FROM credit_adjustments ca INNER JOIN course_packages cp ON cp.id = ca.packageID WHERE cp.studentID IN (:ids)")
+    fun adjustments(ids: List<UUID>): List<CreditAdjustmentEntity>
     @Update
     fun updateCoursePackage(row: CoursePackageEntity): Int
 
