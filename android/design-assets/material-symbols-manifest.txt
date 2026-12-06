@@ -29,3 +29,6 @@ trending_up | outlined/300 | chart.line.uptrend.xyaxis | DS-HUB-ROW | integrated
 description | outlined/300 | doc.text | DS-HUB-ROW | integrated
 smartphone | outlined/300 | iphone | DS-HUB-ROW | integrated
 lock | outlined/300 | lock | DS-HUB-ROW | integrated
+timer | outlined/400 | timer | AD-06 | integrated
+fitness_center | outlined/300 | figure.strengthtraining.traditional | AD-08 | integrated
+play_circle | outlined/300 | play.circle | AD-08 | integrated

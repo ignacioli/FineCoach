@@ -1,0 +1,41 @@
+{
+  "id": "s5-widget-empty",
+  "rule": "M1B-FR-011",
+  "meta": {
+    "tags": [
+      "fictional-data"
+    ]
+  },
+  "given": {
+    "clock": {
+      "now": "2026-12-05T07:00:00Z"
+    },
+    "timeZone": "Asia/Shanghai",
+    "state": {
+      "appointments": [
+
+      ]
+    }
+  },
+  "when": {
+    "op": "s5.widget",
+    "args": {
+      "$ref": "/given/state"
+    }
+  },
+  "then": {
+    "state": {
+      "state": "noClasses",
+      "remaining": 0,
+      "next": null,
+      "medium": [
+
+      ],
+      "finished": 0,
+      "timeline": [
+        "2026-12-05T07:00:00Z",
+        "2026-12-05T16:00:00Z"
+      ]
+    }
+  }
+}

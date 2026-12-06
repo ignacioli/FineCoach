@@ -4,3 +4,5 @@ Review cleanup: S0 inventory was 19 SVG/vector pairs. Superseded filter_list.svg
 
 S4-D26: lock_filled uses outlined/400, FILL=1, matching star_filled/folder decorative icons; current inventory is 21 pairs. Fixed upstream commit unchanged.
 S4-D28 (2026-12-04): person, download outlined/300 added from the same fixed commit (host fetch .handoff/assets/material-symbols-2026-12-04).
+
+S5 AD-08 (S5-D02, 2026-12-05): fitness_center / play_circle outlined/300 FILL=0; launcher shortcut icons; same fixed upstream commit.

@@ -345,13 +345,67 @@ internal object ScopeBoundaryPolicy {
         require(!Regex("\\bdeepLinks\\s*=").containsMatchIn(sourceWithoutComments)) { "Unapproved product route: $path" }
     }
 
+    // S5-D02 / FR-020: allow only the three reviewed page-only static entries.
+    private fun Element.hasExactAndroidAttributes(expected: Map<String, String>): Boolean {
+        val attrs = (0 until attributes.length).map { attributes.item(it) }
+            .filter { it.namespaceURI != javax.xml.XMLConstants.XMLNS_ATTRIBUTE_NS_URI }
+        return attrs.size == expected.size && attrs.all {
+            it.namespaceURI == MergedPrivacyInputs.ANDROID && expected[it.localName] == it.nodeValue
+        }
+    }
+    private fun approvedShortcutMetadata(node: Element, source: Boolean = false): Boolean {
+        val parent = node.parentNode as? Element ?: return false
+        val owners = if (source) setOf(".MainActivity", "com.ignacioli.finecoach.MainActivity") else setOf("com.ignacioli.finecoach.MainActivity")
+        return node.tagName == "meta-data" && parent.tagName == "activity" &&
+            parent.getAttributeNS(MergedPrivacyInputs.ANDROID, "name") in owners &&
+            MergedPrivacyInputs.children(node).isEmpty() && node.hasExactAndroidAttributes(mapOf(
+                "name" to "android.app.shortcuts", "resource" to "@xml/shortcuts"))
+    }
+    private fun validateStaticShortcuts(path: String, source: String) {
+        require(path.endsWith("/res/xml/shortcuts.xml") || path == "res/xml/shortcuts.xml" ||
+            (path.contains("/privacyMergedResources/") && path.endsWith("/xml/shortcuts.xml"))) { "Unapproved shortcuts path: $path" }
+        val root = MergedPrivacyInputs.parse(source)
+        require(root.tagName == "shortcuts" && root.hasExactAndroidAttributes(emptyMap()))
+        val entries = MergedPrivacyInputs.children(root)
+        val pages = listOf("today", "startTraining", "continueTraining")
+        val names = listOf("today", "start_training", "continue_training")
+        require(entries.size == 3)
+        entries.forEachIndexed { index, entry ->
+            require(entry.tagName == "shortcut" && entry.hasExactAndroidAttributes(mapOf(
+                "shortcutId" to pages[index], "enabled" to "true", "icon" to "@drawable/ic_shortcut_${names[index]}",
+                "shortcutShortLabel" to "@string/shortcut_${names[index]}_title",
+                "shortcutLongLabel" to "@string/shortcut_${names[index]}_title")))
+            val intent = MergedPrivacyInputs.children(entry).single()
+            require(intent.tagName == "intent" && intent.hasExactAndroidAttributes(mapOf(
+                "action" to "com.ignacioli.finecoach.SYSTEM_ENTRY", "targetPackage" to "com.ignacioli.finecoach",
+                "targetClass" to "com.ignacioli.finecoach.MainActivity")))
+            val extra = MergedPrivacyInputs.children(intent).single()
+            require(extra.tagName == "extra" && extra.hasExactAndroidAttributes(mapOf(
+                "name" to "systemEntryPage", "value" to pages[index])) && MergedPrivacyInputs.children(extra).isEmpty())
+        }
+    }
+
     fun validateSource(path: String, source: String) {
         val sourceWithoutComments = stripCommentsPreservingStrings(source)
-        require(!path.substringAfterLast('/').equals("shortcuts.xml", ignoreCase = true)) { "Static shortcuts resource: $path" }
+        if (path.substringAfterLast('/').equals("shortcuts.xml", ignoreCase = true)) {
+            validateStaticShortcuts(path, source)
+            return
+        }
+        val widgetOwner = listOf("TodayWidget.kt", "TodayWidgetReceiver.kt", "TodayWidgetRefresher.kt")
+            .any { path.endsWith("/widget/$it") }
         val notificationOwner = path.contains("/notifications/") || path.endsWith("MainActivity.kt") || path.endsWith("AndroidManifest.xml")
-        // S2-D01: exact alarms belong only to the appointment adapter and manifest.
-        val appointmentAlarmOwner = path.endsWith("/notifications/AppointmentReminders.kt") || path.endsWith("AndroidManifest.xml")
+        // S2-D01 + S5 Q14: the two approved reminder adapters may use idle exact alarms.
+        val appointmentAlarmOwner = path.endsWith("/notifications/AppointmentReminders.kt") || path.endsWith("/notifications/RestNotifications.kt") || path.endsWith("AndroidManifest.xml")
         forbidden.forEach { (kind, pattern) ->
+            if (kind == "static-shortcut" && path.endsWith("/AndroidManifest.xml") && sourceWithoutComments.contains("android.app.shortcuts")) {
+                val manifest = MergedPrivacyInputs.parse(source)
+                val nodes = manifest.getElementsByTagName("*")
+                val entries = (0 until nodes.length).map { nodes.item(it) as Element }
+                    .filter { it.getAttributeNS(MergedPrivacyInputs.ANDROID, "name") == "android.app.shortcuts" }
+                require(entries.size == 1 && approvedShortcutMetadata(entries.single(), source = true)) { "Unapproved shortcut metadata: $path" }
+                require(!pattern.containsMatchIn(sourceWithoutComments.replace("android.app.shortcuts", ""))) { "Unapproved static shortcut: $path" }
+                return@forEach
+            }
             val archiveOwner=path.contains("/core/archive/") || path.contains("/features/archiveexport/") || path.contains("/platform/files/")
             val archiveEntry=path.contains("/features/students/") || path.endsWith("/S1App.kt")
             val archiveImportOwner=path.contains("/core/archive/") || path.contains("/features/archiveimport/") || path.contains("/platform/files/")
@@ -397,6 +451,17 @@ internal object ScopeBoundaryPolicy {
                 }
                 text
             } else shareInspected
+            val widgetInspected = when {
+                // Glance AAR diagnostic string translations are text, not widget API calls.
+                kind == "widgets" && path.contains("/privacyMergedResources/") && path.endsWith(".xml") -> archiveInspected.replace(
+                    Regex("""<string\b[^>]*\bname="glance_error_layout_text"[^>]*>[\s\S]*?</string>"""), "").replace(
+                    Regex("""<declare-styleable\s+name="GlanceAppWidget">\s*<attr\s+format="boolean"\s+name="glance_isTopLevelLayout"\s*/>\s*</declare-styleable>"""), "")
+
+                kind == "widgets" && widgetOwner -> archiveInspected.replace(Regex("""\b(?:AppWidgetManager|GlanceAppWidget)\b|android\.appwidget"""), "")
+                kind == "widgets" && path.endsWith("/AndroidManifest.xml") -> archiveInspected.replace("android.appwidget.action.APPWIDGET_UPDATE", "").replace("android.appwidget.provider", "")
+                kind == "notifications" && path.endsWith("/widget/TodayWidgetRefresher.kt") -> archiveInspected.replace(Regex("""\bAlarmManager\b"""), "")
+                else -> archiveInspected
+            }
             val inspected = when {
 
                 // S4 T023 / S4-D07: SAF backup entry only; sharing and archives stay forbidden.
@@ -406,7 +471,7 @@ internal object ScopeBoundaryPolicy {
                 kind == "containers-and-sharing" && path.contains("/core/interop/") -> stripComments(source, stripStrings = true)
                 kind == "notifications" && notificationOwner ->
                     sourceWithoutComments.replace(Regex("\\b(?:NotificationManager|NotificationChannel|AlarmManager|POST_NOTIFICATIONS)\\b"), "")
-                else -> archiveInspected
+                else -> widgetInspected
             }
             val approved = if (appointmentAlarmOwner && kind in setOf("exact-alarms", "notifications"))
                 inspected.replace(Regex("\\b(?:SCHEDULE_EXACT_ALARM|setExactAndAllowWhileIdle)\\b"), "") else inspected
@@ -419,12 +484,24 @@ internal object ScopeBoundaryPolicy {
             "S1Routes extension member: $path"
         }
     }
+    // S5-D06: exact Glance 1.2.0 / WorkManager 2.7.1 contributions, not a package exemption.
+    private val widgetLibraryActions = mapOf(
+            "com.ignacioli.finecoach.widget.TodayWidgetReceiver" to setOf("android.appwidget.action.APPWIDGET_UPDATE"),
+            "androidx.glance.appwidget.MyPackageReplacedReceiver" to setOf("android.intent.action.MY_PACKAGE_REPLACED"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxy\$BatteryChargingProxy" to setOf("android.intent.action.ACTION_POWER_CONNECTED", "android.intent.action.ACTION_POWER_DISCONNECTED"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxy\$BatteryNotLowProxy" to setOf("android.intent.action.BATTERY_OKAY", "android.intent.action.BATTERY_LOW"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxy\$StorageNotLowProxy" to setOf("android.intent.action.DEVICE_STORAGE_LOW", "android.intent.action.DEVICE_STORAGE_OK"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxy\$NetworkStateProxy" to setOf("android.net.conn.CONNECTIVITY_CHANGE"),
+            "androidx.work.impl.background.systemalarm.RescheduleReceiver" to setOf("android.intent.action.BOOT_COMPLETED", "android.intent.action.TIME_SET", "android.intent.action.TIMEZONE_CHANGED"),
+            "androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver" to setOf("androidx.work.impl.background.systemalarm.UpdateProxies"),
+            "androidx.work.impl.diagnostics.DiagnosticsReceiver" to setOf("androidx.work.diagnostics.REQUEST_DIAGNOSTICS"),
+    )
     fun validateManifest(manifest: Element) {
         fun Element.attr(name: String) = getAttributeNS(MergedPrivacyInputs.ANDROID, name)
         val nodes = manifest.getElementsByTagName("*")
         for (index in 0 until nodes.length) {
             val node = nodes.item(index) as Element
-            require(!node.attr("name").contains("shortcuts", ignoreCase = true)) { "Shortcut metadata/entry" }
+            require(!node.attr("name").contains("shortcuts", ignoreCase = true) || approvedShortcutMetadata(node)) { "Shortcut metadata/entry" }
             require(!Regex("actions\\.intent|com\\.google\\.android\\.actions", RegexOption.IGNORE_CASE)
                 .containsMatchIn(node.attr("name"))) { "Assistant metadata/entry" }
             if (node.tagName == "intent-filter") {
@@ -458,7 +535,11 @@ internal object ScopeBoundaryPolicy {
                     "com.ignacioli.finecoach.notifications.ReminderRescheduleReceiver" -> require(pairs.size == 4 && pairs.toSet() == setOf(
                         "action" to "android.intent.action.BOOT_COMPLETED", "action" to "android.intent.action.TIME_SET",
                         "action" to "android.intent.action.TIMEZONE_CHANGED", "action" to "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"))
-                    else -> require(false) { "Unapproved system intent-filter" }
+                    else -> {
+                        val expected = widgetLibraryActions[parent.attr("name")]
+                        require(expected != null && pairs.size == expected.size && pairs.toSet() == expected.map { "action" to it }.toSet()) { "Unapproved system intent-filter" }
+                    }
+
 
                 }
             }
@@ -470,6 +551,28 @@ internal object ScopeBoundaryPolicy {
 }
 
 class ScopeBoundaryTests {
+    @Test fun widgetOwnersDoNotUnlockOtherWidgetsExactAlarmsOrNetworks() {
+        val base = "main/java/com/ignacioli/finecoach/"
+        ScopeBoundaryPolicy.validateSource(base + "widget/TodayWidget.kt", "import android.appwidget.AppWidgetManager\nGlanceAppWidget()")
+        ScopeBoundaryPolicy.validateSource(base + "widget/TodayWidgetRefresher.kt", "AlarmManager.RTC_WAKEUP")
+        for (path in listOf(base + "features/Probe.kt", base + "widget/OtherWidget.kt")) {
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(path, "AppWidgetManager") }
+        }
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(base + "widget/TodayWidgetRefresher.kt", "alarms.setExact(0, at, op)") }
+        val valuesPath = "build/privacyMergedResources/debug/values-ro/values-ro.xml"
+        ScopeBoundaryPolicy.validateSource(valuesPath, """<string name="glance_error_layout_text">GlanceAppWidget</string>""")
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(valuesPath, """<string name="unapproved">GlanceAppWidget</string>""") }
+        ScopeBoundaryPolicy.validateSource(valuesPath, """<declare-styleable name="GlanceAppWidget"><attr format="boolean" name="glance_isTopLevelLayout"/></declare-styleable>""")
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(valuesPath, """<declare-styleable name="GlanceAppWidget"><attr name="unapproved"/></declare-styleable>""") }
+        for (variant in MergedPrivacyInputs.variants) {
+            val manifest = MergedPrivacyInputs.manifest(variant)
+            val actions = manifest.getElementsByTagName("action")
+            val update = (0 until actions.length).map { actions.item(it) as Element }
+                .single { it.getAttributeNS(MergedPrivacyInputs.ANDROID, "name") == "android.appwidget.action.APPWIDGET_UPDATE" }
+            update.setAttributeNS(MergedPrivacyInputs.ANDROID, "android:name", "fictional.UNAPPROVED")
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateManifest(manifest) }
+        }
+    }
     @Test fun allProductionSourcesAndMergedResourcesStayInsideS1Boundary() {
         val src = File(MergedPrivacyInputs.property("sourceRoot"))
         val roots = src.listFiles().orEmpty().filter { it.isDirectory && it.name !in setOf("test", "androidTest") } +
@@ -484,6 +587,31 @@ class ScopeBoundaryTests {
     @Test fun bothMergedManifestsHaveOnlyShellAndApprovedLibraryEntries() {
         MergedPrivacyInputs.variants.forEach { ScopeBoundaryPolicy.validateManifest(MergedPrivacyInputs.manifest(it)) }
     }
+    @Test fun onlyApprovedRestAdapterMayUseIdleExactAlarm() {
+        val owner = "main/java/com/ignacioli/finecoach/notifications/RestNotifications.kt"
+        ScopeBoundaryPolicy.validateSource(owner, "alarms.setExactAndAllowWhileIdle(type, at, operation)")
+        assertThrows(IllegalArgumentException::class.java) {
+            ScopeBoundaryPolicy.validateSource("main/java/fictional/Unapproved.kt", "alarms.setExactAndAllowWhileIdle(type, at, operation)")
+        }
+        for (call in listOf("USE_EXACT_ALARM", "alarms.setExact(type, at, operation)", "alarms.setAlarmClock(info, operation)")) {
+            assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource(owner, call) }
+        }
+    }
+    @Test fun approvedStaticShortcutsRejectPagePayloadTargetIconAndOwnerDrift() {
+        val app = File(requireNotNull(System.getProperty("finecoach.storageProjectDirectory")))
+        val source = File(app, "src/main/res/xml/shortcuts.xml").readText()
+        ScopeBoundaryPolicy.validateSource("res/xml/shortcuts.xml", source)
+        for (bad in listOf(
+            source.replace("targetPackage=\"com.ignacioli.finecoach\"", "targetPackage=\"fictional.other\""),
+            source.replace("ic_shortcut_today", "ic_ms_calendar_month"),
+            source.replace("android:value=\"continueTraining\"", "android:value=\"session\""),
+            source.replace("</intent>", "<extra android:name=\"studentName\" android:value=\"虚构\" /></intent>"),
+            source.replace("</shortcuts>", "<shortcut android:shortcutId=\"fictional\" /></shortcuts>"),
+        )) assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("res/xml/shortcuts.xml", bad) }
+        assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("res/xml/fictional.xml", source) }
+        mutateManifest("<meta-data android:name=\"android.app.shortcuts\" android:resource=\"@xml/shortcuts\" />")
+    }
+
     @Test fun rejectsStaticShortcutResource() = reject("<shortcuts><shortcut /></shortcuts>")
     @Test fun rejectsShortcutFileEvenWhenEmpty() {
         assertThrows(IllegalArgumentException::class.java) { ScopeBoundaryPolicy.validateSource("res/xml/shortcuts.xml", "<resources />") }

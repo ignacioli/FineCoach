@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fictional-data: static chooser preview; never reads a coach database. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp" android:background="@drawable/today_widget_background">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="下一节课" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/widget_secondary" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="15:00" android:textSize="22sp" android:textStyle="bold" android:textColor="@color/widget_on" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="虚构学员" android:textSize="17sp" android:textColor="@color/widget_on" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="今天还有 3 节" android:textSize="13sp" android:textColor="@color/widget_secondary" />
+</LinearLayout>

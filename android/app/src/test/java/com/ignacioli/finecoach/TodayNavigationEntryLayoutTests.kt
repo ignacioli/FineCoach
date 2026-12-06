@@ -184,7 +184,10 @@ class TodayNavigationEntryLayoutTests {
         node("today-exercises").assertDoesNotExist(); node("today-templates").assertDoesNotExist()
         click("root-1"); await("student-list-resource-hub"); click("student-list-resource-hub")
         await("resource-hub-exercises")
-        compose.waitUntil(15_000) { compose.onAllNodesWithText("内置 541 个 · 自定义 0 个", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("内置 541 个 · 自定义 0 个", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithText("0 个模板", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("0 个模板", useUnmergedTree = true).assertIsDisplayed()
         val app = java.io.File(requireNotNull(System.getProperty("finecoach.storageProjectDirectory")))
         val appSources = java.io.File(app, "src/main/java/com/ignacioli/finecoach")

@@ -10,6 +10,7 @@ class StudentUseCases(
     private val clock: AppClock,
     private val ids: StableIDGenerator,
     private val reminders: AppointmentReminderPort = AppointmentReminderPort {},
+    private val widgets: WidgetRefreshPort = WidgetRefreshPort.None,
 ) {
     suspend fun list(query: StudentQuery = StudentQuery()) = repository.list(query)
     suspend fun displayNames(ids: Set<StudentID>) = repository.displayNames(ids)
@@ -26,16 +27,16 @@ class StudentUseCases(
             is ApplicationResult.Success -> {
                 val current = found.value ?: return ApplicationResult.Failure(ApplicationError(ApplicationErrorCode.notFound))
                 studentValidation {
-                    repository.save(current.toStudent().updateFromDraft(draft, clock.now()).toRecord())
+                    repository.save(current.toStudent().updateFromDraft(draft, clock.now()).toRecord()).refreshWidget(widgets)
                 }
             }
         }
     }
 
-    suspend fun archive(studentID: StudentID) = repository.archive(studentID)
-    suspend fun restore(studentID: StudentID) = repository.restore(studentID)
+    suspend fun archive(studentID: StudentID) = repository.archive(studentID).refreshWidget(widgets)
+    suspend fun restore(studentID: StudentID) = repository.restore(studentID).refreshWidget(widgets)
     suspend fun delete(studentID: StudentID, confirmedDisplayName: String) =
-        repository.delete(studentID, confirmedDisplayName).also { if (it is ApplicationResult.Success) reminders.reconcile() }
+        repository.delete(studentID, confirmedDisplayName).also { if (it is ApplicationResult.Success) reminders.reconcile() }.refreshWidget(widgets)
 }
 
 internal fun StudentRecord.toStudent(): Student = Student.fromDraft(

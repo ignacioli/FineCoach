@@ -444,18 +444,20 @@ Phase 6.5 人工审核（T063）发现 8 个核心界面需要结构调整，并
 - Penpot：「M1-B G5 Design」Foundations 页画板「AppIcon options (2026-10-11) — REJECTED A / B / C」底部的 `AppIcon / approved / {light,dark,tinted}` 已于 2026-10-14 回填为新三张图（快照 `before-app-icon-v2 2026-10-14` → `app-icon v2 backfill 2026-10-14 (mascot original, light/dark/tinted)`，`File.validate()` 0 个错误），并更新了画板内的「已批准」说明；上方几何兔头 / 「练」字标 / 哑铃片三案为 2026-10-11 否决方案，保留作记录。
 - 验收：2026-10-14 产品负责人在真机体验，反馈审核通过（light / dark / tinted 三个外观）。
 
-**Android 自适应图标（AD-04，2026-11-10 产品负责人讨论决定；未实施）**
+**Android 自适应图标（AD-04，2026-11-10 产品负责人讨论决定；阶段 B 2026-12-06 已实施，阶段 D 未实施）**
 
 平台事实（已对照 Android 官方文档「Adaptive icons」与 `AdaptiveIconDrawable` 参考核对）：自适应图标由背景层与前景层组成，各 108×108dp；启动器只显示中间 72×72dp，四边各 18dp 留给遮罩与动效；遮罩形状（圆形、圆角方、squircle 等）由设备厂商决定；只有中心 66×66dp 不会被任何遮罩裁切，标志应在 48–66dp 之间。iOS 的满版方图内容铺到四角，不能直接使用。
 
 - 构图分两个阶段（负责人原话：「D，R-03 前先用 B」）：
   - 阶段 B（R-03 侧载前实施）：背景层为纯色，前景层为 `app-icon-light.png` 缩到画布的 72/108 居中、四周透明。已知并接受的限制：圆角方与 squircle 遮罩下完整；圆形遮罩下记事本与笔被裁掉一部分，夹克左下角被裁；吉祥物比常见图标显小。不能再缩小：原图夹克在底边平切，小于 72dp 会露出悬空的平边。
-  - 阶段 D（目标）：Android 专用构图。透明底前景，吉祥物胸像放大居中、身体延伸到画布底边，六边形徽章与记事本、笔收进中心 66dp 圆内；背景层同为纯色。由产品负责人用 ChatGPT image 出图（提示词与安全区模板由 Claude 准备）。出图后在 Penpot「Android 差异」页新建画板（各遮罩下的效果，B 类，负责人审），通过后替换阶段 B。时点（负责人原话：「同意设在上架 Google Play 之前。」）：侧载期间可一直用 B，公开上架前必须换成 D。
+  - 阶段 D（目标）：Android 专用构图。透明底前景，吉祥物胸像放大居中、身体延伸到画布底边，六边形徽章与记事本、笔收进中心 66dp 圆内；背景层同为纯色。由产品负责人用 ChatGPT image 出图（提示词与安全区模板由 Claude 准备）。出图后在 Penpot「Android 差异」页新建画板（各遮罩下的效果，B 类，负责人审），通过后替换阶段 B。时点（负责人原话：「同意设在上架 Google Play 之前。」）：侧载期间可一直用 B，公开上架前必须换成 D。2026-12-06 修订（负责人真机看过阶段 B 后原话：「可以了，虽然有裁剪，但这个是之前的决定。先保持这样，除非不满足Google Play Store的要求。」）：上架时继续用 B；只有 Google Play 的要求不满足时才做 D。Play 商店另需的 512px 图标仍要单独准备。
 - 背景色：取 light 版底色。本节上文记为「约 `#F8F0E3`」，原图底色不一定均匀；实施时从原图边缘取样定值，使阶段 B 的前景与背景之间看不出接缝，并把取到的值写回本节。
+  - 取样结果（2026-12-06）：`app-icon-light.png` 顶部 8 行像素平均为 `#F9F1E4`（左右两边 8 列平均 `#F9F1E3`，差 1 级不可见），写入 `android/app/src/main/res/values/ic_launcher_colors.xml`，由 `AppIconAssetTests` 按同一取样方法校验。
 - 单色层（Android 13+ 主题图标）：R-03 前不提供，推后到 D 出图时决定是否另绘剪影（负责人原话：「同意「R-03 前不提供单色层，推后到 D 出图时决定」。」）。不提供时的表现：Android 16 QPR2 之前，用户开启主题图标后仍显示彩色图标；Android 16 QPR2 起系统用颜色滤镜自动生成单色版，效果未在真机验证。`app-icon-tinted.png` 是满版灰度图、无透明通道，不能当单色层用。
 - 外观：Android 只用 light 版；`app-icon-dark.png` 与 `app-icon-tinted.png` 不进入 Android 工程（负责人原话：「同意「Android 只用 light 版，dark 与 tinted 不用」」）。Android 自适应图标没有官方的深色外观机制；App 界面本身也未适配深色。
 - 资产与分工（负责人：「同意」）：
   - 母版放在 `assets/`（阶段 B 的前景母版由脚本从 `app-icon-light.png` 生成；阶段 D 的母版为负责人出的透明底图）。Android 工程内的图是母版的副本，用测试保证一致。
+  - 阶段 B 实施（2026-12-06）：脚本 `scripts/android/generate-adaptive-icon.sh`（ImageMagick 7）生成母版 `assets/app-icon-android-foreground-b.png`（1536×1536，原图 1024 居中，四周透明）与五档 `mipmap-*/ic_launcher_foreground.png`，校验和写在 `assets/app-icon-android-b.sha256`；定义文件 `mipmap-anydpi/ic_launcher.xml`，Manifest `android:icon="@mipmap/ic_launcher"`。
   - 前景层为 PNG 位图（插画不转矢量），由脚本从母版缩放出五档密度：108 / 162 / 216 / 324 / 432 px（mdpi～xxxhdpi）。背景层写成颜色值，不出图。
   - 一个 `<adaptive-icon>` 定义文件引用背景与前景；阶段 D 只换前景图，不改该文件（若届时提供单色层则加一项）。
   - `minSdk` 为 31，自适应图标自 API 26 起支持：不做旧版启动器回退图，不做 `android:roundIcon`。
@@ -749,6 +751,6 @@ Android 14+ 字体缩放可以是非线性的，不能把 px 定义成 `sp × de
 
 | 来源 | 当前适用规则 | 与 iOS 的差异 |
 |---|---|---|
-| AD-05 小组件 | 主屏小号（目标 2×2）、中号（目标 4×2），可调尺寸。颜色与 iOS 主屏小组件相同：底 `action.primary`，主文字 `action.on`，次要文字 `text.onActionSecondary`，分割线 `surface.dividerOnAction`。圆角用系统 `system_app_widget_background_radius`，内边距 16。字号与字重同 iOS：13/600 标签，22/600 时间，17/400 学员名，13/400 课数；字体目标随包 Noto Sans SC，Glance 不支持时退回系统 sans-serif。文案同 `widget.today.*` | 不提供锁屏矩形、锁屏单行。被放进锁屏小组件区或读不到宿主类别时用「锁屏区降级」：小号去掉学员名行，中号只留时间，对应 iOS StandBy |
+| AD-05 小组件 | 主屏小号（目标 2×2）、中号（目标 4×2），可调尺寸。颜色与 iOS 主屏小组件相同：底 `action.primary`，主文字 `action.on`，次要文字 `text.onActionSecondary`，分割线 `surface.dividerOnAction`。圆角用系统 `system_app_widget_background_radius`，内边距 16。字号同 iOS：13 标签，时间小号 22、中号 15（`SE-HOME-MEDIUM` 的 `callout`，以 AD-05 画板为准），17 学员名，13 课数。字重：标签与时间 700（iOS 为 600；Glance 只有 400 / 500 / 700，S5-D04 用 Bold 700 保留层级），学员名与课数 400。字体用系统 sans-serif（S5-0 V1：Glance 标准 TextStyle 加载不了随包 Noto Sans SC，按已批准退路）。文案同 `widget.today.*` | 不提供锁屏矩形、锁屏单行。被放进锁屏小组件区或读不到宿主类别时用「锁屏区降级」：小号去掉学员名行，中号只留时间，对应 iOS StandBy |
 | AD-06 训练进行中通知 | 系统模板持续通知，不着色、无自定义布局；App 只定文案、图标、层级。标题为动作名（空则「训练中」），正文为次行（文案同 `activity.session.*`），头部为应用名 · 「已超时」· 系统计时。小图标 Material `timer`。锁屏公开版本「训练中」+ 计时。状态栏胶囊（API 36+）：休息中为计时，不在休息「N 组」，已超时「已超时」，未确认组只有图标 | 没有灵动岛；到点后计时正向累加，用文字「已超时」代替 iOS 的「+」。设置区段标题「小组件与训练通知」，说明按 Android 改写（去掉灵动岛、实时活动、iPhone 设置，加手表一句） |
 | AD-08 快捷方式 | 长按应用图标三项：今日、开始训练、继续训练，文案同 iOS `shortcut.*`。图标 48dp 圆底 #F8F0E3 + 24dp `action.primary` 字形：`calendar_month`、`fitness_center`、`play_circle` | 只有静态快捷方式；没有 Siri 与快捷指令 App |

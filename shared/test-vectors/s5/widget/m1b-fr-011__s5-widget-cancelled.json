@@ -1,0 +1,47 @@
+{
+  "id": "s5-widget-cancelled",
+  "rule": "M1B-FR-011",
+  "meta": {
+    "tags": [
+      "fictional-data"
+    ]
+  },
+  "given": {
+    "clock": {
+      "now": "2026-12-05T07:00:00Z"
+    },
+    "timeZone": "Asia/Shanghai",
+    "state": {
+      "appointments": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "date": "2026-12-05",
+          "time": "15:00",
+          "status": "cancelled",
+          "name": "张伟"
+        }
+      ]
+    }
+  },
+  "when": {
+    "op": "s5.widget",
+    "args": {
+      "$ref": "/given/state"
+    }
+  },
+  "then": {
+    "state": {
+      "state": "noClasses",
+      "remaining": 0,
+      "next": null,
+      "medium": [
+
+      ],
+      "finished": 0,
+      "timeline": [
+        "2026-12-05T07:00:00Z",
+        "2026-12-05T16:00:00Z"
+      ]
+    }
+  }
+}

@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import com.ignacioli.finecoach.core.domain.common.SessionID
 import com.ignacioli.finecoach.navigation.RestNotificationRoute
+import com.ignacioli.finecoach.navigation.SystemEntryRoute
 import com.ignacioli.finecoach.notifications.LocalRestPermissionRequest
 import com.ignacioli.finecoach.notifications.LocalRestPermissionRevision
 import androidx.activity.ComponentActivity
@@ -31,6 +32,12 @@ class MainActivity : ComponentActivity() {
         private set
     var restNotificationSessionID by mutableStateOf<SessionID?>(null)
         private set
+    var systemEntryRoute by mutableStateOf<SystemEntryRoute?>(null)
+        private set
+    fun consumeSystemEntryRoute() {
+        systemEntryRoute = null
+        intent?.takeIf { it.action == SystemEntryRoute.ACTION }?.let { it.removeExtra(SystemEntryRoute.PAGE); it.removeExtra(SystemEntryRoute.SESSION) }
+    }
     var notificationPermissionRevision by mutableIntStateOf(0)
         private set
     var pendingArchiveUri by mutableStateOf<String?>(null)
@@ -53,6 +60,8 @@ class MainActivity : ComponentActivity() {
     private fun applyLaunchIntent(intent: Intent?) {
         showS0Shell = intent?.getBooleanExtra(EXTRA_S0_SHELL, false) == true
         if (com.ignacioli.finecoach.notifications.AppointmentReminders.parse(intent) != null) { appointmentNotificationRevision++; restNotificationSessionID = null }
+        systemEntryRoute = SystemEntryRoute.parse(intent)
+        if (systemEntryRoute != null) { restNotificationSessionID = null; showS0Shell = false }
         RestNotificationRoute.deliver(intent) { restNotificationSessionID = it; showS0Shell = false }
         if (intent?.action == Intent.ACTION_VIEW) {
             val raw = intent.dataString

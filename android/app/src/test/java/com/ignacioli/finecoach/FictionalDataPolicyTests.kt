@@ -72,6 +72,12 @@ internal object FictionalDataPolicy {
             require(hash == originalHash) { "Font license differs from iOS original: $path" }
             return
         }
+        // Glance 1.2.0 AAR res/raw resource, byte-identical in the APK. Shrinker metadata, no user data.
+        // Provenance: androidx.glance:glance-appwidget:1.2.0 / res/raw/glance_appwidget_keep.xml.
+        if (path == "res/raw/glance_appwidget_keep.xml") {
+            require(hash == "63f9fae23af8c1dc5d94febca4cb9d2918935e85a9256973af62dfe554f83854") { "Glance resource provenance mismatch: $path" }
+            return
+        }
         if (policyFixtures[path] == hash) return
         val text = bytes.toString(Charsets.UTF_8)
         require(text.contains(DECLARATION) || declaration?.contains(DECLARATION) == true) { "Fixture lacks fictional declaration: $path" }
@@ -141,6 +147,16 @@ class FictionalDataPolicyTests {
         val sample = File(app, "src/debug/java/com/ignacioli/finecoach/S0DebugApplication.kt")
         assertTrue(sample.isFile)
         FictionalDataPolicy.validateSample(sample.readText())
+    }
+    @Test fun glanceShrinkerMetadataRequiresExactProvenance() {
+        val known = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources\n    xmlns:tools=\"http://schemas.android.com/tools\"\n    tools:keep=\"@layout/root_*\">\n</resources>\n".toByteArray()
+        FictionalDataPolicy.validateFixture("res/raw/glance_appwidget_keep.xml", known)
+        assertThrows(IllegalArgumentException::class.java) {
+            FictionalDataPolicy.validateFixture("res/raw/glance_appwidget_keep.xml", known + "fictional-data altered".toByteArray())
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            FictionalDataPolicy.validateFixture("res/raw/other.xml", known)
+        }
     }
     @Test fun packagedDebugDataAndSentinelsMatchDeclaredSources() {
         val apks = File(MergedPrivacyInputs.property("debugApk")).walkTopDown().filter { it.isFile && it.extension == "apk" }.toList()

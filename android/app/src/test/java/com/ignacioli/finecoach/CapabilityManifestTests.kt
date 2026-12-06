@@ -11,9 +11,13 @@ internal object CapabilityPolicy {
         require(variant in MergedPrivacyInputs.variants)
         fun Element.attr(name: String) = getAttributeNS(MergedPrivacyInputs.ANDROID, name)
         val requested = MergedPrivacyInputs.children(manifest).filter { it.tagName.startsWith("uses-permission") }
-        require(requested.size == 4 && requested.all { it.tagName == "uses-permission" } &&
-            requested.map { it.attr("name") }.toSet() == setOf(permission, "android.permission.POST_NOTIFICATIONS", "android.permission.SCHEDULE_EXACT_ALARM", "android.permission.RECEIVE_BOOT_COMPLETED"))
+        require(requested.size == 6 && requested.all { it.tagName == "uses-permission" } &&
+            requested.map { it.attr("name") }.toSet() == setOf("android.permission.WAKE_LOCK", permission, "android.permission.POST_PROMOTED_NOTIFICATIONS", "android.permission.POST_NOTIFICATIONS", "android.permission.SCHEDULE_EXACT_ALARM", "android.permission.RECEIVE_BOOT_COMPLETED"))
         require(requested.none { it.hasAttributeNS(MergedPrivacyInputs.ANDROID, "maxSdkVersion") })
+        require(requested.none { it.attr("name") in setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.FOREGROUND_SERVICE") })
+        require((0 until manifest.getElementsByTagName("service").length).none {
+            (manifest.getElementsByTagName("service").item(it) as Element).attr("name") == "androidx.work.impl.foreground.SystemForegroundService"
+        })
         val declared = MergedPrivacyInputs.children(manifest).filter { it.tagName == "permission" }
         require(declared.size == 1 && declared.single().attr("name") == permission && declared.single().attr("protectionLevel") == "signature")
         val providers = manifest.getElementsByTagName("provider")
@@ -35,23 +39,50 @@ internal object CapabilityPolicy {
             "activity" to "com.ignacioli.finecoach.MainActivity",
             "receiver" to "androidx.profileinstaller.ProfileInstallReceiver",
             "receiver" to "com.ignacioli.finecoach.notifications.RestNotificationReceiver",
+            "receiver" to "com.ignacioli.finecoach.notifications.SessionOngoingDeleteReceiver",
             "receiver" to "com.ignacioli.finecoach.notifications.ReminderRescheduleReceiver",
             "provider" to "androidx.startup.InitializationProvider",
             "provider" to "androidx.core.content.FileProvider",
             // Library entry contributed by room-runtime 2.8.5 in both variants.
             "service" to "androidx.room.MultiInstanceInvalidationService",
+            "activity" to "androidx.glance.appwidget.action.ActionTrampolineActivity",
+            "activity" to "androidx.glance.appwidget.action.InvisibleActionTrampolineActivity",
+            "service" to "androidx.glance.appwidget.GlanceRemoteViewsService",
+            "service" to "androidx.core.widget.RemoteViewsCompatService",
+            "service" to "androidx.work.impl.background.systemalarm.SystemAlarmService",
+            "service" to "androidx.work.impl.background.systemjob.SystemJobService",
+            "receiver" to "com.ignacioli.finecoach.widget.TodayWidgetReceiver",
+            "receiver" to "com.ignacioli.finecoach.widget.TodayWidgetRefreshReceiver",
+            "receiver" to "androidx.glance.appwidget.action.ActionCallbackBroadcastReceiver",
+            "receiver" to "androidx.glance.appwidget.UnmanagedSessionReceiver",
+            "receiver" to "androidx.glance.appwidget.MyPackageReplacedReceiver",
+            "receiver" to "androidx.work.impl.utils.ForceStopRunnable\$BroadcastReceiver",
+            "receiver" to "androidx.work.impl.background.systemalarm.ConstraintProxy\$BatteryChargingProxy",
+            "receiver" to "androidx.work.impl.background.systemalarm.ConstraintProxy\$BatteryNotLowProxy",
+            "receiver" to "androidx.work.impl.background.systemalarm.ConstraintProxy\$StorageNotLowProxy",
+            "receiver" to "androidx.work.impl.background.systemalarm.ConstraintProxy\$NetworkStateProxy",
+            "receiver" to "androidx.work.impl.background.systemalarm.RescheduleReceiver",
+            "receiver" to "androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver",
+            "receiver" to "androidx.work.impl.diagnostics.DiagnosticsReceiver",
         ) + if (variant == "debug") setOf("activity" to "androidx.activity.ComponentActivity") else emptySet()
         require(components.size == expectedComponents.size &&
             components.map { it.tagName to it.attr("name") }.toSet() == expectedComponents)
-        val external = components.filter { it.attr("exported") != "false" }
-        require(external.size == 2 && external.all { it.attr("exported") == "true" } &&
-            external.map { it.tagName to it.attr("name") }.toSet() == setOf(
-                "activity" to "com.ignacioli.finecoach.MainActivity",
-                "receiver" to "androidx.profileinstaller.ProfileInstallReceiver",
-            ))
-        val receiver = external.single { it.tagName == "receiver" }
-        require(receiver.attr("permission") == "android.permission.DUMP") { "Library profile receiver must require DUMP" }
+        val protectedExports = mapOf(
+            "androidx.profileinstaller.ProfileInstallReceiver" to "android.permission.DUMP",
+            "androidx.work.impl.diagnostics.DiagnosticsReceiver" to "android.permission.DUMP",
+            "androidx.work.impl.background.systemjob.SystemJobService" to "android.permission.BIND_JOB_SERVICE",
+            "androidx.glance.appwidget.GlanceRemoteViewsService" to "android.permission.BIND_REMOTEVIEWS",
+        )
+        val external = components.filter { it.attr("exported") == "true" }
+        require(external.map { it.attr("name") }.toSet() == protectedExports.keys + "com.ignacioli.finecoach.MainActivity")
+        protectedExports.forEach { (name, permission) ->
+            require(external.single { it.attr("name") == name }.attr("permission") == permission)
+        }
+        val receiver = external.single { it.attr("name") == "androidx.profileinstaller.ProfileInstallReceiver" }
         val launcher = external.single { it.tagName == "activity" }
+        val shortcuts = MergedPrivacyInputs.children(launcher).filter { it.tagName == "meta-data" }
+        require(shortcuts.size == 1 && shortcuts.single().attr("name") == "android.app.shortcuts" &&
+            shortcuts.single().attr("resource") == "@xml/shortcuts")
         val filters = MergedPrivacyInputs.children(launcher).filter { it.tagName == "intent-filter" }
         require(filters.size == 3)
         val mainFilters = filters.filter { f ->
@@ -79,7 +110,12 @@ internal object CapabilityPolicy {
             mimes == setOf("*/*")
         }.toSet()
         require(mimeFlags == setOf(true, false))
-        require(components.filter { it !== launcher && it !== receiver }.all { it.attr("exported") == "false" })
+        require(components.filter { it !in external }.all {
+            it.attr("exported") == "false" || (it.attr("name") == "androidx.core.widget.RemoteViewsCompatService" && it.attr("exported").isEmpty() && it.attr("permission") == "android.permission.BIND_REMOTEVIEWS")
+        })
+        val widget = components.single { it.attr("name") == "com.ignacioli.finecoach.widget.TodayWidgetReceiver" }
+        require(MergedPrivacyInputs.children(widget).any { it.tagName == "meta-data" && it.attr("name") == "android.appwidget.provider" && it.attr("resource") == "@xml/today_widget_info" })
+
         val roomService = components.single { it.tagName == "service" && it.attr("name") == "androidx.room.MultiInstanceInvalidationService" }
         require(roomService.attr("exported") == "false") { "Room invalidation service must not be exported" }
         require(MergedPrivacyInputs.children(roomService).none { it.tagName == "intent-filter" }) { "Room invalidation service must not have intent filters" }

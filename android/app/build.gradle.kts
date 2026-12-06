@@ -83,12 +83,18 @@ tasks.matching { it.name.contains("DebugAndroidTest") }.configureEach {
 }
 
 tasks.withType<Test>().configureEach {
+    // Multi-SDK Robolectric plus full-size conformance buffers exceed the default 512 MiB worker heap.
+    // Set the worker limit for unit tests and every derived gate; daemon org.gradle.jvmargs is separate.
+    maxHeapSize = "1g"
+    doFirst { logger.lifecycle("$name test JVM maxHeapSize=$maxHeapSize") }
     inputs.dir(layout.projectDirectory.dir("schemas"))
     systemProperty("finecoach.roomSchemaDirectory", layout.projectDirectory.dir("schemas").asFile.absolutePath)
     systemProperty("finecoach.storageProjectDirectory", layout.projectDirectory.asFile.absolutePath)
 }
 
 dependencies {
+    implementation(libs.glance.appwidget)
+    testImplementation(libs.glance.appwidget.testing)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     androidTestImplementation(libs.room.testing)
@@ -431,13 +437,13 @@ tasks.withType<Test>().matching { it.name in setOf("testDebugUnitTest", "testRel
 // belongs to s0Room; retain the explicit G8 contract rather than deduplicate it.
 val privacyGateExpectedCounts = mapOf(
     "com.ignacioli.finecoach.InfrastructureConfigurationTests" to 4,
-    "com.ignacioli.finecoach.CapabilityManifestTests" to 9,
+    "com.ignacioli.finecoach.CapabilityManifestTests" to 10,
     "com.ignacioli.finecoach.BackupRulesTests" to 5,
     "com.ignacioli.finecoach.PrivacySourceScanTests" to 12,
     "com.ignacioli.finecoach.StoragePrivacyTests" to 3,
     "com.ignacioli.finecoach.PrivacyCoverTests" to 11,
-    "com.ignacioli.finecoach.FictionalDataPolicyTests" to 16,
-    "com.ignacioli.finecoach.ScopeBoundaryTests" to 25,
+    "com.ignacioli.finecoach.FictionalDataPolicyTests" to 17,
+    "com.ignacioli.finecoach.ScopeBoundaryTests" to 28,
 )
 val privacyGate = tasks.register<Test>("s0G8") {
     group = "verification"
@@ -943,6 +949,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("finecoach.sharedVectorRoot", sharedVectorRoot.asFile.absolutePath)
 }
 val sharedVectorClasses = listOf(
+    "com.ignacioli.finecoach.S5VectorRunnerTests",
     "com.ignacioli.finecoach.S3VectorRunnerTests",
     "com.ignacioli.finecoach.S2VectorRunnerTests",
     "com.ignacioli.finecoach.VectorFormatTests",
@@ -1010,6 +1017,7 @@ val validateSharedVectorGate = tasks.register("validateS0G6Results") {
             "com.ignacioli.finecoach.VectorFormatTests" to 72,
             "com.ignacioli.finecoach.S2VectorRunnerTests" to 10,
             "com.ignacioli.finecoach.S3VectorRunnerTests" to 5,
+            "com.ignacioli.finecoach.S5VectorRunnerTests" to 1,
             "com.ignacioli.finecoach.SharedVectorTests" to 5,
         )
         check(counts == expectedCounts) { "Unexpected G6 testcase counts: $counts; expected $expectedCounts" }
@@ -1033,6 +1041,9 @@ val coreBaselineScreens = mapOf(
     "p4StudentDetailS4Conformance" to listOf("26-student-detail-s4" to "26-student-detail-s4/26-student-detail-s4"),
     // S4-D28 (owner, 2026-12-04): lock the viewer home core screen.
     "p4ViewerHomeConformance" to listOf("m2-11-viewer-home-s4" to "M2-11-viewer-home-s4/M2-11-viewer-home-s4"),
+    // S5-D07 (owner, 2026-12-05): lock the AD-05 home-screen widget core screens.
+    "p4WidgetSmallConformance" to listOf("ad-05-widget-small" to "AD-05-widget-small/AD-05-widget-small"),
+    "p4WidgetMediumConformance" to listOf("ad-05-widget-medium" to "AD-05-widget-medium/AD-05-widget-medium"),
     // S3-D25 (owner, 2026-11-26): replace Today/Student Detail; retain S2-D24 historical files.
     "p4TodayS3Conformance" to listOf("01-today-s3" to "01-today-s3/01-today-s3"),
     "p4TrendsConformance" to listOf("trends-s3" to "trends-s3/trends-s3"),
@@ -1116,9 +1127,11 @@ fun registerVisualGate(taskName: String, suite: String, expectedTests: Int): Tas
 }
 val screenshotGate = registerVisualGate("s0G5", "ComponentScreenshotTests", 1)
 // P7 is capture-only: captureToImage writes sheets without invoking a comparator.
+registerVisualGate("p4WidgetSmallConformance", "WidgetSmallConformanceTests", 1)
+registerVisualGate("p4WidgetMediumConformance", "WidgetMediumConformanceTests", 1)
 registerVisualGate("p4SharePreviewConformance", "SharePreviewConformanceTests", 1)
 registerVisualGate("p4ViewerHomeConformance", "ViewerHomeConformanceTests", 1)
-registerVisualGate("p7SideBySide", "P7SideBySideTests", 61).configure {
+registerVisualGate("p7SideBySide", "P7SideBySideTests", 62).configure {
     outputs.dir(layout.buildDirectory.dir("outputs/p7"))
 }
 val visualBaselineBefore = mutableMapOf<String, String>()
@@ -1151,7 +1164,7 @@ registerVisualGate("p4AppointmentEditorConformance", "AppointmentEditorConforman
 registerVisualGate("p4SessionDetailConformance", "SessionDetailConformanceTests", 1)
 registerVisualGate("p4TrendsConformance", "TrendsConformanceTests", 1)
 
-val entryLayoutClasses = listOf("com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests", "com.ignacioli.finecoach.OnboardingEntryLayoutTests", "com.ignacioli.finecoach.ViewerEntryLayoutTests")
+val entryLayoutClasses = listOf("com.ignacioli.finecoach.SettingsSystemEntryTests", "com.ignacioli.finecoach.EntryLayoutHarnessTests", "com.ignacioli.finecoach.BackupEntryLayoutTests", "com.ignacioli.finecoach.ShareReportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveExportEntryLayoutTests", "com.ignacioli.finecoach.ArchiveImportEntryLayoutTests", "com.ignacioli.finecoach.OnboardingEntryLayoutTests", "com.ignacioli.finecoach.ViewerEntryLayoutTests", "com.ignacioli.finecoach.navigation.SystemEntryEntryLayoutTests")
 val entryLayoutGate = tasks.register<Test>("s0G4") {
     group = "verification"
     description = "Reusable entry and layout assertion fixtures"

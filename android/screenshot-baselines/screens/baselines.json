@@ -127,6 +127,20 @@
       "sha256": "d991347c6090ab51a1c9c1699b5a8480fd0e8e4b2f158d34ae312b2fa8edd6cf",
       "approvedAt": "2026-12-04",
       "decision": "S4-D28"
+    },
+    {
+      "id": "ad-05-widget-small",
+      "png": "ad-05-widget-small.png",
+      "sha256": "aec9a50adcf6fc3f9451771b634ce8e2d757d7ae9bed7c189ebf313ada77480f",
+      "approvedAt": "2026-12-05",
+      "decision": "S5-D07"
+    },
+    {
+      "id": "ad-05-widget-medium",
+      "png": "ad-05-widget-medium.png",
+      "sha256": "bedeb7fb00c21bffa2cb70a004704d96f54cf529bad2571c6b427c798d3ae4bf",
+      "approvedAt": "2026-12-05",
+      "decision": "S5-D07"
     }
   ]
 }

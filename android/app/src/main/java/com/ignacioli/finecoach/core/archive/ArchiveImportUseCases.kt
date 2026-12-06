@@ -79,6 +79,7 @@ class ArchiveImportUseCases(
     private val store: ArchiveSnapshotStore,
     private val resolver: InstallStateResolver,
     private val reader: ArchiveFileReader,
+    private val widgets: com.ignacioli.finecoach.core.application.WidgetRefreshPort = com.ignacioli.finecoach.core.application.WidgetRefreshPort.None,
 ) {
     private val gate = Mutex()
     private var pendingReplacement: ArchiveSnapshot? = null
@@ -109,6 +110,7 @@ class ArchiveImportUseCases(
             }
             try {
                 withContext(Dispatchers.IO) { store.commit(snapshot) }
+                widgets.refresh()
             } catch (cancelled: CancellationException) {
                 withContext(NonCancellable + Dispatchers.IO) { runCatching { store.runStartupJanitor() } }
                 throw cancelled
@@ -168,6 +170,7 @@ class ArchiveImportUseCases(
             }
             try {
                 withContext(Dispatchers.IO) { store.commit(candidate) }
+                widgets.refresh()
             } catch (cancelled: CancellationException) {
                 pendingReplacement = null
                 withContext(NonCancellable + Dispatchers.IO) { runCatching { store.runStartupJanitor() } }

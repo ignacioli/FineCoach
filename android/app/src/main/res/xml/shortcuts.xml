@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+<shortcut android:shortcutId="today" android:enabled="true"
+    android:icon="@drawable/ic_shortcut_today"
+    android:shortcutShortLabel="@string/shortcut_today_title"
+    android:shortcutLongLabel="@string/shortcut_today_title">
+    <intent android:action="com.ignacioli.finecoach.SYSTEM_ENTRY"
+        android:targetPackage="com.ignacioli.finecoach"
+        android:targetClass="com.ignacioli.finecoach.MainActivity">
+        <extra android:name="systemEntryPage" android:value="today" />
+    </intent>
+</shortcut>
+<shortcut android:shortcutId="startTraining" android:enabled="true"
+    android:icon="@drawable/ic_shortcut_start_training"
+    android:shortcutShortLabel="@string/shortcut_start_training_title"
+    android:shortcutLongLabel="@string/shortcut_start_training_title">
+    <intent android:action="com.ignacioli.finecoach.SYSTEM_ENTRY"
+        android:targetPackage="com.ignacioli.finecoach"
+        android:targetClass="com.ignacioli.finecoach.MainActivity">
+        <extra android:name="systemEntryPage" android:value="startTraining" />
+    </intent>
+</shortcut>
+<shortcut android:shortcutId="continueTraining" android:enabled="true"
+    android:icon="@drawable/ic_shortcut_continue_training"
+    android:shortcutShortLabel="@string/shortcut_continue_training_title"
+    android:shortcutLongLabel="@string/shortcut_continue_training_title">
+    <intent android:action="com.ignacioli.finecoach.SYSTEM_ENTRY"
+        android:targetPackage="com.ignacioli.finecoach"
+        android:targetClass="com.ignacioli.finecoach.MainActivity">
+        <extra android:name="systemEntryPage" android:value="continueTraining" />
+    </intent>
+</shortcut>
+</shortcuts>
