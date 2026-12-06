@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AD-04: mean of the top 8 px rows of design/design-system/assets/app-icon-light.png (README §9.2). -->
+<resources><color name="ic_launcher_background">#F9F1E4</color></resources>
