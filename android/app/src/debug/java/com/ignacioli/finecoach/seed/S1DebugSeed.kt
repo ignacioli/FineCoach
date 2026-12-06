@@ -287,11 +287,17 @@ internal object S1DebugSeed {
             }
             success(g.templateRepository.saveContent(SaveTemplateContentCommand(template.templateID, template.revision, sections, exercises)))
         }
-        val today = LocalDate.now(java.time.ZoneId.systemDefault())
+        val zone = java.time.ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val installTime = java.time.LocalTime.now(zone).truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
         for (row in fixture.selected("appointments", variant)) {
             val student = StudentID.parse(fixture.uuid(row.getInt("studentID")))
             val date = today.plusDays(row.getLong("dayOffset"))
-            val time = java.time.LocalTime.parse(row.getString("startTime"))
+            val time = if (variant == "multi" && row.getLong("dayOffset") == 0L) {
+                S5SeedFixture.todayStartTime(row.getInt("id"), installTime, row.getString("startTime"))
+            } else {
+                java.time.LocalTime.parse(row.getString("startTime"))
+            }
             val created = fixture.now
             val base = com.ignacioli.finecoach.core.domain.appointment.Appointment(
                 UUID.fromString(fixture.uuid(row.getInt("id"))), student, date = date, startTime = time,

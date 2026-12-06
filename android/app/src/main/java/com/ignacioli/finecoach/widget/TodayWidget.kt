@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.glance.*
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.*
@@ -24,6 +26,16 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/** Process-local invalidation only. No business data or refresh signal is persisted. */
+internal object TodayWidgetRefreshSignal {
+    private val generation = MutableStateFlow(0L)
+    val changes = generation.asStateFlow()
+    fun invalidate() { generation.update { it + 1 } }
+}
 
 /** All reads fail closed. No widget snapshot is persisted. */
 internal object TodayWidgetData {
@@ -51,20 +63,36 @@ internal object TodayWidgetData {
     }
 }
 
-class TodayWidget : GlanceAppWidget() {
+class TodayWidget internal constructor(
+    private val now: () -> Instant,
+    private val zone: () -> ZoneId,
+    private val read: suspend (Context, Instant, ZoneId) -> WidgetTodayProjection?,
+    private val category: (Context, GlanceId) -> Int?,
+) : GlanceAppWidget() {
+    constructor() : this(Instant::now, ZoneId::systemDefault, TodayWidgetData::read, ::hostCategory)
     override val sizeMode = SizeMode.Responsive(setOf(FcWidgetTokens.small, FcWidgetTokens.medium))
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val now = Instant.now()
-        val zone = ZoneId.systemDefault()
-        val projection = TodayWidgetData.read(context, now, zone)
-        val category = try {
+        val initial = load(context, id)
+        provideContent {
+            // updateAll does not restart provideGlance during a live Glance session.
+            // StateFlow replays invalidations that happen between the initial read and collection.
+            val input by produceState(initial) {
+                TodayWidgetRefreshSignal.changes.collect { value = load(context, id) }
+            }
+            TodayWidgetContent(input.projection, input.now, input.zone, showsNames(input.category), LocalSize.current.width >= FcWidgetTokens.medium.width)
+        }
+    }
+    private data class Input(val projection: WidgetTodayProjection?, val now: Instant, val zone: ZoneId, val category: Int?)
+    private suspend fun load(context: Context, id: GlanceId): Input {
+        val time = now(); val tz = zone()
+        return Input(read(context, time, tz), time, tz, category(context, id))
+    }
+    companion object {
+        private fun hostCategory(context: Context, id: GlanceId): Int? = try {
             val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
             AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
                 .getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, 0)
         } catch (_: RuntimeException) { null }
-        provideContent { TodayWidgetContent(projection, now, zone, showsNames(category), LocalSize.current.width >= FcWidgetTokens.medium.width) }
-    }
-    companion object {
         internal fun showsNames(category: Int?) = category == AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
     }
 }
