@@ -85,33 +85,27 @@ This version focuses on the training page, progress feedback, and system entry p
 
 ## 0.1.0 - 2026-10-11
 
-Label added retroactively for the M1 and M2 milestones. These builds carried no version number.
+Label added later. These builds carried no version number.
 
 ### Added
 
-- M1-A core session loop (accepted 2026-08-30):
-  - students and student detail;
-  - built-in, custom, and this-session-only exercises;
-  - set logging for weight, reps, and duration;
-  - automatic saving and recovery;
-  - session summary, history, and editing;
-  - share card with a preview and minimal disclosure;
-  - encrypted backup and restore;
-  - fully offline.
-- M1-B coach operations (accepted 2026-10-03):
-  - Today and a month calendar;
-  - single and weekly recurring appointments, with overdue handling;
-  - coach-only reminders without student names;
-  - course packages with a credit ledger;
-  - reusable training templates and session sections;
-  - cardio entries;
-  - body data;
-  - training history filters, exercise trends, comparisons, and personal bests;
-  - design system v1.0 and a Settings page.
-- M2 personal training archive (accepted 2026-10-11):
-  - the coach exports an encrypted, field-whitelisted snapshot for one student;
-  - a separate read-only student view imports and browses it offline, with search and filters;
-  - first-launch choice between the coach view and the student view.
+- Students and student detail.
+- Built-in, custom, and this-session-only exercises.
+- Set logging for weight, reps, and duration, with automatic saving and recovery.
+- Session summary, history, and editing.
+- A share card with a preview and minimal disclosure.
+- Encrypted backup and restore. The app works fully offline.
+- Today and a month calendar.
+- Single and weekly recurring appointments, with overdue handling.
+- Coach-only reminders without student names.
+- Course packages with a credit ledger.
+- Reusable training templates and session sections.
+- Cardio entries.
+- Body data.
+- Training history filters, exercise trends, comparisons, and personal bests.
+- A Settings page.
+- An encrypted snapshot for one student, and a separate read-only view that imports and browses it offline, with search and filters.
+- A first-launch choice between the coach view and the student view.
 
 [Unreleased]: https://github.com/ignacioli/FineCoach/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/ignacioli/FineCoach/compare/v0.2.0...v1.0.0

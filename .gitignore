@@ -44,19 +44,17 @@ blob-report/
 .idea/
 .vscode/
 
-# ignore .specify directory and all its contents
-.specify/**
+# Spec Kit runtime (local only)
+.specify/
 
-# force track feature.json in .specify
-!.specify/feature.json
-
-# force track constitution.md in memory folder
-!.specify/memory
-!.specify/memory/constitution.md
-
-# cursor: only the shared project rules are tracked
+# cursor: only shared project rules are tracked
 .cursor/*
 !.cursor/rules/
+
+# Local agent rules generated from a private source (never commit)
+CLAUDE.local.md
+AGENTS.override.md
+.cursor/rules/private.mdc
 
 # claude
 .claude
