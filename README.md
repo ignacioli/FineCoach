@@ -7,7 +7,9 @@
 
 <p align="center"><a href="README.zh.md">中文</a></p>
 
-FineCoach is a native iPhone app for personal trainers to schedule classes and record students' training. Records stay on the device, with no account, server, or telemetry. Logging, history, scheduling, and report generation work offline.
+FineCoach is an app for personal trainers. It keeps students, course packages, class schedules, training logs, and an exercise library on the phone. Nothing is uploaded. There is no account, and the app does not collect data. To move to another phone, export an encrypted backup.
+
+The iPhone app is on the App Store. The Android app is waiting to go on Google Play.
 
 ## Main features
 
@@ -19,7 +21,7 @@ The coach adjusts weight and reps with − / + buttons, or taps the number to ty
 
 ### Rest timer
 
-When the coach confirms a set, FineCoach automatically starts a 120-second rest countdown. The coach can add or subtract 15 seconds, or skip the rest using the controls at the bottom of the design above. The countdown is not restored after an app restart.
+When the coach confirms a set, FineCoach starts a 120-second rest countdown. The coach can add or subtract 15 seconds, or skip the rest, from the controls at the bottom of the design above. The countdown on the training page is kept in memory and does not come back after the app restarts.
 
 ### New-record alerts during training
 
@@ -39,16 +41,20 @@ The coach can review "Needs attention" for stalled progress, course packages run
 
 <p align="center"><img src="design/insights/screens/E-a1-today-insights.png" width="280" alt="Today page design: Needs attention reminders"></p>
 
-### Lock screen, widgets and Shortcuts
+### Widgets, the lock screen, and shortcuts
 
-The coach can check training progress in Live Activity and today's remaining class count and next class time in widgets. FineCoach shows the exercise, completed set count or just-confirmed set number, and rest countdown in Live Activity; the medium home screen widget lists up to three classes. The three Shortcuts—"Today", "Start training", and "Continue training"—require unlocking and only open pages, without creating a session. Student names may appear in home screen widgets, while lock screen displays omit them; see Privacy for the full limits.
+Both apps have a home-screen widget for today's classes. The home screen may show student names. The lock screen does not.
+
+On iPhone, Live Activity shows the exercise, the completed set count or the set just confirmed, and the rest countdown. It does not show the student's name, weight, or reps. Android uses an ongoing notification for the same three facts: exercise name, completed set count, and rest countdown. On the lock screen that notification shows only "训练中".
+
+iPhone Shortcuts and the Android launcher shortcuts are "Today", "Start training", and "Continue training". They open a page. They do not create a session. On iPhone they ask for the device to be unlocked first.
 
 <p align="center"><img src="design/system-entry/screens/F-a-widgets.png" width="280" alt="Widget designs: today's classes on the home screen and lock screen"></p>
 <p align="center"><img src="design/system-entry/screens/F-b-live-activity.png" width="280" alt="Live Activity designs: training progress and rest countdown"></p>
 
 ### 542 exercises with pinyin search
 
-The coach can search for exercises using Chinese, full pinyin, pinyin initials, or aliases. FineCoach provides 542 built-in exercises with Chinese names, muscle groups, and equipment. The coach can favorite, hide, or copy an exercise into their own list. This version includes no exercise demonstration photos, GIFs, or video.
+The coach can search for exercises using Chinese, full pinyin, pinyin initials, or aliases. FineCoach provides 542 built-in exercises with Chinese names, muscle groups, and equipment. The coach can favorite, hide, or copy an exercise into their own list. The apps do not include exercise demonstration photos, GIFs, or video.
 
 <p align="center"><img src="design/experience-t2/screens/C2b-recent-group.png" width="560" alt="Exercise library design board: four panels showing recent exercises and exercise groups"></p>
 
@@ -75,29 +81,52 @@ The coach can record several students' training at the same time. FineCoach keep
 - Records stay on the device; there is no account, server, or telemetry.
 - Appointment reminders go only to the coach and contain generic wording and a time, without student names.
 - Rest notifications can include the exercise name.
-- Live Activity does not show student names, weight, or reps.
+- On iPhone, Live Activity does not show student names, weight, or reps. On Android, the ongoing training notification shows the exercise name, completed set count, and rest countdown; its lock-screen version says only "训练中".
 - Lock screen widgets omit student names; home screen widgets may show them.
 - Share cards never include sex, body data, injuries, private notes, phone numbers, or WeChat IDs, and no option enables those fields; each card starts with minimal disclosure and does not reuse the previous card's temporary options.
 - Student archives never include injuries, private notes, course packages, appointments, or contact details; body data can be included if the coach selects it for export.
 - Share-card and archive filenames omit student identity; archive passwords must be at least 8 characters and are not stored, uploaded, or recoverable by the app.
 - A cancelled or failed share is not recorded as sent; the app cannot edit or recall an image after it has left through the system share sheet.
 
-## Version scope
+## What this version is
 
-- Simplified Chinese, iPhone portrait, light interface.
-- iOS 18 and later, built with native Swift and SwiftUI and on-device Core Data.
-- One coach, one phone, with independent sessions for multiple students in progress at the same time; each coach in a small studio uses their own phone.
-- Coach use and the read-only student view are mutually exclusive choices per installation, with no direct switch afterwards; archive import is blocked while coach records are on the phone.
-- Android, iPad, Apple Watch, dark mode, group classes, payments, cloud sync, and in-app booking or chat are outside this version.
+- Simplified Chinese, phone portrait, light interface.
+- One coach, one phone. Several students can each have a session in progress. In a small studio, each coach uses their own phone.
+- On one installation the coach view and the read-only student view are a one-time choice. An archive cannot be imported while coach records are on the phone.
+- iPad, Apple Watch, dark mode, group classes, payments, cloud sync, and in-app booking or chat are not in the app.
 
 ## Build
 
-Open `ios/FineCoach.xcodeproj` in Xcode and select the `FineCoach` scheme. The project uses Apple frameworks only.
+Developer setup, commands, and constraints are in [AGENTS.md](AGENTS.md).
 
-Simulator results and physical-device results are separate evidence. The acceptance record and known gaps are in `ios/VALIDATION.md`.
+iOS, from the repository root. Set `FC_IOS_SIM` to a simulator UDID before the test commands.
+
+```sh
+xcodebuild -project ios/FineCoach.xcodeproj -scheme FineCoach \
+  -configuration Debug -sdk iphoneos \
+  -derivedDataPath /tmp/FineCoachDD-AppDebug \
+  CODE_SIGNING_ALLOWED=NO build
+
+DEST="platform=iOS Simulator,id=$FC_IOS_SIM"
+xcodebuild -project ios/FineCoach.xcodeproj -scheme FineCoach \
+  -destination "$DEST" -derivedDataPath /tmp/FineCoachDD build
+xcodebuild -project ios/FineCoach.xcodeproj -scheme FineCoachTests \
+  -destination "$DEST" -derivedDataPath /tmp/FineCoachDD test
+xcodebuild -project ios/FineCoach.xcodeproj -scheme FineCoachIntegrationTests \
+  -destination "$DEST" -derivedDataPath /tmp/FineCoachDD test
+```
+
+Android, from `android/` after the JDK 21 and SDK setup in [android/README.md](android/README.md):
+
+```sh
+./gradlew assembleDebug lint
+./gradlew :app:testDebugUnitTest
+```
 
 ## License
 
-[MIT](LICENSE). Copyright (c) 2026 Ignacio Li.
+Code and the design files in `design/` (hi-fi screens, the design system, and equipment icons) are [MIT](LICENSE). Copyright (c) 2026 Ignacio Li.
 
-The exercise library draws from free-exercise-db (Unlicense), [wger](https://wger.de) (CC-BY-SA 3.0/4.0 and CC0), and FineCoach originals (MIT). Per-exercise sources and licenses are recorded in [`provenance.json`](ios/FineCoachApp/Resources/ExerciseCatalog/provenance.json). When an archive includes built-in exercises, the student view shows their attribution. Each entry retains its source license; the repository's MIT license does not replace those licenses.
+Brand assets are not MIT. The names FineCoach and 精练教练, the app icon, and the rabbit mascot and images based on it are all rights reserved, including where those files sit inside `design/`. See [BRAND.md](BRAND.md).
+
+The exercise library draws from free-exercise-db (Unlicense), [wger](https://wger.de) (CC-BY-SA 3.0/4.0 and CC0), and FineCoach originals (MIT). Per-exercise sources and licenses are recorded in [`provenance.json`](ios/FineCoachApp/Resources/ExerciseCatalog/provenance.json) and in the Android copy at [`android/app/src/main/assets/exercises/provenance.json`](android/app/src/main/assets/exercises/provenance.json). When an archive includes built-in exercises, the student view shows their attribution. Each entry retains its source license; the repository's MIT license does not replace those licenses.
