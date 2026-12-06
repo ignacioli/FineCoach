@@ -1,5 +1,6 @@
 package com.ignacioli.finecoach.core.application
 
+import com.ignacioli.finecoach.core.domain.training.DomainError
 import com.ignacioli.finecoach.core.domain.common.BodyPart
 import com.ignacioli.finecoach.core.domain.common.CoursePackageID
 import com.ignacioli.finecoach.core.domain.common.CoursePackageStatus
@@ -440,7 +441,13 @@ interface SessionRepositoryPort {
             is ApplicationResult.Success -> result.value
         }
         val records = snapshots.map { snapshot ->
-            val record = (find(snapshot.sessionID) as? ApplicationResult.Success)?.value
+            val record = when (val result = find(snapshot.sessionID)) {
+                is ApplicationResult.Success -> result.value
+                is ApplicationResult.Failure -> {
+                    if (DomainError.entries.none { it.name == result.error.code.name }) return result
+                    null
+                }
+            }
             ActiveSessionListRecord(snapshot.sessionID, snapshot.studentID, snapshot.startedAtUTC, record?.trainingFocus.orEmpty())
         }
         return ApplicationResult.Success(records)

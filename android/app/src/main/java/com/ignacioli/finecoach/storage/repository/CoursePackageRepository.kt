@@ -90,6 +90,7 @@ class CoursePackageRepository(
                 val claims = packageDao.activeClaims(ids).associateBy { it.studentID }
                 val packages = packageDao.packages(ids).associateBy { it.id }
                 val adjustments = packageDao.adjustments(ids).groupBy { it.packageID }
+                // PL review r3: list batches degrade inconsistent ledgers to null (no balance text); active(id) intentionally still fails.
                 for (id in batch) result[id] = try {
                     claims[id.value]?.let { claim ->
                         val entity = packages[claim.packageID] ?: throw DomainAbortException(

@@ -69,13 +69,14 @@ class SessionRepository(
         val conflicts = rows.groupBy { it.studentID }.filterValues { it.size > 1 }.keys
         val focus = writes.activeListFocus().groupBy { it.sessionID }
         rows.mapNotNull { row ->
+            if (row.studentID in conflicts) return@mapNotNull null
             // If identity/time is unreadable, only that unidentifiable row is omitted.
             val identity = try {
                 ActiveSessionListRecord(SessionID.fromUUID(converters.stringToUuid(row.id)),
                     StudentID.fromUUID(converters.stringToUuid(row.studentID)), converters.stringToInstant(row.startedAtUTC), emptySet())
             } catch (_: IllegalArgumentException) { return@mapNotNull null
             } catch (_: java.time.DateTimeException) { return@mapNotNull null }
-            if (UUID.fromString(row.id) in invalidPointers || row.studentID in conflicts) identity else try {
+            if (UUID.fromString(row.id) in invalidPointers) identity else try {
                 val parts = focus[row.id].orEmpty().map { converters.stringToBodyPart(it.bodyPart) }.toSet()
                 val validated = sessionRecord(database, row.toEntity(converters), parts).toDomain().toRecord()
                 identity.copy(trainingFocus = validated.trainingFocus)

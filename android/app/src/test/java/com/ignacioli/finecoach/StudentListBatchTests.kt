@@ -21,6 +21,75 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [31])
 class StudentListBatchTests {
+    @Test fun conflictingStudentSessionsAreOmittedWithoutDroppingOtherStudents() {
+        val f = T008Fixture()
+        try { f.test {
+            for (index in 1..2) f.student(index)
+            val conflicting = f.start(1)
+            val normal = f.start(2)
+            val duplicate = requireNotNull(f.db.s1Dao().findSession(UUID.fromString(conflicting.sessionID.value)))
+                .copy(id = UUID.fromString(f.ids.newSessionID().value))
+            f.db.s1Dao().insert(duplicate)
+            f.db.s1Dao().insert(SessionTrainingFocusEntity(UUID.fromString(normal.sessionID.value), BodyPart.chest))
+            val sessions = f.sessions
+            assertTrue(sessions.listActiveSessions() is ApplicationResult.Failure)
+            val records = f.ok(sessions.activeRecords())
+            assertTrue(records == listOf(ActiveSessionListRecord(normal.sessionID, normal.studentID,
+                normal.startedAtUTC, setOf(BodyPart.chest))))
+            val model = StudentListViewModel(StudentUseCases(StudentRepository(f.db, f.clock), f.clock, f.ids),
+                sessionRepository = sessions, clock = f.clock)
+            model.reload()
+            assertEquals(1, model.uiState.inProgress.size)
+            assertTrue(model.uiState.inProgress.single().sessionID == normal.sessionID)
+            assertTrue(model.uiState.inProgress.single().studentID == normal.studentID)
+        } } finally { f.close() }
+    }
+
+    @Test fun defaultProjectionPropagatesStorageFailureInsteadOfReturningPartialFocus() {
+        val f = T008Fixture()
+        try { f.test {
+            for (index in 1..2) { f.student(index); f.start(index) }
+            val delegate = f.sessions
+            val snapshots = f.ok(delegate.listActiveSessions())
+            val failure = ApplicationResult.Failure(ApplicationError(ApplicationErrorCode.persistenceFailed, "synthetic"))
+            val port = object : SessionRepositoryPort by delegate {
+                override suspend fun activeRecords() = super<SessionRepositoryPort>.activeRecords()
+                override suspend fun find(sessionID: SessionID): ApplicationResult<SessionRecord?> =
+                    if (sessionID == snapshots.last().sessionID) failure else delegate.find(sessionID)
+            }
+            assertSame(failure, port.activeRecords())
+            val model = StudentListViewModel(StudentUseCases(StudentRepository(f.db, f.clock), f.clock, f.ids),
+                sessionRepository = port, clock = f.clock)
+            model.reload()
+            assertTrue(model.uiState.inProgress.isEmpty())
+        } } finally { f.close() }
+    }
+
+    @Test fun defaultProjectionIsolatesDomainValidationFailuresToTheirOwnFocus() {
+        val f = T008Fixture()
+        try { f.test {
+            val rows = (1..2).map { index ->
+                f.student(index)
+                f.start(index).also {
+                    f.db.s1Dao().insert(SessionTrainingFocusEntity(UUID.fromString(it.sessionID.value), BodyPart.chest))
+                }
+            }
+            val delegate = f.sessions
+            for (code in com.ignacioli.finecoach.core.domain.training.DomainError.entries) {
+                val port = object : SessionRepositoryPort by delegate {
+                    override suspend fun activeRecords() = super<SessionRepositoryPort>.activeRecords()
+                    override suspend fun find(sessionID: SessionID): ApplicationResult<SessionRecord?> =
+                        if (sessionID == rows.first().sessionID) ApplicationResult.Failure(
+                            ApplicationError(ApplicationErrorCode.valueOf(code.name))) else delegate.find(sessionID)
+                }
+                val records = f.ok(port.activeRecords())
+                assertEquals(2, records.size)
+                assertTrue(records.single { it.sessionID == rows.first().sessionID }.trainingFocus.isEmpty())
+                assertTrue(records.single { it.sessionID == rows.last().sessionID }.trainingFocus == setOf(BodyPart.chest))
+            }
+        } } finally { f.close() }
+    }
+
     @Test fun corruptClaimOnlyRemovesItsOwnBalanceAndMatchesIndividualQueries() {
         val f = T008Fixture()
         try { f.test {
