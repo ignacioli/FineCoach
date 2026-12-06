@@ -145,6 +145,7 @@ class AppointmentReminderTests {
         clock.advanceSeconds(Duration.between(now, a.startInstant(zone).minusSeconds(3600)).seconds)
         reminders.receive(intent)
         val notification = manager.allNotifications.single()
+        assertEquals(0, notification.flags and Notification.FLAG_LOCAL_ONLY)
         assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility)
         assertEquals(AppointmentNotificationContentBuilder.title(), notification.extras.getString(Notification.EXTRA_TITLE))
         assertEquals(AppointmentNotificationContentBuilder.body(a.startInstant(zone), zone), notification.extras.getString(Notification.EXTRA_TEXT))

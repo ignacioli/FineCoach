@@ -70,6 +70,7 @@ class SessionOngoingNotifications(private val context: Context) {
     }
     fun build(id: SessionID, content: SessionActivityProjection, now: Instant): Notification {
         fun base(public: Boolean): Notification.Builder = Notification.Builder(context, CHANNEL)
+            .setLocalOnly(true)
             .setSmallIcon(R.drawable.ic_ms_timer).setContentTitle(if (public) SessionActivityProjection.GENERIC else content.title)
             .setGroup("session-${id.value}").setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE)
             .setShowWhen(false).apply {

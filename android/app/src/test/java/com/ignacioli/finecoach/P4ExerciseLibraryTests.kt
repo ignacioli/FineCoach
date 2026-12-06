@@ -27,6 +27,35 @@ import org.robolectric.annotation.GraphicsMode
 class P4ExerciseLibraryTests {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private fun node(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
+    @Test fun libraryComposesOnlyViewportRowsAndCanReachLastRow() {
+        val fixture = ExerciseConformanceFixture()
+        try {
+            compose.setContent { FineCoachTheme { ExerciseLibraryScreen(fixture.state) {} } }
+            compose.waitUntil(15_000) { compose.onAllNodesWithTag("exercise-options-fictional-conformance-0", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            val last = "exercise-options-fictional-conformance-20"
+            node(last).assertDoesNotExist()
+            node("exercise-library-content").performScrollToNode(hasTestTag(last))
+            node(last).assertIsDisplayed().assertHasClickAction().performClick()
+            node("exercise-favorite").assertIsDisplayed()
+        } finally { fixture.close() }
+    }
+    @Test fun pickerComposesOnlyViewportRowsAndCanReachLastRowAndCancel() {
+        val fixture = ExerciseConformanceFixture()
+        try {
+            var dismissed = false
+            compose.setContent { FineCoachTheme {
+                ExercisePicker(fixture.state, { com.ignacioli.finecoach.core.application.ApplicationResult.Success(Unit) }, onDismiss = { dismissed = true })
+            } }
+            compose.waitUntil(15_000) { compose.onAllNodesWithTag("exercise-select-fictional-conformance-0", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            val last = "exercise-select-fictional-conformance-20"
+            node(last).assertDoesNotExist()
+            node("exercise-picker-content").performScrollToNode(hasTestTag(last))
+            node(last).assertIsDisplayed().assertHasClickAction()
+            node("exercise-picker-content").performScrollToNode(hasTestTag("exercise-picker-cancel"))
+            node("exercise-picker-cancel").assertIsDisplayed().performClick()
+            compose.runOnIdle { assertTrue(dismissed) }
+        } finally { fixture.close() }
+    }
     @Test fun exerciseRowUsesAnatomyAndTagsVisibleShapesInsideHitAreas() {
         compose.setContent { FineCoachTheme {
             Column(Modifier.width(358.dp).testTag("parent")) {

@@ -8,6 +8,14 @@ import java.util.UUID
 
 @Dao
 interface T008SessionDao {
+    @Query("SELECT * FROM sessions WHERE state = 'inProgress'")
+    fun activeListRows(): List<SessionListRow>
+    @Query("SELECT sessionID, bodyPart FROM session_training_focus WHERE sessionID IN (SELECT id FROM sessions WHERE state = 'inProgress')")
+    fun activeListFocus(): List<SessionListFocusRow>
+    @Query("SELECT s.id, s.studentID FROM sessions s INNER JOIN active_session_pointers p ON p.sessionID = s.id")
+    fun pointedStudents(): List<SessionPointerStudentRow>
+    @Query("SELECT * FROM active_session_pointers ORDER BY `key`")
+    fun listPointerRows(): List<SessionPointerListRow>
     @Query("SELECT * FROM active_session_pointers ORDER BY `key`")
     fun pointers(): List<ActiveSessionPointerEntity>
     @Query("SELECT * FROM sessions WHERE state = 'inProgress'")
@@ -37,3 +45,16 @@ interface T008SessionDao {
     @Query("DELETE FROM training_templates WHERE id = :id")
     fun deleteTemplate(id: UUID)
 }
+
+// Plain projections deliberately defer validation/conversion to each row in the repository.
+data class SessionPointerStudentRow(val id: String, val studentID: String)
+data class SessionPointerListRow(val key: String, val sessionID: String)
+data class SessionListFocusRow(val sessionID: String, val bodyPart: String)
+data class SessionListRow(
+    val id: String, val studentID: String, val state: String, val startedAtUTC: String,
+    val lastCheckpointUTC: String, val elapsedSeconds: String, val interruptionStartedAtUTC: String?,
+    val durationNeedsReview: Int, val coachAdjustedDurationSeconds: String?,
+    val studentFacingSummary: String?, val privateCoachNote: String?, val revision: String,
+    val createdAtUTC: String, val updatedAtUTC: String, val completedAtUTC: String?,
+    val appointmentID: String?, val creditSettlementNote: String?,
+)

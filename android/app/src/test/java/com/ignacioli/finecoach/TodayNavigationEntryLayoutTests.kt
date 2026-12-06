@@ -204,7 +204,9 @@ class TodayNavigationEntryLayoutTests {
             node(tag).assertIsDisplayed().assertHasClickAction()
             assertEquals(node("resource-hub-content").getUnclippedBoundsInRoot().width, node(tag).getUnclippedBoundsInRoot().width)
         }
-        click("resource-hub-exercises"); compose.waitUntil(15_000) { compose.onAllNodesWithText("杠铃平板卧推", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }; compose.onNodeWithText("杠铃平板卧推", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        click("resource-hub-exercises"); await("exercise-library-section-胸")
+        node("exercise-library-content").performScrollToNode(hasText("杠铃平板卧推"))
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("杠铃平板卧推", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }; compose.onNodeWithText("杠铃平板卧推", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         f.test {
             val before = f.ok(graph.exerciseRepository.listCatalog())
             val second = S1AppGraph(f.db, f.clock, f.ids, f.generation, graph.context)
@@ -266,7 +268,9 @@ class TodayNavigationEntryLayoutTests {
         click("package-list-back"); await(StudentTestTags.DETAIL_START_TRAINING); click(StudentTestTags.DETAIL_START_TRAINING); await("session-add-exercise")
         var started: SessionID? = null
         f.test { started = f.ok(graph.sessions.listActiveSessions()).single().sessionID }; readyActive(requireNotNull(started))
-        click("session-add-exercise"); click("session-add-library"); await("exercise-search"); text("exercise-search", "虚构全流程动作"); click("quick-mode-reps"); click("exercise-session-only"); gone("exercise-picker")
+        click("session-add-exercise"); click("session-add-library"); await("exercise-search"); text("exercise-search", "虚构全流程动作")
+        node("exercise-picker-content").performScrollToNode(hasTestTag("quick-mode-reps"))
+        click("quick-mode-reps"); click("exercise-session-only"); gone("exercise-picker")
         lateinit var session: SessionContentRecord
         f.test { session = f.ok(graph.sessions.loadContent(f.ok(graph.sessions.listActiveSessions()).single().sessionID))!! }
         click("session-exercise-${session.exercises.single().sessionExerciseID.value}"); text("set-reps-input", "8"); click("set-save"); node("set-add-editor-content").assertExists(); readyActive(session.session.sessionID)

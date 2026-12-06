@@ -44,6 +44,7 @@ fun SetEditor(state: ActiveSessionUiState, exercise: SessionExerciseRecord, targ
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
+    var inputFocused by remember { mutableStateOf(false) }
     LaunchedEffect(state.entryPrefillVersion) {
         val restored = state.entryPrefill?.takeIf { target == null && it.sessionExerciseID == exercise.sessionExerciseID }
         if (restored != null) {
@@ -57,9 +58,14 @@ fun SetEditor(state: ActiveSessionUiState, exercise: SessionExerciseRecord, targ
     }
     val numberKeyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done)
     val done = KeyboardActions(onDone = { keyboard?.hide(); focus.clearFocus() })
-    BackHandler { if (!state.busy) onDismiss() }
+    BackHandler(enabled = inputFocused) {
+        if (!state.busy) { keyboard?.hide(); focus.clearFocus() }
+    }
     key(exercise.sessionExerciseID, target?.trainingSetID) {
-        Column(Modifier.fillMaxWidth().onFocusChanged { onInputFocusChanged(it.hasFocus) }.focusGroup().testTag(if (target == null) "set-add-editor-content" else "set-editor-content"),
+        Column(Modifier.fillMaxWidth().onFocusChanged {
+            inputFocused = it.hasFocus
+            onInputFocusChanged(it.hasFocus)
+        }.focusGroup().testTag(if (target == null) "set-add-editor-content" else "set-editor-content"),
             verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
             if (assisted) FcListRow("辅助重量")
             if (exercise.recordModeSnapshot == RecordMode.weightReps) {

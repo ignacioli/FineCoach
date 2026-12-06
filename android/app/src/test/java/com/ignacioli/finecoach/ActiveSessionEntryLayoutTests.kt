@@ -125,6 +125,66 @@ class ActiveSessionEntryLayoutTests {
     }
     private fun options(set: TrainingSetRecord) = swipe("session-set-${set.trainingSetID.value}-swipe")
     private fun change(action: (SectionedSession) -> SectionedSession) { f.test { ok(state.mutate(action)) }; compose.waitForIdle() }
+    private fun systemBack() {
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+    @Test fun systemBackWithInitiallyExpandedEditorLeavesInOneStep() {
+        val original = content(); show(original)
+        await("set-add-editor-content")
+        node("set-weight-input").assertIsNotFocused()
+        systemBack()
+        assertEquals(1, back)
+        assertTrue(original == read(original.session.sessionID))
+    }
+    @Test fun focusedInputBackClearsFocusThenLeavesWithoutSaving() {
+        val original = content(); show(original)
+        text("set-weight-input", "88")
+        node("set-weight-input").assertIsFocused()
+        systemBack()
+        node("set-weight-input").assertIsNotFocused()
+        node("set-add-editor-content").assertExists()
+        assertEquals(0, back)
+        assertTrue(keyboardHideRequests > 0)
+        systemBack()
+        assertEquals(1, back)
+        assertTrue(original == read(original.session.sessionID))
+    }
+    @Test fun inputDoneThenSystemBackLeavesWithoutSavingDraft() {
+        val original = content(); show(original)
+        text("set-weight-input", "88")
+        node("set-weight-input").performImeAction()
+        node("set-weight-input").assertIsNotFocused()
+        systemBack()
+        assertEquals(1, back)
+        assertTrue(original == read(original.session.sessionID))
+    }
+    @Test fun imeDismissalClearsFocusSoNextBackLeavesWithoutSaving() {
+        val original = content(); show(original)
+        text("set-weight-input", "88")
+        compose.runOnIdle { ViewCompat.dispatchApplyWindowInsets(compose.activity.window.decorView,
+            WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, 280))
+                .setVisible(WindowInsetsCompat.Type.ime(), true).build()) }
+        node("session-keyboard-done").assertExists()
+        compose.runOnIdle { ViewCompat.dispatchApplyWindowInsets(compose.activity.window.decorView,
+            WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .setVisible(WindowInsetsCompat.Type.ime(), false).build()) }
+        node("set-weight-input").assertIsNotFocused()
+        node("set-add-editor-content").assertExists()
+        assertEquals(0, back)
+        systemBack()
+        assertEquals(1, back)
+        assertTrue(original == read(original.session.sessionID))
+    }
+    @Test fun addExerciseSheetConsumesBackBeforePage() {
+        val original = content(); show(original)
+        click("session-add-exercise"); await("session-add-tabs")
+        androidx.test.espresso.Espresso.pressBack(); gone("session-add-tabs")
+        assertEquals(0, back)
+        systemBack()
+        assertEquals(1, back)
+        assertTrue(original == read(original.session.sessionID))
+    }
     @Test fun unilateralHintLinkSharesLabelColumnWithoutIncreasingActionGap() {
         val original = content()
         val exercise = original.exercises.first().copy(recordModeSnapshot = RecordMode.weightReps, sets = emptyList())
@@ -227,7 +287,7 @@ class ActiveSessionEntryLayoutTests {
         click("session-set-${row.sets.first().trainingSetID.value}-edit"); text("set-weight-input", "99"); click("set-cancel")
         assertEquals(original, read(original.session.sessionID))
         click("session-exercise-${row.sessionExerciseID.value}"); text("set-weight-input", "88")
-        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }; gone("set-add-editor-content")
+        systemBack(); node("set-weight-input").assertIsNotFocused(); assertEquals(0, back)
         click("active-session-back"); assertEquals(1, back)
         assertEquals(original, read(original.session.sessionID))
     }
@@ -383,7 +443,7 @@ class ActiveSessionEntryLayoutTests {
         click("session-exercise-${next.exercises.first().sessionExerciseID.value}")
         node("set-weight-input").assertTextEquals("12.125"); node("set-reps-input").assertTextEquals("8")
         assertTrue(read(next.session.sessionID).exercises.first().sets.isEmpty())
-        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }; gone("set-add-editor-content"); assertEquals(next, read(next.session.sessionID))
+        systemBack(); assertEquals(1, back); assertEquals(next, read(next.session.sessionID))
     }
     @Test fun bilateralSplitUsesHeavierAndAssistedLighterWeightAndKeepsExactSides() {
         var original = content()

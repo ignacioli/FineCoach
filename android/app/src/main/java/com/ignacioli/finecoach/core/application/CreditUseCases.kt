@@ -258,6 +258,12 @@ class CreditUseCases(
         asOf: LocalDate = clock.today(zoneID),
     ): ApplicationResult<CoursePackageRecord?> = repository.active(studentID, asOf)
 
+    suspend fun activePackageBalances(studentIDs: Set<StudentID>, asOf: LocalDate): ApplicationResult<Map<StudentID, Long?>> =
+        when (val result = repository.activePackages(studentIDs, asOf)) {
+            is ApplicationResult.Failure -> result
+            is ApplicationResult.Success -> ApplicationResult.Success(result.value.mapValues { it.value?.remainingCreditsCache })
+        }
+
     /**
      * Finds a specific package by ID for a Student (FR-009).
      */

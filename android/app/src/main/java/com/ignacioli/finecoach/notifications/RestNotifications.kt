@@ -59,7 +59,12 @@ class RestNotifications(private val context: Context) : RestNotificationSchedule
         alarms.cancel(alarm(sessionID)); manager.cancel(sessionID.value, 0)
     }
     fun receive(intent: Intent, now: Instant = Instant.now()) {
-        val id = RestNotificationRoute.parse(intent) ?: return
+        // Alarm payloads have their own token fields; the activity route accepts only SESSION.
+        val id = try {
+            if (intent.action != RestNotificationRoute.ACTION || intent.data != null ||
+                intent.extras?.keySet() != setOf(RestNotificationRoute.SESSION, DEADLINE, EXERCISE)) null
+            else intent.getStringExtra(RestNotificationRoute.SESSION)?.let(SessionID::parse)
+        } catch (_: RuntimeException) { null } ?: return
         val deadline = intent.getLongExtra(DEADLINE, -1)
         if (deadline < 0 || pending.getLong(id.value, -2) != deadline || now.toEpochMilli() < deadline) return
         if (!pending.edit().remove(id.value).commit()) return
@@ -68,9 +73,11 @@ class RestNotifications(private val context: Context) : RestNotificationSchedule
         val click = PendingIntent.getActivity(context, 0, clickIntent(id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         try {
             manager.notify(id.value, 0, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_ms_check_circle)
+                .setLocalOnly(true)
                 .setContentTitle(TITLE).setContentText(SessionActivityProjection.restEndBody(intent.getStringExtra(EXERCISE)))
                 .setGroup("session-${id.value}").setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setPublicVersion(Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_ms_timer)
+                    .setLocalOnly(true)
                     .setContentTitle(TITLE).setContentText(BODY).build())
                 .setContentIntent(click).setAutoCancel(true).build())
         } catch (_: SecurityException) { /* Revocation between permission check and notify leaves training unaffected. */ }

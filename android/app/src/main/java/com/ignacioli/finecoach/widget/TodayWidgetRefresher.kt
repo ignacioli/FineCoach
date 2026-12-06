@@ -25,6 +25,8 @@ class TodayWidgetRefresher(
     override suspend fun refresh() = gate.withLock {
         if (!runCatching { enabled() }.getOrDefault(false)) return@withLock
         TodayWidgetRefreshSignal.invalidate()
+        // TodayWidget has no stateDefinition: updateAll only recomposes a live session.
+        // Its produceState re-reads only after this invalidation. Change both paths together.
         val time = now(); val tz = zone()
         val projection = try { read(time, tz) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }
         try { update() } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) {

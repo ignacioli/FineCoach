@@ -6,6 +6,8 @@ import com.ignacioli.finecoach.core.domain.training.*
 import com.ignacioli.finecoach.storage.FineCoachDatabase
 import com.ignacioli.finecoach.storage.FineCoachDatabaseFactory
 import com.ignacioli.finecoach.storage.entity.*
+import com.ignacioli.finecoach.storage.dao.SessionListRow
+import com.ignacioli.finecoach.storage.value.StorageValueConverters
 import java.util.UUID
 import java.util.concurrent.Callable
 import kotlinx.coroutines.CancellationException
@@ -48,6 +50,42 @@ class SessionRepository(
         rows.map(::record).sortedWith(compareBy<SessionRecord> { it.startedAtUTC }.thenBy { it.sessionID.value }).map {
             ActiveSessionSnapshot(it.sessionID, it.studentID, it.startedAtUTC, it.lastCheckpointUTC, it.durationNeedsReview)
         }
+    }
+    override suspend fun activeRecords(): ApplicationResult<List<ActiveSessionListRecord>> = transaction {
+        val converters = StorageValueConverters()
+        val invalidPointers = mutableSetOf<UUID>()
+        val pointed = writes.pointedStudents().mapNotNull { row ->
+            val id = try { converters.stringToUuid(row.id) } catch (_: IllegalArgumentException) { return@mapNotNull null }
+            try { id to converters.stringToUuid(row.studentID) }
+            catch (_: IllegalArgumentException) { invalidPointers.add(id); null }
+        }.toMap()
+        val pointers = writes.listPointerRows().mapNotNull { row ->
+            val id = try { converters.stringToUuid(row.sessionID) } catch (_: IllegalArgumentException) { return@mapNotNull null }
+            try { ActiveSessionPointerEntity(row.key, id) }
+            catch (_: IllegalArgumentException) { invalidPointers.add(id); null }
+        }
+        validateSessionPointers(pointers, pointed::get) { invalidPointers.add(it) }
+        val rows = writes.activeListRows()
+        val conflicts = rows.groupBy { it.studentID }.filterValues { it.size > 1 }.keys
+        val focus = writes.activeListFocus().groupBy { it.sessionID }
+        rows.mapNotNull { row ->
+            if (row.studentID in conflicts) return@mapNotNull null
+            // If identity/time is unreadable, only that unidentifiable row is omitted.
+            val identity = try {
+                ActiveSessionListRecord(SessionID.fromUUID(converters.stringToUuid(row.id)),
+                    StudentID.fromUUID(converters.stringToUuid(row.studentID)), converters.stringToInstant(row.startedAtUTC), emptySet())
+            } catch (_: IllegalArgumentException) { return@mapNotNull null
+            } catch (_: java.time.DateTimeException) { return@mapNotNull null }
+            if (UUID.fromString(row.id) in invalidPointers) identity else try {
+                val parts = focus[row.id].orEmpty().map { converters.stringToBodyPart(it.bodyPart) }.toSet()
+                val validated = sessionRecord(database, row.toEntity(converters), parts).toDomain().toRecord()
+                identity.copy(trainingFocus = validated.trainingFocus)
+            } catch (_: DomainException) { identity
+            } catch (_: IllegalArgumentException) { identity
+            } catch (_: ArithmeticException) { identity }
+            catch (_: java.time.DateTimeException) { identity }
+        }
+            .sortedWith(compareBy<ActiveSessionListRecord> { it.startedAtUTC }.thenBy { it.sessionID.value })
     }
     override suspend fun linkedAppointmentID(sessionID: SessionID): ApplicationResult<String?> = transaction {
         dao.findSession(sessionID.t008UUID())?.appointmentID?.toString()
@@ -142,12 +180,28 @@ class SessionRepository(
 }
 
 internal fun validateSessionPointers(database: FineCoachDatabase) {
-    for (pointer in database.t008SessionDao().pointers()) {
-        val pointed = database.s1Dao().findSession(pointer.sessionID) ?: continue
-        if (pointed.studentID.toString() != pointer.key) trainingFailure(ApplicationErrorCode.invalidState)
+    validateSessionPointers(database.t008SessionDao().pointers(), { database.s1Dao().findSession(it)?.studentID })
+}
+
+internal fun validateSessionPointers(
+    pointers: List<ActiveSessionPointerEntity>,
+    find: (UUID) -> UUID?,
+    onInvalid: (UUID) -> Unit = { trainingFailure(ApplicationErrorCode.invalidState) },
+) {
+    for (pointer in pointers) {
+        val pointed = find(pointer.sessionID) ?: continue
+        if (pointed.toString() != pointer.key) onInvalid(pointer.sessionID)
         // Like iOS inProgressSession, terminal scalar remnants are not active business data.
     }
 }
+
+private fun SessionListRow.toEntity(c: StorageValueConverters) = SessionEntity(
+    c.stringToUuid(id), c.stringToUuid(studentID), c.stringToSessionState(state), c.stringToInstant(startedAtUTC),
+    c.stringToInstant(lastCheckpointUTC), c.stringToDecimal(elapsedSeconds), interruptionStartedAtUTC?.let(c::stringToInstant),
+    c.intToBoolean(durationNeedsReview), coachAdjustedDurationSeconds?.let(c::stringToDecimal),
+    studentFacingSummary, privateCoachNote, revision, c.stringToInstant(createdAtUTC), c.stringToInstant(updatedAtUTC),
+    completedAtUTC?.let(c::stringToInstant), appointmentID?.let(c::stringToUuid), creditSettlementNote,
+)
 
 internal suspend fun <T> trainingTransaction(db: FineCoachDatabase, generation: UUID, action: () -> T): ApplicationResult<T> =
     trainingValidation {
@@ -178,10 +232,12 @@ internal fun SectionID.t008UUID(): UUID = UUID.fromString(value)
 internal fun SessionExerciseID.t008UUID(): UUID = UUID.fromString(value)
 internal fun TemplateExerciseID.t008UUID(): UUID = UUID.fromString(value)
 internal fun TrainingSetID.t008UUID(): UUID = UUID.fromString(value)
-internal fun sessionRecord(db: FineCoachDatabase, row: SessionEntity) = SessionRecord(
+internal fun sessionRecord(db: FineCoachDatabase, row: SessionEntity,
+    focus: Set<BodyPart> = db.s1Dao().sessionFocus(row.id).map { it.bodyPart }.toSet(),
+) = SessionRecord(
     SessionID.fromUUID(row.id), StudentID.fromUUID(row.studentID), row.state, row.startedAtUTC, row.lastCheckpointUTC,
     row.elapsedSeconds, row.interruptionStartedAtUTC, row.durationNeedsReview, row.coachAdjustedDurationSeconds,
-    db.s1Dao().sessionFocus(row.id).map { it.bodyPart }.toSet(), row.studentFacingSummary, row.privateCoachNote,
+    focus, row.studentFacingSummary, row.privateCoachNote,
     Revision(row.revision.toULong()), row.createdAtUTC, row.updatedAtUTC, row.completedAtUTC,
 )
 internal fun SessionRecord.toEntity(previous: SessionEntity? = null) = SessionEntity(sessionID.t008UUID(), studentID.t008UUID(),

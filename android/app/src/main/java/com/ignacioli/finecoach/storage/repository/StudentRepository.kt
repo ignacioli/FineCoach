@@ -8,7 +8,6 @@ import com.ignacioli.finecoach.storage.StoreMetadata
 import com.ignacioli.finecoach.storage.migration.STUDENT_DELETION_SCOPE_KEY
 import com.ignacioli.finecoach.storage.FineCoachDatabase
 import com.ignacioli.finecoach.storage.entity.StudentEntity
-import java.text.Normalizer
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Callable
@@ -23,9 +22,9 @@ class StudentRepository(
     private val dao get() = database.t006aStudentDao()
 
     override suspend fun list(query: StudentQuery): ApplicationResult<List<StudentRecord>> = operation {
-        val search = searchKey(ValidatedText.optional(query.searchText)?.value.orEmpty())
+        val matches = StudentSearch.predicate(query.searchText)
         dao.list(query.includeArchived)
-            .filter { searchKey(it.displayName).contains(search) }
+            .filter { matches(it.displayName) }
             .sortedWith(compareBy<StudentEntity> { it.displayName }.thenBy { it.id.toString() })
             .map { it.toRecord() }
     }
@@ -116,7 +115,3 @@ private fun StudentRecord.toEntity() = StudentEntity(
     studentID.uuid(), displayName, sex, trainingGoal, injuryNotes, privateCoachNote, phone, wechatID,
     lifecycle, createdAtUTC, updatedAtUTC,
 )
-
-// iOS CONTAINS[cd] searches literal text, ignoring case and diacritics (no SQL wildcard semantics).
-private fun searchKey(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
-    .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)

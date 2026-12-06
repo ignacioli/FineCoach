@@ -23,6 +23,17 @@ class RestNotificationTests {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val a = SessionID.parse("abcdef00-0000-4000-8000-000000000001")
     private val b = SessionID.parse("abcdef00-0000-4000-8000-000000000002")
+    @Test fun routeRejectsMissingExtraKeysDataAndInvalidIdentifiers() {
+        val valid = RestNotifications(context).clickIntent(a)
+        assertEquals(a, RestNotificationRoute.parse(valid))
+        for (intent in listOf(Intent(valid).putExtra("unexpected", "opaque"),
+            Intent(valid).apply { removeExtra(RestNotificationRoute.SESSION) },
+            Intent(valid).setData(android.net.Uri.parse("content://invalid")),
+            Intent(valid).putExtra(RestNotificationRoute.SESSION, "invalid"),
+            Intent(valid).putExtra(RestNotificationRoute.SESSION, 1))) {
+            assertNull(RestNotificationRoute.parse(intent))
+        }
+    }
     @Test fun replaceCancelAndProcessAdapterRecreationPreserveSessionIsolation() {
         val adapter = RestNotifications(context)
         val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
@@ -83,6 +94,8 @@ class RestNotificationTests {
         assertEquals(end.toEpochMilli(), training.`when`)
         assertEquals("已超时", training.extras.getString(android.app.Notification.EXTRA_SUB_TEXT))
         val rest = manager.activeNotifications.single { it.id == 0 }.notification
+        assertTrue(rest.flags and android.app.Notification.FLAG_LOCAL_ONLY != 0)
+        assertTrue(rest.publicVersion.flags and android.app.Notification.FLAG_LOCAL_ONLY != 0)
         assertEquals("虚构深蹲 · 可以开始下一组了", rest.extras.getString(android.app.Notification.EXTRA_TEXT))
         assertEquals("可以开始下一组了", rest.publicVersion.extras.getString(android.app.Notification.EXTRA_TEXT))
         assertFalse(rest.publicVersion.extras.toString().contains("虚构深蹲"))
