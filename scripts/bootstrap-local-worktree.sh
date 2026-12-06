@@ -122,11 +122,20 @@ if [[ -z "$primary" ]]; then
   exit 1
 fi
 
+# Optional machine-local setup kept outside the repository.
+run_local_setup() {
+  local hook="$current/.handoff/bin/private-rules.sh"
+  if [[ -x "$hook" ]] && (( ! DRY_RUN )); then
+    "$hook" || echo "WARN: $hook failed" >&2
+  fi
+}
+
 if [[ "$current" == "$primary" ]]; then
   if (( FORCE )); then
     echo "ERROR: --force is not valid on the primary checkout." >&2
     exit 1
   fi
+  run_local_setup
   echo "primary checkout $current — nothing to link"
   exit 0
 fi
@@ -160,4 +169,5 @@ if (( failures )); then
   exit 1
 fi
 
+run_local_setup
 echo "bootstrap complete"

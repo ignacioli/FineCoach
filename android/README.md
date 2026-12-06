@@ -1,6 +1,6 @@
 # FineCoach Android
 
-FineCoach 的 Android 版，按 iOS 版逐切片移植（ADR-001）。技术栈：Kotlin + Jetpack Compose，`minSdk 31`，`targetSdk 36`，`compileSdk 37.0`，本地存储用 SQLite + Room。
+FineCoach 的 Android 版，与 iOS 版使用同一套本地数据。技术栈：Kotlin + Jetpack Compose，`minSdk 31`，`targetSdk 36`，`compileSdk 37.0`，本地存储用 SQLite + Room。
 
 应用完全离线：不申请 `INTERNET` 权限，`allowBackup=false`，云备份和设备迁移全部排除。换设备时，用应用内导出的 FCBK 加密备份迁移数据。
 
@@ -88,21 +88,21 @@ adb shell am instrument -w -r -e class com.ignacioli.finecoach.RoomMigrationHarn
 这个 task 会依次完成：构建并安装 debug APK、停止应用进程、用 `am instrument` 写入 seed、重开数据库核对版本与行数，最后从桌面入口启动应用。
 
 - 场景只在第一次安装到空数据目录时生效。已有 seed 时换场景会被拒绝，要换就先手动清除应用数据。
-- 对同一个场景重复执行是安全的：会返回初始数据清单，教练在走查中做的改动会保留。
+- 对同一个场景重复执行是安全的：会返回初始数据清单，已经改过的数据会保留。
 
 seed 只在 `src/debug` 里，`s0SeedIsolation` 会证明 Release 不含它。
 
 ## 截图基线
 
-核心屏基线在 `screenshot-baselines/screens/`，批准记录在其中的 `APPROVALS.md`。基线只由产品负责人批准和更新，agent 不得修改。
+核心屏基线在 `screenshot-baselines/screens/`，批准记录在其中的 `APPROVALS.md`。基线只由维护者批准和更新。
 
-environment smoke 的基线 `screenshot-baselines/environment/fixed-geometry.png` 只由负责人录制。**负责人专用**录制命令如下，agent 禁止运行：
+environment smoke 的基线 `screenshot-baselines/environment/fixed-geometry.png` 只由维护者录制。录制命令如下，日常构建不要加 `record=true`：
 
 ```sh
 ./gradlew :app:testDebugUnitTest --tests 'com.ignacioli.finecoach.EnvironmentScreenshotSpikeTests' -Proborazzi.test.record=true -Proborazzi.test.verify=false --rerun-tasks
 ```
 
-组件截图基线（`s0G5`）同样只由负责人录制，agent 禁止运行。普通的 `testDebugUnitTest` 会排除 `ComponentScreenshotTests` 和 `TrainingConformanceTests`；只有显式加 `-Proborazzi.test.record=true` 时才会选中前者：
+组件截图基线（`s0G5`）同样只由维护者录制。普通的 `testDebugUnitTest` 会排除 `ComponentScreenshotTests` 和 `TrainingConformanceTests`；只有显式加 `-Proborazzi.test.record=true` 时才会选中前者：
 
 ```sh
 ./gradlew :app:testDebugUnitTest --tests 'com.ignacioli.finecoach.ComponentScreenshotTests' -Proborazzi.test.record=true -Proborazzi.test.verify=false --rerun-tasks
@@ -117,7 +117,7 @@ environment smoke 的基线 `screenshot-baselines/environment/fixed-geometry.png
 | `app/src/test` | JVM / Robolectric 测试 |
 | `app/schemas` | Room schema 导出 |
 | `design-assets/` | Material Symbols 与器材图标的来源、清单、校验和与转换脚本；`conformance/` 是核心屏比对用的设计图层导出 |
-| `screenshot-baselines/` | 负责人批准的截图基线 |
+| `screenshot-baselines/` | 维护者批准的截图基线 |
 | `dependency-allowlist/` | 依赖白名单 |
 | `docs/` | 开发文档：[页面实现契约](docs/page-implementation-contract.md)、[feature 组件登记表](docs/feature-components.md)、[AD-01 图标映射](docs/icon-mapping.md) |
 
