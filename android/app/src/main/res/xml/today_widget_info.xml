@@ -4,5 +4,5 @@
     android:targetCellWidth="2" android:targetCellHeight="2"
     android:minResizeWidth="170dp" android:minResizeHeight="170dp"
     android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0"
-    android:initialLayout="@layout/today_widget_preview" android:previewLayout="@layout/today_widget_preview"
+    android:initialLayout="@layout/today_widget_loading" android:previewLayout="@layout/today_widget_preview"
     android:widgetCategory="home_screen|not_keyguard" />
