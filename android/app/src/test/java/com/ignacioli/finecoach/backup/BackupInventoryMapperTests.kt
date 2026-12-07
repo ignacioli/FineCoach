@@ -58,6 +58,15 @@ class BackupInventoryMapperTests {
             assertEquals(e, a)
         }
     }
+    @Test fun restoredTemplatesGetPositiveRevisionSoTheTemplateListLoads() = withDb { db ->
+        BackupInventoryMapper.write(db, BackupInventoryMapper.prepare(goldenFrames()))
+        val revisions = db.openHelper.readableDatabase.query("SELECT revision FROM training_templates").use { cursor ->
+            generateSequence { if (cursor.moveToNext()) cursor.getString(0) else null }.toList()
+        }
+        assertTrue("golden backup must contain a template", revisions.isNotEmpty())
+        // Revision(0) is rejected by the domain type, which made the template list fail after a restore.
+        revisions.forEach { assertTrue("revision $it must be positive", it.toULong() > 0uL) }
+    }
     @Test fun androidExportEncryptsAndT012ReadsEveryFieldBack() = withDb { db ->
         BackupInventoryMapper.write(db, BackupInventoryMapper.prepare(goldenFrames()))
         val source = BackupInventoryMapper.collect(db)

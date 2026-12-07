@@ -88,3 +88,9 @@ AGENTS.override.md
 
 # local deepseek harness agent tooling
 .dsh/
+
+# Signing material must never be committed
+*.jks
+*.keystore
+*.p12
+keystore.properties

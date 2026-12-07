@@ -100,7 +100,7 @@ object BackupInventoryMapper {
                     }
                     13 -> {
                         val template = value.requireObject("template")
-                        add(table, template.changed("revision" to JsonString("0")))
+                        add(table, template.changed("revision" to JsonString("1")))
                         for (focus in (template["trainingFocus"] as JsonArray).elements.distinct()) add("template_training_focus", JsonObject.of("templateID" to template["id"]!!, "bodyPart" to focus))
                         for (exercise in value.array("exercises")) {
                             if (!sameUUID(exercise["templateID"], template["id"])) invalid()
