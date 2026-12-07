@@ -32,8 +32,25 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    // Release signing uses the upload key kept outside the repository. All four
+    // values come from the environment; without them the release build stays
+    // unsigned, so host gates and CI need no key.
+    val uploadStoreFile = providers.environmentVariable("FC_UPLOAD_STORE_FILE").orNull
+    if (uploadStoreFile != null) {
+        signingConfigs {
+            create("upload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = providers.environmentVariable("FC_UPLOAD_STORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("FC_UPLOAD_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("FC_UPLOAD_KEY_PASSWORD").orNull
+            }
+        }
+        buildTypes {
+            getByName("release") { signingConfig = signingConfigs.getByName("upload") }
+        }
     }
     buildFeatures { compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
