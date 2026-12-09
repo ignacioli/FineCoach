@@ -9,6 +9,8 @@ import androidx.compose.ui.res.painterResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.ExerciseCatalogLoader
 import com.ignacioli.finecoach.core.application.ExerciseCatalogMetadata
+import com.ignacioli.finecoach.core.domain.common.BodyPart
+import com.ignacioli.finecoach.core.domain.common.EquipmentClass
 import com.ignacioli.finecoach.core.domain.common.StableExerciseID
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -39,25 +41,33 @@ enum class FcEquipmentIcon(val drawable: Int) {
     tbar_row(R.drawable.ic_equipment_tbar_row),
     treadmill(R.drawable.ic_equipment_treadmill);
     companion object {
-        fun icon(equipmentClass: String?, primaryMuscleGroup: String?): FcEquipmentIcon? = when (equipmentClass) {
-            "杠铃" -> barbell
-            "哑铃" -> dumbbell
-            "徒手" -> bodyweight
-            "绳索" -> cable_crossover
-            "史密斯机" -> smith_machine
-            "壶铃" -> kettlebell
-            "哈克机" -> hack_squat
-            "悍马机" -> plate_loaded
-            "悬挂带" -> suspension_trainer
-            "单杠" -> pull_up_bar
-            "弹力带" -> resistance_band
-            "固定器械" -> when (primaryMuscleGroup) {
-                "胸" -> pec_deck; "肩" -> shoulder_press; "大腿" -> leg_extension
-                "臀" -> hip_adduction; "小腿" -> hack_squat; "背" -> tbar_row
-                else -> null
+        fun iconForKeys(equipmentClass: EquipmentClass?, primaryMuscleGroup: BodyPart?): FcEquipmentIcon? =
+            when (equipmentClass) {
+                EquipmentClass.barbell -> barbell
+                EquipmentClass.dumbbell -> dumbbell
+                EquipmentClass.bodyweight -> bodyweight
+                EquipmentClass.cable -> cable_crossover
+                EquipmentClass.smithMachine -> smith_machine
+                EquipmentClass.kettlebell -> kettlebell
+                EquipmentClass.hackSquat -> hack_squat
+                EquipmentClass.plateLoaded -> plate_loaded
+                EquipmentClass.suspension -> suspension_trainer
+                EquipmentClass.pullUpBar -> pull_up_bar
+                EquipmentClass.resistanceBand -> resistance_band
+                EquipmentClass.machine -> when (primaryMuscleGroup) {
+                    BodyPart.chest -> pec_deck
+                    BodyPart.shoulders -> shoulder_press
+                    BodyPart.thighs -> leg_extension
+                    BodyPart.glutes -> hip_adduction
+                    BodyPart.calves -> hack_squat
+                    BodyPart.back -> tbar_row
+                    BodyPart.arms, BodyPart.core, null -> null
+                }
+                EquipmentClass.other, null -> null
             }
-            else -> null
-        }
+
+        fun icon(equipmentClass: String?, primaryMuscleGroup: String?): FcEquipmentIcon? =
+            iconForKeys(EquipmentClass.fromLabel(equipmentClass), BodyPart.fromLabel(primaryMuscleGroup))
     }
 }
 

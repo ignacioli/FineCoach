@@ -12,6 +12,9 @@ import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.systementry.SessionActivityProjection
 import com.ignacioli.finecoach.navigation.SystemEntryRoute
 import java.time.Instant
+import java.util.Locale
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.Assert.*
 import org.junit.runner.RunWith
@@ -20,8 +23,18 @@ import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31])
+@Config(sdk = [31], qualifiers = "zh-rCN")
 class SessionOngoingNotificationsTests {
+    private var previousLocale: Locale? = null
+
+    @Before fun lockChineseLocale() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After fun restoreLocale() {
+        previousLocale?.let(Locale::setDefault)
+    }
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val id = SessionID.parse("abcde000-0000-4000-8000-000000000001")
@@ -55,7 +68,7 @@ class SessionOngoingNotificationsTests {
             }
         }
     }
-    @Test @Config(sdk = [36]) fun api36RequestsPromotionWithApprovedExtraAndShortCriticalText() {
+    @Test @Config(sdk = [36], qualifiers = "zh-rCN") fun api36RequestsPromotionWithApprovedExtraAndShortCriticalText() {
         val n = SessionOngoingNotifications(context)
         assertTrue(n.build(id, content, now).extras.getBoolean(SessionOngoingNotifications.REQUEST_PROMOTED))
         // Actual promotability is asserted by SessionOngoingPromotabilityInstrumentedTests.
@@ -67,7 +80,7 @@ class SessionOngoingNotificationsTests {
         assertEquals(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS, n.promotionSettingsIntent()!!.action)
         assertEquals(context.packageName, n.promotionSettingsIntent()!!.getStringExtra(Settings.EXTRA_APP_PACKAGE))
     }
-    @Test @Config(sdk = [35]) fun olderSystemsDoNotRequestPromotionOrUsePromotionSettings() {
+    @Test @Config(sdk = [35], qualifiers = "zh-rCN") fun olderSystemsDoNotRequestPromotionOrUsePromotionSettings() {
         val n = SessionOngoingNotifications(context)
         assertFalse(n.build(id, content, now).extras.containsKey(SessionOngoingNotifications.REQUEST_PROMOTED))
         assertNull(n.promotionSettingsIntent())
@@ -96,7 +109,7 @@ class SessionOngoingNotificationsTests {
         n.cleanup(emptySet())
         assertEquals(listOf("unrelated"), manager.activeNotifications.map { it.tag })
     }
-    @Test @Config(sdk = [33]) fun deniedNotificationsDoNotBlockCallerOrPost() {
+    @Test @Config(sdk = [33], qualifiers = "zh-rCN") fun deniedNotificationsDoNotBlockCallerOrPost() {
         shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val n = SessionOngoingNotifications(context)
         assertFalse(n.enabled()); n.publish(id, content, now)

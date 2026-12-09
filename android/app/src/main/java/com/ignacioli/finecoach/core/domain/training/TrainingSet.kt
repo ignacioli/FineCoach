@@ -6,7 +6,9 @@ import com.ignacioli.finecoach.core.domain.common.SessionExerciseID
 import com.ignacioli.finecoach.core.domain.common.SetRecordingState
 import com.ignacioli.finecoach.core.domain.common.SetSide
 import com.ignacioli.finecoach.core.domain.common.TrainingSetID
+import com.ignacioli.finecoach.core.domain.common.isSimplifiedChineseLocale
 import java.time.Instant
+import java.util.Locale
 
 data class TrainingSetInput(
     val recordMode: RecordMode,
@@ -49,50 +51,73 @@ data class TrainingSet(
      * iOS `TrainingSetDisplayFormatting.summary` (`TrainingSetDisplayFormatting.swift:37-82`).
      * The stored [unit] is not the printed weight label; callers pass `kg` or `lb`.
      */
-    fun displaySummary(weightUnit: String = "kg"): String = when (recordMode) {
-        RecordMode.weightReps -> {
-            val repsText = repetitionCount?.canonicalString ?: "-"
-            when (side) {
-                SetSide.none -> "${weightValue?.canonicalString ?: "-"} $weightUnit × $repsText"
-                SetSide.left -> {
-                    val load = (leftValue ?: weightValue)?.canonicalString ?: "-"
-                    "左 $load $weightUnit × $repsText"
-                }
-                SetSide.right -> {
-                    val load = (rightValue ?: weightValue)?.canonicalString ?: "-"
-                    "右 $load $weightUnit × $repsText"
-                }
-                SetSide.bilateral -> {
-                    val left = leftValue
-                    val right = rightValue
-                    if (left != null && right != null && left.canonicalString == right.canonicalString) {
-                        "每侧 ${left.canonicalString} $weightUnit × $repsText"
-                    } else if (left != null && right != null) {
-                        "左 ${left.canonicalString} $weightUnit / 右 ${right.canonicalString} $weightUnit × $repsText"
-                    } else {
-                        "${weightValue?.canonicalString ?: "-"} $weightUnit（双侧） × $repsText"
+    fun displaySummary(weightUnit: String = "kg", locale: Locale = Locale.getDefault()): String {
+        val zh = isSimplifiedChineseLocale(locale)
+        return when (recordMode) {
+            RecordMode.weightReps -> {
+                val repsText = repetitionCount?.canonicalString ?: "-"
+                when (side) {
+                    SetSide.none -> "${weightValue?.canonicalString ?: "-"} $weightUnit × $repsText"
+                    SetSide.left -> {
+                        val load = (leftValue ?: weightValue)?.canonicalString ?: "-"
+                        if (zh) "左 $load $weightUnit × $repsText" else "L $load $weightUnit × $repsText"
+                    }
+                    SetSide.right -> {
+                        val load = (rightValue ?: weightValue)?.canonicalString ?: "-"
+                        if (zh) "右 $load $weightUnit × $repsText" else "R $load $weightUnit × $repsText"
+                    }
+                    SetSide.bilateral -> {
+                        val left = leftValue
+                        val right = rightValue
+                        if (left != null && right != null && left.canonicalString == right.canonicalString) {
+                            if (zh) {
+                                "每侧 ${left.canonicalString} $weightUnit × $repsText"
+                            } else {
+                                "${left.canonicalString} $weightUnit each × $repsText"
+                            }
+                        } else if (left != null && right != null) {
+                            if (zh) {
+                                "左 ${left.canonicalString} $weightUnit / 右 ${right.canonicalString} $weightUnit × $repsText"
+                            } else {
+                                "L ${left.canonicalString} $weightUnit / R ${right.canonicalString} $weightUnit × $repsText"
+                            }
+                        } else {
+                            val base = "${weightValue?.canonicalString ?: "-"} $weightUnit"
+                            if (zh) "$base（双侧） × $repsText" else "$base (bilateral) × $repsText"
+                        }
                     }
                 }
             }
-        }
 
-        RecordMode.reps -> "${repetitionCount?.canonicalString ?: "-"} 次"
-        RecordMode.duration -> durationSeconds?.let {
-            DurationTextParser.formatForEditing(it.canonicalString)
-        } ?: "-"
-        RecordMode.cardio -> {
-            val parts = ArrayList<String>(4)
-            parts += durationSeconds?.let { DurationTextParser.formatForEditing(it.canonicalString) } ?: "-"
-            parts += "${distanceValue?.canonicalString ?: "-"} km"
-            val speed = speedValue
-            if (speed != null) {
-                parts += "速度 ${speed.canonicalString}"
+            RecordMode.reps -> {
+                val count = repetitionCount?.canonicalString
+                if (zh) {
+                    "${count ?: "-"} 次"
+                } else {
+                    when (count) {
+                        null -> "- reps"
+                        "1" -> "1 rep"
+                        else -> "$count reps"
+                    }
+                }
             }
-            val resistance = resistanceValue
-            if (resistance != null) {
-                parts += "阻力 ${resistance.canonicalString}"
+            RecordMode.duration -> durationSeconds?.let {
+                DurationTextParser.formatForEditing(it.canonicalString, locale)
+            } ?: "-"
+            RecordMode.cardio -> {
+                val parts = ArrayList<String>(4)
+                parts += durationSeconds?.let { DurationTextParser.formatForEditing(it.canonicalString, locale) } ?: "-"
+                parts += "${distanceValue?.canonicalString ?: "-"} km"
+                val speed = speedValue
+                if (speed != null) {
+                    parts += if (zh) "速度 ${speed.canonicalString}" else "Speed ${speed.canonicalString}"
+                }
+                val resistance = resistanceValue
+                if (resistance != null) {
+                    parts += if (zh) "阻力 ${resistance.canonicalString}" else "Level ${resistance.canonicalString}"
+                }
+                parts.joinToString(separator = " · ")
             }
-            parts.joinToString(separator = " · ")
         }
     }
 

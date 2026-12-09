@@ -3,10 +3,23 @@ package com.ignacioli.finecoach.systementry
 
 import com.ignacioli.finecoach.core.systementry.SessionActivityProjection
 import java.time.Instant
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 
 class SessionActivityProjectionTests {
+    private var previousLocale: Locale? = null
+
+    @Before fun lockChineseLocale() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After fun restoreLocale() {
+        previousLocale?.let(Locale::setDefault)
+    }
     private val now = Instant.parse("2026-12-05T08:00:00Z")
     @Test fun fourStatesAndDeadlineBoundary() {
         val empty = SessionActivityProjection("", 0, null)

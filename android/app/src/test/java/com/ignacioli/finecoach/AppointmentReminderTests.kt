@@ -9,8 +9,11 @@ import com.ignacioli.finecoach.core.domain.appointment.*
 import com.ignacioli.finecoach.notifications.*
 import java.io.File
 import java.time.*
+import java.util.Locale
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,8 +21,18 @@ import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [32])
+@Config(sdk = [32], qualifiers = "zh-rCN")
 class AppointmentReminderTests {
+    private var previousLocale: Locale? = null
+
+    @Before fun lockChineseLocale() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After fun restoreLocale() {
+        previousLocale?.let(Locale::setDefault)
+    }
     @Test fun reconcileSchedulesReplacesDisablesAndDeletes() = s2Run {
         val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
         val reminders = AppointmentReminders(context, db, repository, clock) { zone }
@@ -88,7 +101,7 @@ class AppointmentReminderTests {
         assertEquals(4, ReminderRescheduleReceiver.ACTIONS.size)
         assertNull(AppointmentReminders.parse(Intent().setAction(AppointmentReminders.ACTION).putExtra(AppointmentReminders.ID, "invalid")))
     }
-    @Test @Config(sdk = [33]) fun denialPersistsAndOnlyFirstEnabledSaveRequestsPermission() = s2Run {
+    @Test @Config(sdk = [33], qualifiers = "zh-rCN") fun denialPersistsAndOnlyFirstEnabledSaveRequestsPermission() = s2Run {
         shadowOf(context as Application).denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         val reminders = AppointmentReminders(context, db, repository, clock) { zone }
         val use = AppointmentUseCases(repository, reminders)

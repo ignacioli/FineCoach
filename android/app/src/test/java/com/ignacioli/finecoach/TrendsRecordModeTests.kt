@@ -6,12 +6,25 @@ import com.ignacioli.finecoach.core.domain.progress.Comparison
 import com.ignacioli.finecoach.core.domain.training.DurationTextParser
 import com.ignacioli.finecoach.features.trends.TrendMetric
 import com.ignacioli.finecoach.features.trends.TrendsPresentation
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class TrendsRecordModeTests {
+    private var previousLocale: Locale? = null
+
+    @Before fun lockChineseLocale() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After fun restoreLocale() {
+        previousLocale?.let(Locale::setDefault)
+    }
     private fun page(mode: RecordMode, count: Int, emptyExercise: Boolean = false) = TrendsPresentation.content(
         when {
             emptyExercise -> listOf(S3Fixtures.session(sets = listOf(S3Fixtures.set(mode = mode).undone(S3Fixtures.now)), mode = mode))
