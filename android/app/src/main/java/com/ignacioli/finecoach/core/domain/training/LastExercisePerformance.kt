@@ -4,7 +4,9 @@ import com.ignacioli.finecoach.core.domain.common.RecordMode
 import com.ignacioli.finecoach.core.domain.common.SessionID
 import com.ignacioli.finecoach.core.domain.common.SessionState
 import com.ignacioli.finecoach.core.domain.common.StableExerciseID
+import com.ignacioli.finecoach.core.domain.common.isSimplifiedChineseLocale
 import java.time.Instant
+import java.util.Locale
 
 data class LastExercisePerformance(
     val sessionID: SessionID,
@@ -25,7 +27,17 @@ data class LastExercisePerformance(
      * (`LastExercisePerformance.swift:18-24`, `Localizable.xcstrings` key `session.lastReferenceFormat`).
      */
     val referenceText: String
-        get() = "上次 ${firstSet.displaySummary()} · ${sets.size} 组"
+        get() = referenceText(Locale.getDefault())
+
+    fun referenceText(locale: Locale = Locale.getDefault()): String {
+        val summary = firstSet.displaySummary(locale = locale)
+        return if (isSimplifiedChineseLocale(locale)) {
+            "上次 $summary · ${sets.size} 组"
+        } else {
+            val setWord = if (sets.size == 1) "set" else "sets"
+            "Last $summary · ${sets.size} $setWord"
+        }
+    }
 }
 
 class LastExercisePerformanceLookup(

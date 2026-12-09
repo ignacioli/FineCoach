@@ -71,7 +71,7 @@ class RestNotificationTests {
         val intent = Intent().setAction(RestNotificationRoute.ACTION).putExtra(RestNotificationRoute.SESSION, a.value).putExtra("restDeadline", 1L)
         adapter.cancel(a); adapter.receive(intent)
         assertEquals(0, shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.size)
-        assertEquals("休息结束", RestNotifications.TITLE); assertEquals("可以开始下一组了", RestNotifications.BODY)
+        assertEquals("休息结束", adapter.title()); assertEquals("可以开始下一组了", adapter.body())
     }
     @Test @Config(sdk = [33], qualifiers = "zh-rCN") fun api33DeniedPermissionDoesNotScheduleAndNeedsExplicitRequest() {
         shadowOf(context as android.app.Application).denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)

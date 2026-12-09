@@ -1,5 +1,8 @@
 package com.ignacioli.finecoach.features.trends
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.features.body.BodyDataDisplay
 import java.math.BigDecimal
 import kotlin.math.abs
@@ -23,9 +26,17 @@ class TrendChartSample(val date: String, val value: BigDecimal, val unit: String
     override fun toString() = "TrendChartSample(redacted)"
 }
 
+@Composable
 fun trendChartSummary(samples: List<TrendChartSample>): String {
-    if (samples.isEmpty()) return "暂无趋势数据"
+    if (samples.isEmpty()) return stringResource(R.string.trends_chart_empty_summary)
     val low = samples.minBy { it.value }
     val high = samples.maxBy { it.value }
-    return "${samples.first().date}至${samples.last().date}；最小值 ${low.quantity}；最大值 ${high.quantity}；最新值 ${samples.last().quantity}"
+    return stringResource(
+        R.string.trends_chart_summary,
+        samples.first().date,
+        samples.last().date,
+        low.quantity,
+        high.quantity,
+        samples.last().quantity,
+    )
 }

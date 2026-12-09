@@ -40,6 +40,7 @@ import kotlin.math.roundToInt
 @Composable
 fun FcTrendChart(values: List<Float>, dashed: Boolean, modifier: Modifier = Modifier, x: List<Float> = emptyList(),
     samples: List<TrendChartSample> = emptyList(), onInspectingChange: (Boolean) -> Unit = {}) {
+    val chartDescription = trendChartSummary(samples)
     val density = LocalDensity.current
     // Board polyline and iOS TrendLineChart are 2pt. The 1.5 component stroke is for borders.
     val stroke = with(density) { (FcSpacing.space1 / 2).toPx() }
@@ -69,7 +70,7 @@ fun FcTrendChart(values: List<Float>, dashed: Boolean, modifier: Modifier = Modi
     }
     Box(modifier.background(FcColors.surfacePage).testTag("conformance:Trend chart (M1 TrendsView)")
         .onSizeChanged { plotSize = it }
-        .semantics { contentDescription = trendChartSummary(samples) }
+        .semantics { contentDescription = chartDescription }
         .pointerInput(values, x, samples) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)

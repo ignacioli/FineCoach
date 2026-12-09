@@ -1,4 +1,5 @@
 package com.ignacioli.finecoach.features.session
+import com.ignacioli.finecoach.core.presentation.AppLocale
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Alignment
@@ -8,7 +9,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.domain.training.*
@@ -16,6 +21,7 @@ import com.ignacioli.finecoach.designsystem.*
 import com.ignacioli.finecoach.features.exercises.*
 import com.ignacioli.finecoach.features.templates.*
 import kotlinx.coroutines.launch
+import java.util.Locale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -59,9 +65,11 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
     val content = state.content?.takeIf { it.session.sessionID == id }
     LaunchedEffect(id, editor?.sessionExerciseID) { editor?.sessionExerciseID?.let { state.rests.selectExercise(id, it) } }
     var studentName by remember(id) { mutableStateOf("") }
-    LaunchedEffect(content?.session?.studentID) {
+    val locale = AppLocale.currentLocale()
+    val studentUnavailableText = stringResource(R.string.session_student_unavailable)
+    LaunchedEffect(content?.session?.studentID, studentUnavailableText) {
         content?.session?.studentID?.let { studentID ->
-            state.studentDisplayName(students, studentID)?.let { studentName = it }
+            state.studentDisplayName(students, studentID, studentUnavailableText)?.let { studentName = it }
         }
     }
     val back = { if (!state.busy) onBack() }
@@ -108,36 +116,38 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
             state.error?.let { FcListRow(exerciseErrorTitle(it), Modifier.testTag("active-session-error")) }
             if (content != null) {
                 Column(Modifier.fillMaxWidth().testTag("session-exercises"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
-                if (content.exercises.isEmpty()) FcText("先添加动作，再记录组数。", Modifier.testTag("session-empty-hint"),
+                if (content.exercises.isEmpty()) FcText(stringResource(R.string.session_empty_hint), Modifier.testTag("session-empty-hint"),
                     style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
-                if (content.session.durationNeedsReview) FcButton("确认训练时长", Modifier.testTag("session-review-duration"), !state.busy) { review = true }
+                if (content.session.durationNeedsReview) FcButton(stringResource(R.string.session_review_duration), Modifier.testTag("session-review-duration"), !state.busy) { review = true }
                 val axis = (content.sections.map { it.orderIndex to it } + content.exercises.filter { it.sectionID == null }.map { it.orderIndex to it }).sortedBy { it.first }
+                val deleteLabel = stringResource(R.string.common_delete)
+                val moveSectionLabel = stringResource(R.string.session_move_to_section)
                 @Composable fun exercise(row: SessionExerciseRecord) {
                     Column(Modifier.fillMaxWidth()) {
                     val exerciseTag = "session-exercise-${row.sessionExerciseID.value}"
                     SessionSwipeRow("$exerciseTag-swipe", revealed == exerciseTag, !state.busy, { revealed = if (it) exerciseTag else null },
                         buildList {
-                            add(SessionSwipeAction("删除", "session-exercise-delete", destructive = true) {
+                            add(SessionSwipeAction(deleteLabel, "session-exercise-delete", destructive = true) {
                                 if (row.sets.any { it.state == SetRecordingState.completed }) deleteExercise = row
                                 else scope.launch { state.removeExercise(row.sessionExerciseID, false) }
                             })
-                            if (content.sections.isNotEmpty()) add(SessionSwipeAction("移入分区", "session-exercise-move") { moving = row.sessionExerciseID })
+                            if (content.sections.isNotEmpty()) add(SessionSwipeAction(moveSectionLabel, "session-exercise-move") { moving = row.sessionExerciseID })
                         }) {
                         SessionExerciseHeader(row, state.previous[row.sessionExerciseID], state.previousCounts[row.sessionExerciseID] ?: 0, editor?.sessionExerciseID == row.sessionExerciseID, !state.busy) { openEditor(row) }
                     }
                     row.sets.sortedBy { it.orderIndex }.forEachIndexed { index, set ->
                         val deleted = state.deleted
                         if (deleted?.sessionExerciseID == row.sessionExerciseID && deleted.orderIndex.toInt() == index)
-                            FcUndoRow("第 ${index + 1} 组已删除", tag = "session-deleted") { scope.launch { state.restoreSet() } }
+                            FcUndoRow(stringResource(R.string.session_set_deleted_undo, index + 1), tag = "session-deleted") { scope.launch { state.restoreSet() } }
                         val setTag = "session-set-${set.trainingSetID.value}"
                         val removeSet = {
                             scope.launch { state.deleteSet(set.toDomain()); if (state.error == null && editing?.trainingSetID == set.trainingSetID) { editor = null; editing = null } }
                             Unit
                         }
                         SessionSwipeRow("$setTag-swipe", revealed == setTag, !state.busy, { revealed = if (it) setTag else null },
-                            listOf(SessionSwipeAction("删除", "session-set-delete", destructive = true, run = removeSet)),
+                            listOf(SessionSwipeAction(deleteLabel, "session-set-delete", destructive = true, run = removeSet)),
                             onFullSwipe = if (set.state != SetRecordingState.completed) removeSet else null) {
-                        FcSetRow(index + 1, set.toDomain().displaySummary(), set.state == SetRecordingState.completed,
+                        FcSetRow(index + 1, set.toDomain().displaySummary(locale = locale), set.state == SetRecordingState.completed,
                             set.state == SetRecordingState.pending,
                             { change({ state.confirmSet(set.trainingSetID) }) },
                             { openEditor(row, set) }, Modifier.testTag("session-set-${set.trainingSetID.value}"), !state.busy, "session-set-${set.trainingSetID.value}",
@@ -153,7 +163,7 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
                         }
                     }
                     if (state.deleted?.sessionExerciseID == row.sessionExerciseID && state.deleted!!.orderIndex.toInt() >= row.sets.size)
-                        FcUndoRow("第 ${state.deleted!!.orderIndex.toInt() + 1} 组已删除", tag = "session-deleted") { scope.launch { state.restoreSet() } }
+                        FcUndoRow(stringResource(R.string.session_set_deleted_undo, state.deleted!!.orderIndex.toInt() + 1), tag = "session-deleted") { scope.launch { state.restoreSet() } }
                     if (editor?.sessionExerciseID == row.sessionExerciseID && editing == null) {
                         Spacer(Modifier.height(FcSpacing.space3))
                         key(row.sessionExerciseID, "new") { SetEditor(state, row, null,
@@ -164,11 +174,12 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
                     FcListRowDivider(Modifier.testTag("session-divider-${row.sessionExerciseID.value}"))
                     }
                 }
+                val deleteSectionLabel = stringResource(R.string.session_delete_section)
                 axis.forEach { (_, item) -> when (item) {
                     is SectionRecord -> {
                         val sectionTag = "session-section-${item.sectionID.value}"
                         SessionSwipeRow("$sectionTag-swipe", revealed == sectionTag, !state.busy, { revealed = if (it) sectionTag else null },
-                            listOf(SessionSwipeAction("删除分区", "session-section-delete", destructive = true) {
+                            listOf(SessionSwipeAction(deleteSectionLabel, "session-section-delete", destructive = true) {
                                 if (content.exercises.none { it.sectionID == item.sectionID })
                                     change({ state.deleteSection(item.sectionID, false) })
                                 else confirmSection = item
@@ -181,8 +192,8 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
                     is SessionExerciseRecord -> exercise(item)
                 } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space6 + FcSpacing.space1)) {
-                    FcLinkButton("＋ 添加动作", Modifier.testTag("session-add-exercise"), !state.busy) { addSheet = true }
-                    FcLinkButton("＋ 新建分区", Modifier.testTag("session-add-section"), !state.busy) { section = null; sectionForm = true }
+                    FcLinkButton(stringResource(R.string.session_add_exercise_link), Modifier.testTag("session-add-exercise"), !state.busy) { addSheet = true }
+                    FcLinkButton(stringResource(R.string.session_add_section_link), Modifier.testTag("session-add-section"), !state.busy) { section = null; sectionForm = true }
                 }
                 }
             }
@@ -191,7 +202,7 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
             restSlot()
             RestTimerView(state.rests, id, state.clock, !WindowInsets.isImeVisible)
         }) {
-        FcButton("结束训练", Modifier.testTag("session-finish"), content != null && !state.busy && state.saveState != FcSaveState.Failed,
+        FcButton(stringResource(R.string.session_finish), Modifier.testTag("session-finish"), content != null && !state.busy && state.saveState != FcSaveState.Failed,
             labelModifier = Modifier) {
             onFinish()
         }
@@ -204,12 +215,12 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
         }
     }
     }
-    if (addSheet) FcBottomSheet("添加动作", { addSheet = false }, skipPartiallyExpanded = true) {
+    if (addSheet) FcBottomSheet(stringResource(R.string.session_add_exercise_button), { addSheet = false }, skipPartiallyExpanded = true) {
         Row(Modifier.fillMaxWidth().testTag("session-add-tabs"), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-            FcFilterChip("动作库", true, Modifier.testTag("session-add-library")) { addSheet = false; picker = true }
-            FcFilterChip("从模板", false, Modifier.testTag("session-apply-template")) { addSheet = false; apply = true }
+            FcFilterChip(stringResource(R.string.session_tab_library), true, Modifier.testTag("session-add-library")) { addSheet = false; picker = true }
+            FcFilterChip(stringResource(R.string.session_tab_template), false, Modifier.testTag("session-apply-template")) { addSheet = false; apply = true }
         }
-        FcLinkButton("取消", Modifier.testTag("session-add-cancel")) { addSheet = false }
+        FcLinkButton(stringResource(R.string.common_cancel), Modifier.testTag("session-add-cancel")) { addSheet = false }
     }
     if (picker) ExercisePicker(exercises, { selection ->
         val result = state.addExercise(selection)
@@ -219,40 +230,50 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
     if (apply && content != null) ApplyTemplateSheet(templates, content.session, state::accept) { apply = false }
     if (sectionForm) {
         var name by remember(section) { mutableStateOf(section?.name ?: "") }
-        FcBottomSheet(if (section == null) "新建分区" else "重命名分区", { if (!state.busy) sectionForm = false }, skipPartiallyExpanded = true) {
+        FcBottomSheet(stringResource(if (section == null) R.string.session_new_section else R.string.session_rename_section), { if (!state.busy) sectionForm = false }, skipPartiallyExpanded = true) {
             Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).testTag("session-section-form-content")) {
-                FcTextField("分区名称", name, { name = it }, Modifier.testTag("session-section-name"))
+                FcTextField(stringResource(R.string.session_section_name), name, { name = it }, Modifier.testTag("session-section-name"))
                 state.error?.let { FcListRow(exerciseErrorTitle(it)) }
-                FcButton("新建分区", Modifier.testTag("session-section-save"), !state.busy) {
+                FcButton(stringResource(R.string.session_new_section), Modifier.testTag("session-section-save"), !state.busy) {
                     change({ state.saveSection(section?.sectionID, name) }) { sectionForm = false }
                 }
-                FcSecondaryButton("取消", Modifier.testTag("session-section-cancel"), !state.busy) { sectionForm = false }
+                FcSecondaryButton(stringResource(R.string.common_cancel), Modifier.testTag("session-section-cancel"), !state.busy) { sectionForm = false }
             }
         }
     }
-    if (moving != null && content != null) FcBottomSheet("移入分区", { moving = null }, skipPartiallyExpanded = true) {
+    if (moving != null && content != null) FcBottomSheet(stringResource(R.string.session_move_to_section), { moving = null }, skipPartiallyExpanded = true) {
         Column(Modifier.fillMaxWidth().heightIn(max = FcComponentMetrics.row * 6).verticalScroll(rememberScrollState())) {
+            val unsectionedLabel = stringResource(R.string.session_unsectioned)
             (listOf<SectionRecord?>(null) + content.sections).forEach { target ->
-                FcActionRow(target?.name ?: "未分区", Modifier.testTag("session-move-${target?.sectionID?.value ?: "unsectioned"}"), enabled = !state.busy) {
+                FcActionRow(target?.name ?: unsectionedLabel, Modifier.testTag("session-move-${target?.sectionID?.value ?: "unsectioned"}"), enabled = !state.busy) {
                     change({ state.moveExercise(moving!!, target?.sectionID) }) { moving = null }
                 }
             }
-            FcSecondaryButton("取消", Modifier.testTag("session-move-cancel")) { moving = null }
+            FcSecondaryButton(stringResource(R.string.common_cancel), Modifier.testTag("session-move-cancel")) { moving = null }
         }
     }
-    confirmSection?.let { row -> FcConfirmationDialog("删除分区「${row.name}」？", "分区里的 ${content?.exercises?.count { it.sectionID == row.sectionID } ?: 0} 个动作会移到「无分区」", "删除分区",
-        { change({ state.deleteSection(row.sectionID, true) }) { confirmSection = null } },
-        { if (!state.busy) confirmSection = null }, tag = "session-delete-section-confirm") }
+    confirmSection?.let { row ->
+        val movedCount = content?.exercises?.count { it.sectionID == row.sectionID } ?: 0
+        FcConfirmationDialog(
+            stringResource(R.string.session_delete_section_title, row.name),
+            pluralStringResource(R.plurals.session_delete_section_message, movedCount, movedCount),
+            stringResource(R.string.session_delete_section),
+            { change({ state.deleteSection(row.sectionID, true) }) { confirmSection = null } },
+            { if (!state.busy) confirmSection = null },
+            cancelTitle = stringResource(R.string.common_cancel),
+            tag = "session-delete-section-confirm",
+        )
+    }
     deleteExercise?.let { row ->
         FcPlatformShell({ if (!state.busy) deleteExercise = null }) {
-            FcText("删除动作", Modifier.fillMaxWidth().testTag("session-delete-exercise-title"),
+            FcText(stringResource(R.string.session_delete_exercise), Modifier.fillMaxWidth().testTag("session-delete-exercise-title"),
                 style = FcTypography.titleLarge, color = FcColors.textPrimary)
-            FcListRow("该动作包含已完成组，删除后无法恢复。")
+            FcListRow(stringResource(R.string.session_delete_exercise_message))
             state.error?.let { FcListRow(exerciseErrorTitle(it)) }
-            FcButton("删除动作", Modifier.testTag("session-delete-exercise-confirm"), !state.busy) {
+            FcButton(stringResource(R.string.session_delete_exercise), Modifier.testTag("session-delete-exercise-confirm"), !state.busy) {
                 scope.launch { if (state.removeExercise(row.sessionExerciseID, true) is ApplicationResult.Success) deleteExercise = null }
             }
-            FcSecondaryButton("取消", Modifier.testTag("session-delete-exercise-cancel"), !state.busy) { deleteExercise = null }
+            FcSecondaryButton(stringResource(R.string.common_cancel), Modifier.testTag("session-delete-exercise-cancel"), !state.busy) { deleteExercise = null }
         }
     }
     if (review) SessionRecoveryReview(state, { review = false }, { review = false })

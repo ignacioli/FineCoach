@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.semantics.Role
@@ -110,7 +112,7 @@ fun FcMultiHeroCard(entries: List<FcHeroEntry>, onOpen: (String) -> Unit, modifi
         .padding(FcSpacing.space4), verticalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
         Box(Modifier.widthIn(min = FcComponentMetrics.touch + FcSpacing.space3).height(FcComponentMetrics.icon)
             .clip(FcShapes.capsule).background(FcColors.surfaceCanvas).padding(horizontal = FcSpacing.space2), contentAlignment = Alignment.Center) {
-            FcText("进行中 · ${entries.size}", style = FcTypography.sectionLabel, color = FcColors.actionPrimary)
+            FcText(stringResource(R.string.ds_hero_in_progress_count, entries.size), style = FcTypography.sectionLabel, color = FcColors.actionPrimary)
         }
         entries.forEachIndexed { index, entry ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(FcComponentMetrics.hairline).background(FcColors.surfaceDividerOnAction))
@@ -121,7 +123,7 @@ fun FcMultiHeroCard(entries: List<FcHeroEntry>, onOpen: (String) -> Unit, modifi
                     FcText(entry.title, style = FcTypography.headline, color = FcColors.actionOn)
                     FcText(entry.subtitle, style = FcTypography.callout, color = FcColors.textOnActionSecondary)
                 }
-                FcText("继续 ›", style = FcTypography.style("callout", 600), color = FcColors.actionOn)
+                FcText(stringResource(R.string.ds_hero_resume_chevron), style = FcTypography.style("callout", 600), color = FcColors.actionOn)
             }
         }
     }

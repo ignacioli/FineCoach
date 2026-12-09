@@ -3,8 +3,10 @@ package com.ignacioli.finecoach.core.domain.appointment
 import com.ignacioli.finecoach.core.domain.common.BodyPart
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.common.ValidatedText
+import com.ignacioli.finecoach.core.domain.common.isSimplifiedChineseLocale
 import java.time.*
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import java.util.UUID
 
 enum class AppointmentStatus { scheduled, inProgress, completed, cancelled, absent }
@@ -159,6 +161,11 @@ object TodayOrderingPolicy {
 }
 
 object AppointmentNotificationContentBuilder {
-    fun title() = "训练提醒"
-    fun body(start: Instant, zone: ZoneId): String = "%02d:%02d 有一节训练安排。".format(java.util.Locale.ROOT, start.atZone(zone).hour, start.atZone(zone).minute)
+    fun title(locale: Locale = Locale.getDefault()) =
+        if (isSimplifiedChineseLocale(locale)) "训练提醒" else "Session Reminder"
+
+    fun body(start: Instant, zone: ZoneId, locale: Locale = Locale.getDefault()): String {
+        val hhmm = "%02d:%02d".format(Locale.ROOT, start.atZone(zone).hour, start.atZone(zone).minute)
+        return if (isSimplifiedChineseLocale(locale)) "$hhmm 有一节训练安排。" else "You have a session at $hhmm."
+    }
 }

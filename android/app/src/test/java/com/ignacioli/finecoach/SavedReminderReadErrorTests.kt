@@ -17,8 +17,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "zh-rCN")
 class SavedReminderReadErrorTests {
+    private val previousLocale = java.util.Locale.getDefault()
+    @org.junit.Before fun setLocale() { java.util.Locale.setDefault(java.util.Locale.SIMPLIFIED_CHINESE) }
+    @org.junit.After fun restoreLocale() { java.util.Locale.setDefault(previousLocale) }
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     @Test fun failedReadShowsSettingsFailureAndVisibleRetryRecoversWithoutCrash() {
         var fail = true

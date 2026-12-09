@@ -1,11 +1,14 @@
 package com.ignacioli.finecoach.features.templates
 
+import android.content.Context
 import androidx.compose.runtime.*
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.domain.template.*
 import com.ignacioli.finecoach.core.domain.training.*
 import com.ignacioli.finecoach.features.exercises.ExerciseSelection
+import java.util.Locale
 
 class TemplateUiState(private val useCases: TemplateUseCases, private val clock: AppClock, private val ids: StableIDGenerator) {
     var templates by mutableStateOf<List<TemplateRecord>>(emptyList())
@@ -107,11 +110,21 @@ class TemplateUiState(private val useCases: TemplateUseCases, private val clock:
     }
 }
 
-internal fun templateListMeta(focus: Set<BodyPart>, count: Int?): String? {
+internal fun templateListMeta(
+    context: Context,
+    focus: Set<BodyPart>,
+    count: Int?,
+    locale: Locale = context.resources.configuration.locales.get(0) ?: Locale.getDefault(),
+): String? {
     if (count == null) return null
-    val description = if (focus.isEmpty()) "未设重点" else "训练重点 · " +
-        focus.sortedBy { it.ordinal }.joinToString("、") { com.ignacioli.finecoach.designsystem.FcBodyParts[it.ordinal] }
-    return "$description · $count 个动作"
+    val sep = context.getString(R.string.common_list_separator)
+    val description = if (focus.isEmpty()) {
+        context.getString(R.string.template_meta_no_focus)
+    } else {
+        context.getString(R.string.template_meta_focus, focus.sortedBy { it.ordinal }.joinToString(sep) { it.displayName(locale) })
+    }
+    val countText = context.resources.getQuantityString(R.plurals.template_meta_exercise_count, count, count)
+    return "$description · $countText"
 }
 
 /** Drafts contain only input values; no completion state or training identity is written. */

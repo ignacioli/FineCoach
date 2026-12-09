@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.designsystem.*
 import kotlinx.coroutines.launch
@@ -18,8 +19,8 @@ fun SaveStatusView(state: ActiveSessionUiState) {
         FcSaveStatusView(state.saveState, painterResource(if (state.saveState == FcSaveState.Failed) R.drawable.ic_ms_priority_high else R.drawable.ic_ms_check_circle),
             Modifier.testTag("save-status-${state.saveState.name.lowercase()}"))
         if (state.saveState == FcSaveState.Failed) {
-            FcListRow("保存失败，重试成功后才能结束训练", Modifier.testTag("save-finish-blocked"))
-            FcButton("重试", Modifier.testTag("save-retry"), !state.busy) { scope.launch { state.retrySave() } }
+            FcListRow(stringResource(R.string.session_save_failed_finish_blocked), Modifier.testTag("save-finish-blocked"))
+            FcButton(stringResource(R.string.common_retry), Modifier.testTag("save-retry"), !state.busy) { scope.launch { state.retrySave() } }
         }
     }
 }

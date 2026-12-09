@@ -192,8 +192,8 @@ class TodayNavigationEntryLayoutTests {
         val app = java.io.File(requireNotNull(System.getProperty("finecoach.storageProjectDirectory")))
         val appSources = java.io.File(app, "src/main/java/com/ignacioli/finecoach")
         val hubSource = java.io.File(appSources, "features/resources/ResourceHubScreen.kt").readText()
-        assertTrue(hubSource.contains("FcHubRow(\"动作库\", painterResource(R.drawable.ic_ms_grid_view)"))
-        assertTrue(hubSource.contains("FcHubRow(\"训练模板\", painterResource(R.drawable.ic_ms_list_alt)"))
+        assertTrue(hubSource.contains("FcHubRow(stringResource(R.string.resources_exercises_title), painterResource(R.drawable.ic_ms_grid_view)"))
+        assertTrue(hubSource.contains("FcHubRow(stringResource(R.string.templates_title), painterResource(R.drawable.ic_ms_list_alt)"))
         for ((source, drawable) in listOf("mascot-empty-state.jpeg" to "mascot_empty_state.jpeg",
             "mascot-cafe-rabbit.png" to "mascot_cafe_rabbit.png", "mascot-cafe-blink.png" to "mascot_cafe_blink.png",
             "mascot-cafe-table.png" to "mascot_cafe_table.png")) {

@@ -179,7 +179,7 @@ class StudentListBatchTests {
             val oldResult = StudentUseCases(repository, f.clock, f.ids).list(StudentQuery(searchText = invalid))
             assertTrue(oldResult is ApplicationResult.Failure)
             val expected = StudentPresentation.errorMessage((oldResult as ApplicationResult.Failure).error)
-            assertEquals("没有完成，再试一次。", expected)
+            assertEquals(StudentPresentation.GENERIC_ERROR, expected)
             val model = StudentListViewModel(StudentUseCases(repository, f.clock, f.ids))
             model.updateQuery(invalid)
             assertEquals(expected, model.uiState.errorMessage)

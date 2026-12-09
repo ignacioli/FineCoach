@@ -10,6 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
@@ -84,7 +86,16 @@ fun fcGroupState(children: List<Boolean>): ToggleableState = when {
 fun FcListGroupRow(title: String, childSelections: List<Boolean>, expanded: Boolean, onExpand: () -> Unit,
     onToggleAll: () -> Unit, collapse: Painter, minus: Painter, modifier: Modifier = Modifier, tag: String = "group", trailingNote: String? = null) {
     val state = fcGroupState(childSelections)
-    val groupDescription = "${when (state) { ToggleableState.On -> "已全选"; ToggleableState.Off -> "未选"; else -> "部分选中" }}，${if (expanded) "已展开" else "已折叠"}"
+    val selectionText = stringResource(
+        when (state) {
+            ToggleableState.On -> R.string.ds_group_all_selected
+            ToggleableState.Off -> R.string.ds_group_none_selected
+            else -> R.string.ds_group_partially_selected
+        },
+    )
+    val expansionText = stringResource(if (expanded) R.string.ds_state_expanded else R.string.ds_state_collapsed)
+    val groupDescription = stringResource(R.string.ds_group_state_description, selectionText, expansionText)
+    val toggleSelectionLabel = stringResource(R.string.ds_group_toggle_selection, title)
     Row(modifier.fillMaxWidth().heightIn(min = FcComponentMetrics.row)
         .semantics(mergeDescendants = true) {
             stateDescription = groupDescription
@@ -97,7 +108,7 @@ fun FcListGroupRow(title: String, childSelections: List<Boolean>, expanded: Bool
             FcSymbol(collapse, Modifier.rotate(if (expanded) 180f else 0f))
         }
         Box(Modifier.sizeIn(minWidth = FcComponentMetrics.touch, minHeight = FcComponentMetrics.touch)
-            .testTag("$tag-toggle").semantics { contentDescription = "切换选择$title"; toggleableState = state }
+            .testTag("$tag-toggle").semantics { contentDescription = toggleSelectionLabel; toggleableState = state }
             .clickable(role = Role.Checkbox, onClick = onToggleAll), contentAlignment = Alignment.Center) { FcSelectionMark(state, minus) }
     }
 }
@@ -151,8 +162,9 @@ fun FcPageHeader(title: String, modifier: Modifier = Modifier, subtitle: String?
     trailingEnabled: Boolean = true, backVisualTag: String? = null, onTrailing: () -> Unit = {}) {
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val backLabel = stringResource(R.string.common_back)
             if (onBack != null) Box(Modifier.width(FcSpacing.space4).alignByBaseline()
-                .testTag("$tag-back").semantics { contentDescription = "返回" }
+                .testTag("$tag-back").semantics { contentDescription = backLabel }
                 .clickable(role = Role.Button, onClick = onBack)) {
                 FcSymbol(FcGlyph.PageBack, visualTag = backVisualTag)
             }
@@ -213,10 +225,11 @@ fun FcActionRow(title: String, modifier: Modifier = Modifier, subtitle: String? 
 
 @Composable
 fun FcUndoRow(description: String, modifier: Modifier = Modifier, tag: String = "undo", onUndo: () -> Unit) {
+    val undoLabel = stringResource(R.string.common_undo)
     Row(modifier.fillMaxWidth().heightIn(min = FcComponentMetrics.row).semantics(mergeDescendants = true) {
-        customActions = listOf(CustomAccessibilityAction("撤销") { onUndo(); true })
+        customActions = listOf(CustomAccessibilityAction(undoLabel) { onUndo(); true })
     }, verticalAlignment = Alignment.CenterVertically) {
         FcText(description, Modifier.weight(1f), style = FcTypography.body, color = FcColors.textSecondary)
-        FcLinkButton("撤销", Modifier.testTag("$tag-action"), onClick = onUndo)
+        FcLinkButton(undoLabel, Modifier.testTag("$tag-action"), onClick = onUndo)
     }
 }

@@ -21,8 +21,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.ApplicationErrorCode
 import com.ignacioli.finecoach.core.application.ApplicationResult
 import com.ignacioli.finecoach.core.application.HistoryQuery
@@ -58,6 +61,7 @@ data class DeleteStudentUiState(
     val impact: StudentDeletionImpact? = null,
     val typedName: String = "",
     val errorMessage: String? = null,
+    val errorKind: StudentUiErrorKind? = null,
     val didDelete: Boolean = false,
     val isLoading: Boolean = false,
     val isDeleting: Boolean = false,
@@ -92,6 +96,7 @@ class DeleteStudentViewModel(
                 uiState = uiState.copy(
                     isLoading = false,
                     errorMessage = StudentPresentation.errorMessage(studentRes.error),
+                    errorKind = StudentPresentation.errorKind(studentRes.error),
                 )
                 return
             }
@@ -100,6 +105,7 @@ class DeleteStudentViewModel(
                 uiState = uiState.copy(
                     isLoading = false,
                     errorMessage = StudentPresentation.GENERIC_ERROR,
+                    errorKind = StudentUiErrorKind.Generic,
                 )
                 return
             }
@@ -112,7 +118,12 @@ class DeleteStudentViewModel(
             val appointmentCount = appointments?.let { cases ->
                 when (val result = cases.all()) {
                     is ApplicationResult.Failure -> {
-                        uiState = uiState.copy(isLoading = false, impact = null, errorMessage = "读取受影响课程失败，请重试。")
+                        uiState = uiState.copy(
+                            isLoading = false,
+                            impact = null,
+                            errorMessage = StudentPresentation.DELETE_APPOINTMENTS_LOAD_ERROR,
+                            errorKind = StudentUiErrorKind.DeleteAppointmentsLoad,
+                        )
                         return
                     }
                     is ApplicationResult.Success -> result.value.count { it.studentID == studentID }
@@ -128,6 +139,7 @@ class DeleteStudentViewModel(
                 ),
                 isLoading = false,
                 errorMessage = null,
+                errorKind = null,
             )
         } finally {
             activeOps = maxOf(0, activeOps - 1)
@@ -138,18 +150,23 @@ class DeleteStudentViewModel(
         uiState = uiState.copy(
             typedName = value,
             errorMessage = null,
+            errorKind = null,
         )
     }
 
     suspend fun archive(): Boolean {
-        uiState = uiState.copy(isDeleting = true, errorMessage = null)
+        uiState = uiState.copy(isDeleting = true, errorMessage = null, errorKind = null)
         return when (val result = useCases.archive(studentID)) {
             is ApplicationResult.Success -> {
                 uiState = uiState.copy(isDeleting = false)
                 true
             }
             is ApplicationResult.Failure -> {
-                uiState = uiState.copy(isDeleting = false, errorMessage = StudentPresentation.errorMessage(result.error))
+                uiState = uiState.copy(
+                    isDeleting = false,
+                    errorMessage = StudentPresentation.errorMessage(result.error),
+                    errorKind = StudentPresentation.errorKind(result.error),
+                )
                 false
             }
         }
@@ -157,7 +174,7 @@ class DeleteStudentViewModel(
 
     suspend fun confirmDelete(): Boolean {
         activeOps += 1
-        uiState = uiState.copy(isDeleting = true, errorMessage = null)
+        uiState = uiState.copy(isDeleting = true, errorMessage = null, errorKind = null)
         return try {
             val currentImpact = uiState.impact
             when (val res = useCases.delete(studentID, uiState.typedName)) {
@@ -166,6 +183,7 @@ class DeleteStudentViewModel(
                         didDelete = true,
                         isDeleting = false,
                         errorMessage = null,
+                        errorKind = null,
                     )
                     true
                 }
@@ -184,17 +202,20 @@ class DeleteStudentViewModel(
                                 impact = updatedImpact,
                                 isDeleting = false,
                                 errorMessage = null,
+                                errorKind = null,
                             )
                         } else {
                             uiState = uiState.copy(
                                 isDeleting = false,
                                 errorMessage = StudentPresentation.DELETE_NAME_MISMATCH_ERROR,
+                                errorKind = StudentUiErrorKind.DeleteNameMismatch,
                             )
                         }
                     } else {
                         uiState = uiState.copy(
                             isDeleting = false,
                             errorMessage = StudentPresentation.errorMessage(res.error),
+                            errorKind = StudentPresentation.errorKind(res.error),
                         )
                     }
                     false
@@ -215,7 +236,7 @@ fun StudentArchiveConfirmationView(
     insets: WindowInsets = WindowInsets.safeDrawing,
 ) {
     val state = remember(studentID, useCases) { DeleteStudentViewModel(studentID, useCases) }
-    val errorMessage = state.uiState.errorMessage
+    val errorMessage = state.uiState.errorKind?.let { stringResource(it.resId) } ?: state.uiState.errorMessage
     val isArchiving = state.uiState.isDeleting
     val scope = rememberCoroutineScope()
 
@@ -237,13 +258,13 @@ fun StudentArchiveConfirmationView(
                 verticalArrangement = Arrangement.spacedBy(FcSpacing.space4),
             ) {
                 FcText(
-                    text = "归档学员",
+                    text = stringResource(R.string.student_archive_heading),
                     modifier = Modifier.semantics { heading() },
                     style = FcTypography.title,
                     color = FcColors.textPrimary,
                 )
                 FcText(
-                    text = "归档之后：",
+                    text = stringResource(R.string.student_archive_lead),
                     style = FcTypography.body,
                     color = FcColors.textPrimary,
                 )
@@ -252,28 +273,28 @@ fun StudentArchiveConfirmationView(
                     verticalArrangement = Arrangement.spacedBy(FcSpacing.space2),
                 ) {
                     FcText(
-                        text = "• 从活跃学员列表中隐藏",
+                        text = stringResource(R.string.student_archive_bullet_hide),
                         style = FcTypography.body,
                         color = FcColors.textPrimary,
                     )
                     FcText(
-                        text = "• 不能开始新训练",
+                        text = stringResource(R.string.student_archive_bullet_no_new),
                         style = FcTypography.body,
                         color = FcColors.textPrimary,
                     )
                     FcText(
-                        text = "• 仍可查看训练历史",
+                        text = stringResource(R.string.student_archive_bullet_history),
                         style = FcTypography.body,
                         color = FcColors.textPrimary,
                     )
                     FcText(
-                        text = "• 之后可以恢复为活跃",
+                        text = stringResource(R.string.student_archive_bullet_restore),
                         style = FcTypography.body,
                         color = FcColors.textPrimary,
                     )
                 }
                 FcText(
-                    text = "归档不是删除。永久删除在编辑页的「永久删除」。",
+                    text = stringResource(R.string.student_archive_footer),
                     style = FcTypography.body,
                     color = FcColors.textSecondary,
                 )
@@ -295,7 +316,7 @@ fun StudentArchiveConfirmationView(
                 verticalArrangement = Arrangement.spacedBy(FcSpacing.space2),
             ) {
                 FcButton(
-                    title = "归档学员",
+                    title = stringResource(R.string.student_archive_heading),
                     modifier = Modifier.testTag(StudentTestTags.ARCHIVE_CONFIRM),
                     enabled = !isArchiving,
                     onClick = {
@@ -305,7 +326,7 @@ fun StudentArchiveConfirmationView(
                     },
                 )
                 FcLinkButton(
-                    title = "取消",
+                    title = stringResource(R.string.common_cancel),
                     modifier = Modifier.testTag(StudentTestTags.ARCHIVE_CANCEL),
                     enabled = !isArchiving,
                     onClick = onCancel,
@@ -358,7 +379,7 @@ fun DeleteStudentScreen(
                         verticalArrangement = Arrangement.spacedBy(FcSpacing.space4),
                     ) {
                         FcText(
-                            text = "学员已永久删除",
+                            text = stringResource(R.string.student_delete_done_title),
                             modifier = Modifier
                                 .testTag(StudentTestTags.DELETE_DONE)
                                 .semantics { heading() },
@@ -366,7 +387,7 @@ fun DeleteStudentScreen(
                             color = FcColors.textPrimary,
                         )
                         FcButton(
-                            title = "返回学员列表",
+                            title = stringResource(R.string.student_delete_back_to_list),
                             modifier = Modifier.testTag(StudentTestTags.DELETE_BACK_TO_LIST),
                             onClick = { onFinish(DeleteStudentFinish.Deleted) },
                         )
@@ -382,7 +403,7 @@ fun DeleteStudentScreen(
                         verticalArrangement = Arrangement.spacedBy(FcSpacing.space4),
                     ) {
                         FcText(
-                            text = "${impact.displayName} 有进行中的训练，不能永久删除。",
+                            text = stringResource(R.string.student_delete_blocked_title, impact.displayName),
                             modifier = Modifier
                                 .testTag(StudentTestTags.DELETE_BLOCKED)
                                 .semantics { heading() },
@@ -390,7 +411,7 @@ fun DeleteStudentScreen(
                             color = FcColors.textPrimary,
                         )
                         FcText(
-                            text = "状态不只靠颜色：当前为「训练中」，须先结束或继续完成该训练。",
+                            text = stringResource(R.string.student_delete_blocked_body),
                             style = FcTypography.body,
                             color = FcColors.textSecondary,
                         )
@@ -403,17 +424,17 @@ fun DeleteStudentScreen(
                         verticalArrangement = Arrangement.spacedBy(FcSpacing.space2),
                     ) {
                         FcButton(
-                            title = "继续训练",
+                            title = stringResource(R.string.common_resume_session),
                             modifier = Modifier.testTag(StudentTestTags.DELETE_CONTINUE_TRAINING),
                             onClick = { onFinish(DeleteStudentFinish.ContinueTraining(impact.inProgressSessionID)) },
                         )
                         FcLinkButton(
-                            title = "回到详情",
+                            title = stringResource(R.string.student_delete_back_to_detail),
                             modifier = Modifier.testTag(StudentTestTags.DELETE_BACK_TO_DETAIL),
                             onClick = { onFinish(DeleteStudentFinish.Cancelled) },
                         )
                         FcLinkButton(
-                            title = "取消",
+                            title = stringResource(R.string.common_cancel),
                             modifier = Modifier.testTag(StudentTestTags.DELETE_CANCEL),
                             onClick = { onFinish(DeleteStudentFinish.Cancelled) },
                         )
@@ -429,55 +450,59 @@ fun DeleteStudentScreen(
                         verticalArrangement = Arrangement.spacedBy(FcSpacing.space3),
                     ) {
                         FcText(
-                            text = "永久删除",
+                            text = stringResource(R.string.student_delete_title),
                             modifier = Modifier.semantics { heading() },
                             style = FcTypography.title,
                             color = FcColors.textPrimary,
                         )
                         FcText(
-                            text = "将永久删除「${impact.displayName}」及其在本机的关联数据。",
+                            text = stringResource(R.string.student_delete_lead, impact.displayName),
                             style = FcTypography.body,
                             color = FcColors.textPrimary,
                         )
                         FcText(
-                            text = "将一并删除",
+                            text = stringResource(R.string.student_delete_also_title),
                             style = FcTypography.headline,
                             color = FcColors.textPrimary,
                         )
                         FcText(
-                            text = "• 显示名称、性别、训练目标",
+                            text = stringResource(R.string.student_delete_bullet_profile),
                             style = FcTypography.body,
                             color = FcColors.textPrimary,
                         )
                         FcText(
-                            text = "• 伤病 / 注意事项、教练备注、电话与微信",
+                            text = stringResource(R.string.student_delete_bullet_notes),
                             style = FcTypography.body,
                             color = FcColors.textPrimary,
                         )
                         impact.appointmentCount?.let { count ->
-                            FcText("• $count 个课程安排（所属周期系列和对应提醒一并删除）", Modifier.testTag("delete-student-appointments"),
-                                style = FcTypography.body, color = FcColors.textPrimary)
-                        }
-                        impact.completedSessionCount?.let  { count ->
                             FcText(
-                                text = "• $count 条已完成训练记录",
+                                pluralStringResource(R.plurals.student_delete_appointments, count, count),
+                                Modifier.testTag("delete-student-appointments"),
+                                style = FcTypography.body,
+                                color = FcColors.textPrimary,
+                            )
+                        }
+                        impact.completedSessionCount?.let { count ->
+                            FcText(
+                                text = pluralStringResource(R.plurals.student_delete_completed_sessions, count, count),
                                 style = FcTypography.body,
                                 color = FcColors.textPrimary,
                             )
                         }
                         FcText(
-                            text = "输入显示名称以确认",
+                            text = stringResource(R.string.student_delete_confirm_prompt),
                             style = FcTypography.body,
                             color = FcColors.textPrimary,
                         )
                         FcTextField(
-                            title = "显示名称",
+                            title = stringResource(R.string.student_delete_confirm_field),
                             value = state.typedName,
                             onValueChange = viewModel::updateTypedName,
                             modifier = Modifier.testTag(StudentTestTags.DELETE_NAME),
                             enabled = !state.isDeleting,
                         )
-                        state.errorMessage?.let { message ->
+                        (state.errorKind?.let { stringResource(it.resId) } ?: state.errorMessage)?.let { message ->
                             FcText(
                                 text = message,
                                 modifier = Modifier.testTag(StudentTestTags.DELETE_ERROR),
@@ -486,7 +511,7 @@ fun DeleteStudentScreen(
                             )
                         }
                         FcText(
-                            text = "删除后无法从本页恢复。已分享的旧图片和自行保存的备份不会被远程改写或删除。",
+                            text = stringResource(R.string.student_delete_footer),
                             style = FcTypography.caption,
                             color = FcColors.textSecondary,
                         )
@@ -500,7 +525,7 @@ fun DeleteStudentScreen(
                         verticalArrangement = Arrangement.spacedBy(FcSpacing.space2),
                     ) {
                         FcButton(
-                            title = "永久删除",
+                            title = stringResource(R.string.student_delete_title),
                             modifier = Modifier.testTag(StudentTestTags.DELETE_CONFIRM),
                             enabled = state.canConfirmDelete,
                             onClick = {
@@ -508,7 +533,7 @@ fun DeleteStudentScreen(
                             },
                         )
                         FcLinkButton(
-                            title = "取消",
+                            title = stringResource(R.string.common_cancel),
                             modifier = Modifier.testTag(StudentTestTags.DELETE_CANCEL),
                             enabled = !state.isDeleting,
                             onClick = { onFinish(DeleteStudentFinish.Cancelled) },
@@ -523,7 +548,7 @@ fun DeleteStudentScreen(
                             .fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(FcSpacing.space4),
                     ) {
-                        state.errorMessage?.let { message ->
+                        (state.errorKind?.let { stringResource(it.resId) } ?: state.errorMessage)?.let { message ->
                             FcText(
                                 text = message,
                                 modifier = Modifier.testTag(StudentTestTags.DELETE_ERROR),
@@ -531,7 +556,7 @@ fun DeleteStudentScreen(
                                 color = FcColors.statusDestructive,
                             )
                             FcButton(
-                                title = "重试",
+                                title = stringResource(R.string.common_retry),
                                 modifier = Modifier.testTag(StudentTestTags.DELETE_RETRY),
                                 enabled = !state.isLoading,
                                 onClick = { scope.launch { viewModel.load() } },
@@ -539,7 +564,7 @@ fun DeleteStudentScreen(
                         }
                     }
                     FcLinkButton(
-                        title = "取消",
+                        title = stringResource(R.string.common_cancel),
                         modifier = Modifier.testTag(StudentTestTags.DELETE_CANCEL),
                         onClick = { onFinish(DeleteStudentFinish.Cancelled) },
                     )

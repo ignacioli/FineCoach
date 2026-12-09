@@ -1,11 +1,16 @@
 package com.ignacioli.finecoach.features.session
+import com.ignacioli.finecoach.core.presentation.AppLocale
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.designsystem.*
@@ -14,6 +19,7 @@ import kotlinx.coroutines.launch
 import com.ignacioli.finecoach.core.domain.progress.SessionGains
 import com.ignacioli.finecoach.features.history.*
 import java.time.ZoneId
+import java.util.Locale
 
 class SessionSummaryUiState(val history: HistoryUseCases, val clock: AppClock,
     private val progress: ProgressUseCases? = null, private val zone: ZoneId = ZoneId.systemDefault()) {
@@ -59,36 +65,37 @@ class SessionSummaryUiState(val history: HistoryUseCases, val clock: AppClock,
 fun SessionSummaryScreen(state: SessionSummaryUiState, id: SessionID, onBack: () -> Unit, onSaved: () -> Unit,
     onShare: (() -> Unit)? = null, templateSlot: @Composable () -> Unit = {}) {
     val scope = rememberCoroutineScope()
+    val locale = AppLocale.currentLocale()
     LaunchedEffect(id) { state.load(id) }
     FcPlatformShell({ if (!state.busy) onBack() }) {
-        FcPageHeader("训练总结", Modifier.padding(bottom = FcSpacing.space4),
+        FcPageHeader(stringResource(R.string.summary_title), Modifier.padding(bottom = FcSpacing.space4),
             onBack = { if (!state.busy) onBack() }, tag = "summary")
         Column(Modifier.fillMaxWidth().weight(1f).imePadding()) {
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
                 .padding(bottom = FcSpacing.space6).testTag("summary-content"),
                 verticalArrangement = Arrangement.spacedBy(FcSpacing.space6)) {
                 state.detail?.let { detail ->
-                    FcText("时长 ${historyDuration(detail.statistics.displayedDurationSeconds.canonicalString)}",
+                    FcText(stringResource(R.string.summary_duration_label, historyDuration(detail.statistics.displayedDurationSeconds.canonicalString)),
                         style = FcTypography.headline, color = FcColors.textPrimary)
-                    FcText("已完成 ${detail.statistics.completedSetCount} 组", style = FcTypography.body, color = FcColors.textPrimary)
+                    FcText(pluralStringResource(R.plurals.summary_completed_sets, detail.statistics.completedSetCount, detail.statistics.completedSetCount), style = FcTypography.body, color = FcColors.textPrimary)
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-                        FcText("训练重点", style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
+                        FcText(stringResource(R.string.appointment_field_focus), style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
                         FcBodyPartPicker(state.focus.map { BodyPart.entries.indexOf(it) }.toSet(), { index -> if (!state.busy) {
                             val part = BodyPart.entries[index]; state.focus = if (part in state.focus) state.focus - part else state.focus + part
                         } }, tag = "summary-focus")
                     }
                     SessionGainsSection(state.gains, "summary-gains")
-                    SummaryNoteField("教练私有备注", state.privateNote, { state.privateNote = it }, "summary-private", !state.busy)
-                    SummaryNoteField("课后可见总结", state.publicSummary, { state.publicSummary = it }, "summary-public", !state.busy)
+                    SummaryNoteField(stringResource(R.string.student_detail_coach_notes), state.privateNote, { state.privateNote = it }, "summary-private", !state.busy)
+                    SummaryNoteField(stringResource(R.string.summary_public_notes), state.publicSummary, { state.publicSummary = it }, "summary-public", !state.busy)
                     templateSlot()
                 }
-                state.error?.let { FcListRow("保存失败，请检查输入后重试", Modifier.testTag("summary-error")) }
+                state.error?.let { FcListRow(stringResource(R.string.summary_save_error), Modifier.testTag("summary-error")) }
             }
             if (state.detail != null) {
                 onShare?.let { share ->
-                    FcButton("分享", Modifier.testTag("summary-share"), !state.busy) { scope.launch { state.save(share) } }
-                    FcSecondaryButton("跳过分享", Modifier.testTag("summary-skip-share"), !state.busy) { scope.launch { state.save(onSaved) } }
-                } ?: FcButton("保存并返回今日", Modifier.padding(bottom = FcSpacing.space8).testTag("summary-save"), !state.busy) {
+                    FcButton(stringResource(R.string.common_share), Modifier.testTag("summary-share"), !state.busy) { scope.launch { state.save(share) } }
+                    FcSecondaryButton(stringResource(R.string.summary_skip_share), Modifier.testTag("summary-skip-share"), !state.busy) { scope.launch { state.save(onSaved) } }
+                } ?: FcButton(stringResource(R.string.summary_save_and_close), Modifier.padding(bottom = FcSpacing.space8).testTag("summary-save"), !state.busy) {
                     scope.launch { state.save(onSaved) }
                 }
             }

@@ -11,20 +11,21 @@ import com.ignacioli.finecoach.core.domain.common.SessionID
 import com.ignacioli.finecoach.features.session.RestNotificationScheduler
 import com.ignacioli.finecoach.navigation.RestNotificationRoute
 import java.time.Instant
+import java.util.Locale
 import com.ignacioli.finecoach.core.systementry.SessionActivityProjection
 
 class RestNotifications(private val context: Context) : RestNotificationScheduler {
     companion object {
         const val CHANNEL = "rest-ended"
-        const val TITLE = "休息结束"
-        const val BODY = "可以开始下一组了"
         private const val DEADLINE = "restDeadline"
         private const val EXERCISE = "restExerciseName"
     }
+    fun title(): String = context.getString(R.string.rest_notification_title)
+    fun body(): String = context.getString(R.string.rest_notification_body)
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val pending = context.getSharedPreferences("rest-notification-deadlines", Context.MODE_PRIVATE)
-    init { manager.createNotificationChannel(NotificationChannel(CHANNEL, "休息提醒", NotificationManager.IMPORTANCE_DEFAULT)) }
+    init { manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notification_channel_rest), NotificationManager.IMPORTANCE_DEFAULT)) }
     fun enabled(): Boolean = (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
         manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
     fun needsRuntimePermission(): Boolean = Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -71,14 +72,17 @@ class RestNotifications(private val context: Context) : RestNotificationSchedule
         SessionOngoingNotifications(context).restEnded(id, Instant.ofEpochMilli(deadline), now)
         if (!enabled()) return
         val click = PendingIntent.getActivity(context, 0, clickIntent(id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val title = title()
+        val publicBody = body()
+        val locale = context.resources.configuration.locales.get(0) ?: Locale.getDefault()
         try {
             manager.notify(id.value, 0, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_ms_check_circle)
                 .setLocalOnly(true)
-                .setContentTitle(TITLE).setContentText(SessionActivityProjection.restEndBody(intent.getStringExtra(EXERCISE)))
+                .setContentTitle(title).setContentText(SessionActivityProjection.restEndBody(intent.getStringExtra(EXERCISE), locale))
                 .setGroup("session-${id.value}").setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setPublicVersion(Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_ms_timer)
                     .setLocalOnly(true)
-                    .setContentTitle(TITLE).setContentText(BODY).build())
+                    .setContentTitle(title).setContentText(publicBody).build())
                 .setContentIntent(click).setAutoCancel(true).build())
         } catch (_: SecurityException) { /* Revocation between permission check and notify leaves training unaffected. */ }
     }

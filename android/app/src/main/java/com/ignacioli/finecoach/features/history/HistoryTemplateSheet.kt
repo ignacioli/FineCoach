@@ -6,6 +6,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.domain.template.TrainingTemplate
@@ -55,13 +57,14 @@ class HistoryTemplateState(private val templates: TemplateUseCases, private val 
 fun HistoryTemplateEntry(state: HistoryTemplateState, source: SessionContentRecord) {
     var open by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    FcActionRow("另存为模板", Modifier.testTag("history-save-template"), detail = if (state.saved != null) "已保存为模板" else null) { state.begin(); open = true }
-    if (open) FcBottomSheet("另存为模板", { if (!state.busy) open = false }, subtitle = "只保存动作和组的计划，不含备注与学员信息。", skipPartiallyExpanded = true) {
+    val saveAsTemplate = stringResource(R.string.history_save_as_template)
+    FcActionRow(saveAsTemplate, Modifier.testTag("history-save-template"), detail = if (state.saved != null) stringResource(R.string.history_saved_as_template) else null) { state.begin(); open = true }
+    if (open) FcBottomSheet(saveAsTemplate, { if (!state.busy) open = false }, subtitle = stringResource(R.string.history_save_template_subtitle), skipPartiallyExpanded = true) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).testTag("history-template-content")) {
-            FcTextField("模板名称", state.name, { state.name = it }, Modifier.testTag("history-template-name"), enabled = !state.busy && state.created == null)
-            state.error?.let { FcListRow("保存失败，可重试；已创建的模板会复用", Modifier.testTag("history-template-error")) }
-            FcButton("保存模板", Modifier.testTag("history-template-save"), !state.busy && state.name.isNotBlank()) { scope.launch { state.save(source) { open = false } } }
-            FcSecondaryButton("取消", Modifier.testTag("history-template-cancel"), !state.busy) { open = false }
+            FcTextField(stringResource(R.string.template_field_name), state.name, { state.name = it }, Modifier.testTag("history-template-name"), enabled = !state.busy && state.created == null)
+            state.error?.let { FcListRow(stringResource(R.string.history_save_template_error), Modifier.testTag("history-template-error")) }
+            FcButton(stringResource(R.string.history_save_template_button), Modifier.testTag("history-template-save"), !state.busy && state.name.isNotBlank()) { scope.launch { state.save(source) { open = false } } }
+            FcSecondaryButton(stringResource(R.string.common_cancel), Modifier.testTag("history-template-cancel"), !state.busy) { open = false }
         }
     }
 }

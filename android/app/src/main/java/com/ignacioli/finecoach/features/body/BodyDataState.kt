@@ -9,6 +9,8 @@ import com.ignacioli.finecoach.core.domain.body.*
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.progress.Comparison
 import com.ignacioli.finecoach.core.application.StudentUseCases
+import com.ignacioli.finecoach.core.presentation.LocaleDateFormatting
+import java.util.Locale
 import java.util.UUID
 import com.ignacioli.finecoach.storage.local.BodyDataUnitPreferences
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +23,9 @@ class BodyDataState(val studentID: StudentID, private val useCases: BodyDataUseC
     private val students: StudentUseCases? = null) {
     private var units = BodyDataUnitPreferences.Units()
     var studentName by mutableStateOf(""); private set
-    val unitSummary get() = "单位 · ${units.weight} / ${units.length}"
+    val weightUnit: String get() = units.weight
+    val lengthUnit: String get() = units.length
+    val unitSummary get() = "Units · ${units.weight} / ${units.length}"
     var rows by mutableStateOf<List<BodyRow>>(emptyList()); private set
     var history by mutableStateOf<List<BodyMeasurement>>(emptyList()); private set
     var selected by mutableStateOf<BodyMetricDefinition?>(null); private set
@@ -140,12 +144,14 @@ class BodyDataState(val studentID: StudentID, private val useCases: BodyDataUseC
         shownValue(selected, measurement, unit).toFloat()
     }
 
-    fun chartSamples(): List<com.ignacioli.finecoach.features.trends.TrendChartSample> = history.map { measurement ->
+    fun chartSamples(locale: Locale = Locale.getDefault()): List<com.ignacioli.finecoach.features.trends.TrendChartSample> = history.map { measurement ->
         val metric = selected
         val unit = if (metric?.kind == BodyMetricKind.custom) measurement.enteredUnit else displayUnit ?: measurement.enteredUnit
         val day = measurement.localCalendarDay
-        com.ignacioli.finecoach.features.trends.TrendChartSample("${day.monthValue}月${day.dayOfMonth}日",
-            shownValue(metric, measurement, unit), unit, metric?.kind == BodyMetricKind.custom)
+        com.ignacioli.finecoach.features.trends.TrendChartSample(
+            LocaleDateFormatting.monthDay(day, locale),
+            shownValue(metric, measurement, unit), unit, metric?.kind == BodyMetricKind.custom,
+        )
     }
 
     fun density() = when (history.size) { 0 -> Comparison.TrendSampleDensity.empty; 1 -> Comparison.TrendSampleDensity.single; 2 -> Comparison.TrendSampleDensity.sparse; else -> Comparison.TrendSampleDensity.sufficient }

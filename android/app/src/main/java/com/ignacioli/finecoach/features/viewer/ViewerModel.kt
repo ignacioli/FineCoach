@@ -410,7 +410,7 @@ object ArchiveViewerPresentation {
             selected = selectedOption,
             metrics = metrics,
             metric = resolvedMetric,
-            caption = if (weightMode && resolvedMetric == TrendMetric.volume) TrendsPresentation.VOLUME_CAPTION else null,
+            caption = if (weightMode && resolvedMetric == TrendMetric.volume) "训练容量 = 重量 × 次数" else null,
             density = density,
             dashed = points.size == 2,
             values = plotted.map { it.second.decimal.toFloat() },
@@ -421,7 +421,7 @@ object ArchiveViewerPresentation {
             singleValue = if (weightMode) plotted.singleOrNull()?.second?.let { formatQuantity(it, unitLabel) }
             else points.singleOrNull()?.let { nonWeightTrendText(it, converter) },
             singleDate = lastDay,
-            emptyText = if (points.isEmpty()) TrendsPresentation.EMPTY else null,
+            emptyText = if (points.isEmpty()) "练过这个动作后，这里会显示它的变化" else null,
             rows = if (weightMode || points.size < 2) emptyList() else points.map { point ->
                 val d = content.sessionKey(point.sessionID)?.let(content::session)?.let { monthDay(it.localDate) }
                     ?: TrendsPresentation.day(point.completedAtUTC, zone)

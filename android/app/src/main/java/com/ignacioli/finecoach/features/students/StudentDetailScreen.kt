@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.ignacioli.finecoach.R
@@ -87,6 +88,7 @@ data class StudentDetailUiState(
     val nextQueried: Boolean = false,
     val notesExpanded: Boolean = false,
     val errorMessage: String? = null,
+    val errorKind: StudentUiErrorKind? = null,
     val isLoading: Boolean = false,
     val isRestoring: Boolean = false,
     val isStarting: Boolean = false,
@@ -132,6 +134,7 @@ class StudentDetailViewModel(
                         isLoading = false,
                         hasLoaded = false,
                         errorMessage = StudentPresentation.errorMessage(studentRes.error),
+                        errorKind = StudentPresentation.errorKind(studentRes.error),
                     )
                 }
                 is ApplicationResult.Success -> {
@@ -142,6 +145,7 @@ class StudentDetailViewModel(
                             hasLoaded = false,
                             student = null,
                             errorMessage = StudentPresentation.GENERIC_ERROR,
+                            errorKind = StudentUiErrorKind.Generic,
                         )
                         return
                     }
@@ -164,6 +168,11 @@ class StudentDetailViewModel(
                         packageRead.failed || recentRead.failed || nextRead.failed -> StudentPresentation.GENERIC_ERROR
                         else -> null
                     }
+                    val errorKind = when {
+                        activeRes is ApplicationResult.Failure -> StudentPresentation.errorKind(activeRes.error)
+                        packageRead.failed || recentRead.failed || nextRead.failed -> StudentUiErrorKind.Generic
+                        else -> null
+                    }
                     uiState = uiState.copy(
                         student = student,
                         inProgress = inProgress,
@@ -177,6 +186,7 @@ class StudentDetailViewModel(
                         isLoading = false,
                         hasLoaded = true,
                         errorMessage = error,
+                        errorKind = errorKind,
                     )
                 }
             }
@@ -187,13 +197,14 @@ class StudentDetailViewModel(
 
     suspend fun restore(): Boolean {
         activeOps += 1
-        uiState = uiState.copy(isRestoring = true, errorMessage = null)
+        uiState = uiState.copy(isRestoring = true, errorMessage = null, errorKind = null)
         return try {
             when (val res = useCases.restore(studentID)) {
                 is ApplicationResult.Failure -> {
                     uiState = uiState.copy(
                         isRestoring = false,
                         errorMessage = StudentPresentation.errorMessage(res.error),
+                        errorKind = StudentPresentation.errorKind(res.error),
                     )
                     false
                 }
@@ -212,7 +223,7 @@ class StudentDetailViewModel(
         val current = uiState.student ?: return null
         if (current.lifecycle != StudentLifecycle.active || uiState.inProgress != null) return null
         activeOps += 1
-        uiState = uiState.copy(isStarting = true, errorMessage = null)
+        uiState = uiState.copy(isStarting = true, errorMessage = null, errorKind = null)
         return try {
             when (val res = sessionRepository.startOrOpen(
                 StartOrOpenSessionCommand(studentID = studentID, nowUTC = clock.now()),
@@ -221,6 +232,7 @@ class StudentDetailViewModel(
                     uiState = uiState.copy(
                         isStarting = false,
                         errorMessage = StudentPresentation.errorMessage(res.error),
+                        errorKind = StudentPresentation.errorKind(res.error),
                     )
                     null
                 }
@@ -354,16 +366,16 @@ fun StudentDetailScreen(
                     title = student?.displayName.orEmpty(),
                     onBack = onBack,
                     tag = StudentTestTags.DETAIL_HEADER,
-                    trailingTitle = if (student != null) "编辑资料" else null,
+                    trailingTitle = if (student != null) stringResource(R.string.student_detail_edit_profile) else null,
                     onTrailing = {
                         student?.let { onRoute(S1Routes.studentEdit(it.studentID)) }
                     },
                 )
-                state.errorMessage?.let { message ->
+                (state.errorKind?.let { stringResource(it.resId) } ?: state.errorMessage)?.let { message ->
                     FcInlineResult(
                         variant = FcResultVariant.Failure,
                         title = message,
-                        description = "请重试。",
+                        description = stringResource(R.string.common_try_again),
                         icon = painterResource(R.drawable.ic_ms_priority_high),
                         modifier = Modifier.testTag(StudentTestTags.DETAIL_ERROR),
                         onRetry = { scope.launch { viewModel.reload() } },
@@ -386,11 +398,11 @@ fun StudentDetailScreen(
                     if (student.lifecycle == StudentLifecycle.archived) {
                         Column(verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
                             FcHintBar(
-                                text = "已归档",
+                                text = stringResource(R.string.student_list_archived_entry),
                                 modifier = Modifier.testTag(StudentTestTags.DETAIL_ARCHIVED_STATUS),
                             )
                             FcText(
-                                text = "不能开始新训练。仍可查看下方历史，或恢复为活跃学员。",
+                                text = stringResource(R.string.student_detail_archived_hint),
                                 style = FcTypography.caption,
                                 color = FcColors.textSecondary,
                             )
@@ -398,10 +410,10 @@ fun StudentDetailScreen(
                     }
                     state.inProgress?.let { summary ->
                         FcHeroCard(
-                            badgeText = "进行中",
+                            badgeText = stringResource(R.string.ds_status_in_progress),
                             title = StudentPresentation.heroTitle(summary.studentDisplayName, summary.trainingFocus),
                             subtitle = StudentPresentation.heroElapsedSubtitle(summary, viewModel.clock.now()),
-                            actionTitle = "继续训练",
+                            actionTitle = stringResource(R.string.common_resume_short),
                             modifier = Modifier.testTag(StudentTestTags.DETAIL_CONTINUE_TRAINING),
                             onClick = { onRoute(S1Routes.activeSession(summary.sessionID)) },
                         )
@@ -421,14 +433,14 @@ fun StudentDetailScreen(
             }
             if (state.showsRestore) {
                 DetailPrimaryButton(
-                    title = "恢复学员",
+                    title = stringResource(R.string.student_detail_restore_button),
                     tag = StudentTestTags.DETAIL_RESTORE,
                     enabled = !state.isRestoring,
                     onClick = { scope.launch { viewModel.restore() } },
                 )
             } else if (state.showsStartTraining) {
                 DetailPrimaryButton(
-                    title = "开始训练",
+                    title = stringResource(R.string.common_start_session),
                     tag = StudentTestTags.DETAIL_START_TRAINING,
                     enabled = !state.isStarting,
                     onClick = {
@@ -476,12 +488,12 @@ private fun OverviewSection(
     val student = state.student ?: return
     Column(modifier = Modifier.fillMaxWidth()) {
         FcSectionLabel(
-            title = "概览",
+            title = stringResource(R.string.student_detail_section_overview),
             modifier = Modifier.padding(bottom = FcSpacing.space2),
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         StudentOverviewRow(
-            kicker = "下一节课",
+            kicker = stringResource(R.string.student_detail_next_class),
             modifier = Modifier.testTag("studentDetail.nextClass"),
             onClick = {
                 val next = state.nextAppointment
@@ -494,7 +506,7 @@ private fun OverviewSection(
         }
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         StudentOverviewRow(
-            kicker = "课包",
+            kicker = stringResource(R.string.student_detail_package),
             modifier = Modifier.testTag(StudentTestTags.DETAIL_COURSE_PACKAGES),
             onClick = { onRoute(S1Routes.studentPackages(student.studentID)) },
         ) {
@@ -519,7 +531,7 @@ private fun OverviewSection(
                 }
                 state.packageQueried -> {
                     FcText(
-                        text = "新建课包后，上完课会按课时扣减",
+                        text = stringResource(R.string.student_detail_package_none),
                         style = FcTypography.body,
                         color = FcColors.textSecondary,
                     )
@@ -528,7 +540,7 @@ private fun OverviewSection(
         }
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         StudentOverviewRow(
-            kicker = "最近训练",
+            kicker = stringResource(R.string.student_detail_recent_training),
             modifier = Modifier.testTag(StudentTestTags.DETAIL_RECENT_TRAINING),
             onClick = {
                 val recent = state.recent
@@ -559,30 +571,30 @@ private fun RecordsSection(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         FcSectionLabel(
-            title = "记录",
+            title = stringResource(R.string.student_detail_section_records),
             modifier = Modifier.padding(bottom = FcSpacing.space2),
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         FcActionRow(
-            title = "训练历史",
+            title = stringResource(R.string.student_detail_history),
             modifier = Modifier.testTag(StudentTestTags.DETAIL_HISTORY),
             onClick = { onRoute(S1Routes.studentHistory(studentID)) },
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         FcActionRow(
-            title = "训练趋势",
+            title = stringResource(R.string.student_detail_trends),
             modifier = Modifier.testTag("studentDetail.trends"),
             onClick = { onRoute(S1Routes.studentTrends(studentID)) },
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         FcActionRow(
-            title = "身体数据",
+            title = stringResource(R.string.student_detail_body_data),
             modifier = Modifier.testTag("studentDetail.body"),
             onClick = { onRoute(S1Routes.studentBody(studentID)) },
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         FcActionRow(
-            title = "导出个人训练档案",
+            title = stringResource(R.string.student_detail_export_archive),
             modifier = Modifier.testTag("studentDetail.archiveExport"),
             onClick = onArchiveExport,
         )
@@ -597,42 +609,47 @@ private fun ProfileSection(
     onToggleNotes: () -> Unit,
 ) {
     val hasNotes = !student.injuryNotes.isNullOrEmpty()
+    val expandedDesc = stringResource(R.string.ds_state_expanded)
+    val collapsedDesc = stringResource(R.string.ds_state_collapsed)
     Column(modifier = Modifier.fillMaxWidth()) {
         FcSectionLabel(
-            title = "资料",
+            title = stringResource(R.string.student_detail_section_profile),
             modifier = Modifier.padding(bottom = FcSpacing.space2),
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         FcLabelValueText(
-            label = "性别",
+            label = stringResource(R.string.student_detail_sex),
             value = StudentSexPresentation.title(student.sex),
             modifier = Modifier.testTag(StudentTestTags.DETAIL_PROFILE_SEX),
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         ProfileValue(
-            label = "电话",
+            label = stringResource(R.string.student_detail_phone),
             value = StudentPresentation.filledOrUnfilled(student.phone),
+            isPlaceholder = student.phone.isNullOrEmpty(),
             modifier = Modifier.testTag(StudentTestTags.DETAIL_PROFILE_PHONE),
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         ProfileValue(
-            label = "微信",
+            label = stringResource(R.string.student_detail_wechat),
             value = StudentPresentation.filledOrUnfilled(student.wechatID),
+            isPlaceholder = student.wechatID.isNullOrEmpty(),
             modifier = Modifier.testTag(StudentTestTags.DETAIL_PROFILE_WECHAT),
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         ProfileValue(
-            label = "教练备注",
+            label = stringResource(R.string.student_detail_coach_notes),
             value = StudentPresentation.filledOrUnfilled(student.privateCoachNote),
+            isPlaceholder = student.privateCoachNote.isNullOrEmpty(),
             modifier = Modifier.testTag(StudentTestTags.DETAIL_PROFILE_PRIVATE_NOTE),
         )
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         FcLabelValueRow(
-            label = "注意事项",
+            label = stringResource(R.string.student_detail_precautions),
             modifier = Modifier.testTag(StudentTestTags.DETAIL_NOTES_FOLD).then(
                 if (hasNotes) {
                     Modifier.semantics {
-                        stateDescription = if (notesExpanded) "已展开" else "已折叠"
+                        stateDescription = if (notesExpanded) expandedDesc else collapsedDesc
                     }
                 } else {
                     Modifier
@@ -641,9 +658,9 @@ private fun ProfileSection(
             onClick = if (hasNotes) onToggleNotes else null,
         ) {
             val text = when {
-                !hasNotes -> "未填写"
+                !hasNotes -> stringResource(R.string.student_unfilled)
                 notesExpanded -> student.injuryNotes.orEmpty()
-                else -> "已隐藏 · 点击查看"
+                else -> stringResource(R.string.student_detail_precautions_hidden)
             }
             FcText(
                 text = text,
@@ -654,7 +671,7 @@ private fun ProfileSection(
         }
         if (hasNotes && notesExpanded) {
             FcText(
-                text = "此内容不是医疗诊断或医疗建议。仅教练可见，不进入分享报告。",
+                text = stringResource(R.string.student_detail_precautions_disclaimer),
                 modifier = Modifier.padding(bottom = FcSpacing.space3),
                 style = FcTypography.caption,
                 color = FcColors.textSecondary,
@@ -662,7 +679,7 @@ private fun ProfileSection(
         }
         FcListRowDivider(Modifier.testTag("conformance:Divider"))
         FcText(
-            text = "电话与微信由教练手输。不读取系统通讯录，不询问联系人权限。",
+            text = stringResource(R.string.student_detail_contacts_disclaimer),
             modifier = Modifier.padding(top = FcSpacing.space3),
             style = FcTypography.caption,
             color = FcColors.textSecondary,
@@ -671,9 +688,14 @@ private fun ProfileSection(
 }
 
 @Composable
-private fun ProfileValue(label: String, value: String, modifier: Modifier = Modifier) {
+private fun ProfileValue(
+    label: String,
+    value: String,
+    isPlaceholder: Boolean,
+    modifier: Modifier = Modifier,
+) {
     FcLabelValueRow(label = label, modifier = modifier.semantics(mergeDescendants = true) { }) {
         FcText(value, style = FcTypography.body,
-            color = if (value == "未填写") FcColors.textSecondary else FcColors.textPrimary)
+            color = if (isPlaceholder) FcColors.textSecondary else FcColors.textPrimary)
     }
 }

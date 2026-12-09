@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.AppClock
 import com.ignacioli.finecoach.core.domain.common.SessionID
 import com.ignacioli.finecoach.designsystem.*
@@ -39,21 +41,21 @@ fun RestTimerView(store: RestTimerStore, id: SessionID, clock: AppClock, visible
                 horizontalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
                 if (remaining > 0) {
                     Column(Modifier.weight(1f).align(Alignment.Top).padding(top = FcSpacing.space2)) {
-                        FcText("组间休息", style = FcTypography.caption, color = FcColors.textSecondary)
+                        FcText(stringResource(R.string.session_rest_title), style = FcTypography.caption, color = FcColors.textSecondary)
                         FcText(restTime(remaining), Modifier.testTag("rest-remaining"), style = FcTypography.numeralLarge, color = FcColors.textPrimary)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(FcSpacing.space3), verticalAlignment = Alignment.CenterVertically) {
-                        FcLinkButton("−15 秒", Modifier.testTag("rest-minus"), compactLayout = true) { store.adjust(id, -15) }
-                        FcLinkButton("+15 秒", Modifier.testTag("rest-plus"), compactLayout = true) { store.adjust(id, 15) }
-                        FcLinkButton("跳过", Modifier.testTag("rest-skip"), compactLayout = true) { store.clear(id) }
+                        FcLinkButton(stringResource(R.string.session_rest_minus_15), Modifier.testTag("rest-minus"), compactLayout = true) { store.adjust(id, -15) }
+                        FcLinkButton(stringResource(R.string.session_rest_plus_15), Modifier.testTag("rest-plus"), compactLayout = true) { store.adjust(id, 15) }
+                        FcLinkButton(stringResource(R.string.session_rest_skip), Modifier.testTag("rest-skip"), compactLayout = true) { store.clear(id) }
                     }
                 } else {
                     FcSymbol(FcGlyph.Check)
                     Column(Modifier.weight(1f)) {
-                        FcText("休息结束，可以开始下一组", Modifier.testTag("rest-ended"), style = FcTypography.headline, color = FcColors.textPrimary)
-                        if (overdue > 0) FcText("已超时 ${restTime(overdue)}", Modifier.testTag("rest-overdue"), style = FcTypography.caption, color = FcColors.textSecondary)
+                        FcText(stringResource(R.string.session_rest_ended), Modifier.testTag("rest-ended"), style = FcTypography.headline, color = FcColors.textPrimary)
+                        if (overdue > 0) FcText(stringResource(R.string.session_rest_overdue_format, restTime(overdue)), Modifier.testTag("rest-overdue"), style = FcTypography.caption, color = FcColors.textSecondary)
                     }
-                    FcLinkButton("关闭", Modifier.testTag("rest-close")) { store.clear(id) }
+                    FcLinkButton(stringResource(R.string.common_close), Modifier.testTag("rest-close")) { store.clear(id) }
                 }
             }
         }
