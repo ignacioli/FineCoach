@@ -11,8 +11,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
+import com.ignacioli.finecoach.core.domain.common.StableExerciseID
 import com.ignacioli.finecoach.core.domain.progress.SessionGains
 import com.ignacioli.finecoach.core.domain.training.*
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 import com.ignacioli.finecoach.designsystem.*
 import java.time.ZoneId
 import java.util.Locale
@@ -28,9 +30,10 @@ internal suspend fun loadSessionGains(detail: HistoryDetail, progress: ProgressU
 /** D-b: the same feature-owned composition for summary and coach history. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SessionGainsSection(gains: SessionGains, tag: String) {
+fun SessionGainsSection(gains: SessionGains, tag: String, preferences: Map<StableExerciseID, ExercisePreferenceRecord> = emptyMap()) {
     if (gains.isEmpty) return
     val locale = AppLocale.currentLocale()
+    val metadata = rememberExerciseCatalogMetadata()
     val newRecordLabel = stringResource(R.string.ds_set_new_record_badge)
     Column(Modifier.fillMaxWidth().testTag(tag), verticalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
         FcSectionLabel(stringResource(R.string.session_gains_title))
@@ -44,7 +47,10 @@ fun SessionGainsSection(gains: SessionGains, tag: String) {
                     verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2),
                         itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        FcText(row.displayName, style = FcTypography.headline, color = FcColors.textPrimary)
+                        FcText(
+                            ExerciseDisplayNameResolver.resolve(null, row.exerciseID, row.displayName, metadata, preferences, locale),
+                            style = FcTypography.headline, color = FcColors.textPrimary,
+                        )
                         if (row.isNewRecord) FcSetRowRecordBadge()
                     }
                     FcText(

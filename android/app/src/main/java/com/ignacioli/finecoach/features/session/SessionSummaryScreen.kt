@@ -18,11 +18,13 @@ import com.ignacioli.finecoach.features.history.historyDuration
 import kotlinx.coroutines.launch
 import com.ignacioli.finecoach.core.domain.progress.SessionGains
 import com.ignacioli.finecoach.features.history.*
+import com.ignacioli.finecoach.storage.repository.ExerciseRepository
 import java.time.ZoneId
 import java.util.Locale
 
 class SessionSummaryUiState(val history: HistoryUseCases, val clock: AppClock,
-    private val progress: ProgressUseCases? = null, private val zone: ZoneId = ZoneId.systemDefault()) {
+    private val progress: ProgressUseCases? = null, private val zone: ZoneId = ZoneId.systemDefault(),
+    private val exercises: ExerciseRepository? = null) {
     var gains by mutableStateOf(SessionGains()); private set
     var detail by mutableStateOf<HistoryDetail?>(null); private set
     var error by mutableStateOf<ApplicationError?>(null); private set
@@ -30,9 +32,13 @@ class SessionSummaryUiState(val history: HistoryUseCases, val clock: AppClock,
     var focus by mutableStateOf<Set<BodyPart>>(emptySet())
     var privateNote by mutableStateOf("")
     var publicSummary by mutableStateOf("")
+    var exercisePreferences by mutableStateOf<Map<StableExerciseID, ExercisePreferenceRecord>>(emptyMap()); private set
     suspend fun load(id: SessionID) {
         busy = true
         gains = SessionGains()
+        exercises?.searchWithPreferences("", includeHidden = true)?.let {
+            if (it is ApplicationResult.Success) exercisePreferences = it.value.preferences
+        }
         when (val result = history.detail(id)) {
             is ApplicationResult.Failure -> error = result.error
             is ApplicationResult.Success -> {
@@ -84,7 +90,7 @@ fun SessionSummaryScreen(state: SessionSummaryUiState, id: SessionID, onBack: ()
                             val part = BodyPart.entries[index]; state.focus = if (part in state.focus) state.focus - part else state.focus + part
                         } }, tag = "summary-focus")
                     }
-                    SessionGainsSection(state.gains, "summary-gains")
+                    SessionGainsSection(state.gains, "summary-gains", state.exercisePreferences)
                     SummaryNoteField(stringResource(R.string.student_detail_coach_notes), state.privateNote, { state.privateNote = it }, "summary-private", !state.busy)
                     SummaryNoteField(stringResource(R.string.summary_public_notes), state.publicSummary, { state.publicSummary = it }, "summary-public", !state.busy)
                     templateSlot()

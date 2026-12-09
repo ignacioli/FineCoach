@@ -15,6 +15,8 @@ import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.domain.progress.Comparison
 import com.ignacioli.finecoach.core.domain.training.CompletedSession
+import com.ignacioli.finecoach.core.domain.training.SessionExercise
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 import com.ignacioli.finecoach.designsystem.*
 import com.ignacioli.finecoach.navigation.S1Routes
 import java.time.ZoneId
@@ -32,6 +34,10 @@ fun HistoryListScreen(state: HistoryUiState, zone: ZoneId, onNavigate: (String) 
     var picked by remember { mutableStateOf(listOf<SessionID>()) }
     var compared by remember { mutableStateOf<List<CompletedSession>>(emptyList()) }
     var comparison by remember { mutableStateOf<Comparison.SessionComparisonResult?>(null) }
+    val metadata = state.exerciseMetadata.ifEmpty { rememberExerciseCatalogMetadata() }
+    val resolvedExerciseOptions = remember(state.exerciseOptionSources, state.exerciseOptions, state.exercisePreferences, metadata, locale) {
+        state.resolvedExerciseOptions(metadata, locale)
+    }
     LaunchedEffect(state) { state.list() }
     val hasFilters = state.query.window != null || state.query.trainingFocus.isNotEmpty() || state.query.exerciseIDs.isNotEmpty()
     FcPlatformShell(onBack) {
@@ -60,7 +66,7 @@ fun HistoryListScreen(state: HistoryUiState, zone: ZoneId, onNavigate: (String) 
                         val summary = listOfNotNull(
                             historyFocus(state.query.trainingFocus, locale).takeIf { it.isNotEmpty() }?.let { stringResource(R.string.history_summary_focus, it) },
                             state.query.window?.let { stringResource(R.string.history_window_days, it.days) },
-                            state.query.exerciseIDs.firstOrNull()?.let { state.exerciseOptions[it] })
+                            state.query.exerciseIDs.firstOrNull()?.let { resolvedExerciseOptions[it] })
                         HistoryCaption(stringResource(R.string.history_filter_summary, summary.joinToString(" · ")), Modifier.weight(1f).testTag("history-filter-summary"))
                         FcLinkButton(stringResource(R.string.history_filter_clear), Modifier.testTag("history-filter-clear"), !state.busy) {
                             scope.launch { state.list(HistoryQuery(studentID = state.studentID)) }
@@ -98,7 +104,12 @@ fun HistoryListScreen(state: HistoryUiState, zone: ZoneId, onNavigate: (String) 
                                         is ApplicationResult.Success -> {
                                             val pair = next.mapNotNull { id -> loaded.value.completed.firstOrNull { it.sessionID == id } }
                                             compared = pair
-                                            comparison = if (pair.size == 2) Comparison.compareSessions(pair[0], pair[1]) else null
+                                            comparison = if (pair.size == 2) Comparison.compareSessions(pair[0], pair[1]) { ex: SessionExercise ->
+                                                ExerciseDisplayNameResolver.resolve(
+                                                    ex.sourceKind, ex.sourceID, ex.displayNameSnapshot.value,
+                                                    metadata, state.exercisePreferences, locale,
+                                                )
+                                            } else null
                                         }
                                     }
                                 } else { compared = emptyList(); comparison = null }
@@ -163,7 +174,7 @@ fun HistoryListScreen(state: HistoryUiState, zone: ZoneId, onNavigate: (String) 
                     FcActionRow(stringResource(R.string.history_filter_all_exercises), Modifier.testTag("history-filter-exercise-all"), detail = if (state.query.exerciseIDs.isEmpty()) selectedText else null, enabled = !state.busy) {
                         scope.launch { state.list(state.query.copy(exerciseIDs = emptySet())); filter = null }
                     }
-                    state.exerciseOptions.entries.sortedBy { it.value }.forEach { (id, name) ->
+                    resolvedExerciseOptions.entries.sortedBy { it.value }.forEach { (id, name) ->
                         FcListRowDivider()
                         FcActionRow(name, Modifier.testTag("history-filter-exercise-${id.value}"), detail = if (id in state.query.exerciseIDs) selectedText else null, enabled = !state.busy) {
                             scope.launch { state.list(state.query.copy(exerciseIDs = setOf(id))); filter = null }

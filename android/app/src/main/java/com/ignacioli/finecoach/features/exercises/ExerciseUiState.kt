@@ -1,10 +1,15 @@
 package com.ignacioli.finecoach.features.exercises
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
+import com.ignacioli.finecoach.core.presentation.AppLocale
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 import com.ignacioli.finecoach.storage.repository.ExerciseRepository
 import com.ignacioli.finecoach.storage.repository.HistoryRepository
+import java.util.Locale
 
 /** A draft selection; the consuming feature owns its session/template transaction and claim. */
 data class ExerciseSelection(
@@ -66,12 +71,29 @@ class ExerciseUiState(val useCases: ExerciseUseCases, private val repository: Ex
         val source = if (metadataUnavailable && metadata.isEmpty()) entries.filter { it.kind == ExerciseKind.custom } else entries
         return ExerciseBrowse.sections(source, metadata, muscle, equipment)
     }
-    fun subtitle(item: ExerciseRecord): String = buildList {
+    @Composable
+    fun subtitle(item: ExerciseRecord): String {
+        val locale = AppLocale.currentLocale()
         val facet = metadata[item.exerciseID].takeIf { item.kind == ExerciseKind.builtIn }
-        add(if (item.kind == ExerciseKind.custom) "自定义" else facet?.equipmentClass ?: "内置")
-        if (!facet?.secondaryMuscleGroups.isNullOrEmpty()) add("次要：${facet!!.secondaryMuscleGroups.joinToString("、")}")
-        if (preference(item.exerciseID).isHidden || item.lifecycle == ExerciseLifecycle.archived) add("已隐藏")
-    }.joinToString(" · ")
+        val kindOrEquipment = if (item.kind == ExerciseKind.custom) {
+            stringResource(R.string.exercise_section_custom)
+        } else {
+            facet?.equipmentClass?.let { EquipmentClass.fromCatalogLabel(it)?.localizedLabel(locale) ?: it }
+                ?: stringResource(R.string.exercise_kind_built_in)
+        }
+        val listSeparator = stringResource(R.string.common_list_separator)
+        val secondary = facet?.secondaryMuscleGroups
+            ?.takeIf { it.isNotEmpty() }
+            ?.map { BodyPart.fromCatalogLabel(it)?.localizedLabel(locale) ?: it }
+            ?.joinToString(listSeparator)
+        val secondaryText = secondary?.let { stringResource(R.string.exercise_secondary_format, it) }
+        val hiddenText = if (preference(item.exerciseID).isHidden || item.lifecycle == ExerciseLifecycle.archived) {
+            stringResource(R.string.exercise_hidden_tag)
+        } else {
+            null
+        }
+        return listOfNotNull(kindOrEquipment, secondaryText, hiddenText).joinToString(" · ")
+    }
 
     val catalogUnavailable get() = repository.catalogUnavailable || metadataUnavailable
     var entries by mutableStateOf<List<ExerciseRecord>>(emptyList())
@@ -127,21 +149,31 @@ class ExerciseUiState(val useCases: ExerciseUseCases, private val repository: Ex
     }
 
     fun preference(id: StableExerciseID) = preferences[id] ?: ExercisePreferenceRecord(id, null, false, false, false, null)
-    fun selection(item: ExerciseRecord): ExerciseSelection = ExerciseSelection(
-        preferences[item.exerciseID]?.alias ?: item.canonicalName, item.recordMode,
+
+    fun displayName(item: ExerciseRecord, locale: Locale = Locale.getDefault()): String =
+        ExerciseDisplayNameResolver.resolve(item, metadata, preferences, locale)
+
+    fun selection(item: ExerciseRecord, locale: Locale = Locale.getDefault()): ExerciseSelection = ExerciseSelection(
+        displayName(item, locale), item.recordMode,
         if (item.kind == ExerciseKind.builtIn) ExerciseSourceKind.builtIn else ExerciseSourceKind.custom, item.exerciseID)
 }
 
-fun exerciseModeTitle(mode: RecordMode) = when (mode) {
-    RecordMode.weightReps -> "重量 × 次数"
-    RecordMode.reps -> "次数"
-    RecordMode.duration -> "时长"
-    RecordMode.cardio -> "有氧"
-}
+@Composable
+fun exerciseModeTitle(mode: RecordMode): String = stringResource(
+    when (mode) {
+        RecordMode.weightReps -> R.string.session_record_mode_weight_reps
+        RecordMode.reps -> R.string.session_record_mode_reps
+        RecordMode.duration -> R.string.session_record_mode_duration
+        RecordMode.cardio -> R.string.session_record_mode_cardio
+    },
+)
 
-fun exerciseErrorTitle(error: ApplicationError): String = when (error.code) {
-    ApplicationErrorCode.conflict -> "名称已存在，请修改名称"
-    ApplicationErrorCode.emptyText -> "请输入名称"
-    ApplicationErrorCode.staleRevision -> "内容已更新，请返回重新载入"
-    else -> "操作失败，请检查输入后重试"
-}
+@Composable
+fun exerciseErrorTitle(error: ApplicationError): String = stringResource(
+    when (error.code) {
+        ApplicationErrorCode.conflict -> R.string.exercise_error_conflict
+        ApplicationErrorCode.emptyText -> R.string.exercise_error_empty_name
+        ApplicationErrorCode.staleRevision -> R.string.exercise_error_stale_revision
+        else -> R.string.exercise_error_generic
+    },
+)

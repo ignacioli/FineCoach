@@ -1,5 +1,6 @@
 package com.ignacioli.finecoach.features.templates
 import com.ignacioli.finecoach.core.presentation.AppLocale
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -100,7 +101,11 @@ fun TemplateEditorScreen(state: TemplateUiState, id: TemplateID, exercises: Exer
     var removeExercise by remember { mutableStateOf<TemplateExerciseID?>(null) }
     var planned by remember { mutableStateOf<TemplateExerciseRecord?>(null) }
     val back = { if (!state.busy) onBack() }
-    LaunchedEffect(id) { state.load(id) }
+    val locale = AppLocale.currentLocale()
+    val catalogMetadata = exercises.metadata.ifEmpty { rememberExerciseCatalogMetadata() }
+    fun resolvedExerciseName(row: TemplateExerciseRecord): String =
+        ExerciseDisplayNameResolver.resolve(row.sourceKind, row.sourceID, row.displayNameSnapshot, catalogMetadata, exercises.preferences, locale)
+    LaunchedEffect(id) { state.load(id); exercises.search("") }
     val content = state.content?.takeIf { it.template.templateID == id }
     fun change(action: suspend () -> ApplicationResult<Unit>, done: () -> Unit = {}) {
         scope.launch { if (action() is ApplicationResult.Success) done() }
@@ -120,10 +125,10 @@ fun TemplateEditorScreen(state: TemplateUiState, id: TemplateID, exercises: Exer
                         FcGroupEntryRow(value.name, content.exercises.count { it.sectionID == value.sectionID },
                             Modifier.testTag("template-section-${value.sectionID.value}")) { sectionOptions = value }
                         content.exercises.filter { it.sectionID == value.sectionID }.sortedBy { it.orderIndex }.forEach { row ->
-                            FcListRow(row.displayNameSnapshot, Modifier.testTag("template-exercise-${row.templateExerciseID.value}"),
+                            FcListRow(resolvedExerciseName(row), Modifier.testTag("template-exercise-${row.templateExerciseID.value}"),
                                 subtitle = pluralStringResource(R.plurals.template_planned_set_count, row.plannedSets.size, row.plannedSets.size), indented = true, mode = FcRowMode.Action { exerciseOptions = row })
                         }
-                    } else if (value is TemplateExerciseRecord) FcListRow(value.displayNameSnapshot,
+                    } else if (value is TemplateExerciseRecord) FcListRow(resolvedExerciseName(value),
                         Modifier.testTag("template-exercise-${value.templateExerciseID.value}"),
                         subtitle = pluralStringResource(R.plurals.template_planned_set_count, value.plannedSets.size, value.plannedSets.size),
                         mode = FcRowMode.Action { exerciseOptions = value })
@@ -208,7 +213,7 @@ fun TemplateEditorScreen(state: TemplateUiState, id: TemplateID, exercises: Exer
     if (deleteTemplate) FcConfirmationDialog(stringResource(R.string.templates_delete), stringResource(R.string.templates_delete_message), stringResource(R.string.common_delete), {
         scope.launch { state.delete(id) { deleteTemplate = false; onBack() } }
     }, { if (!state.busy) deleteTemplate = false }, cancelTitle = stringResource(R.string.common_cancel), tag = "template-delete-confirm")
-    planned?.let { row -> PlannedSetsSheet(state, row) { planned = null } }
+    planned?.let { row -> PlannedSetsSheet(state, row, displayName = resolvedExerciseName(row)) { planned = null } }
 }
 
 @Composable

@@ -32,8 +32,11 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import com.ignacioli.finecoach.R
+import com.ignacioli.finecoach.core.domain.common.ExerciseKind
+import com.ignacioli.finecoach.core.domain.common.ExerciseSourceKind
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.insight.Insight
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 import com.ignacioli.finecoach.designsystem.*
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -159,8 +162,27 @@ private fun InsightSwipeRow(state: InsightBoardState, insight: Insight, context:
     val scope = rememberCoroutineScope()
     val locale = AppLocale.currentLocale()
     val snoozeLabel = stringResource(R.string.insights_snooze)
-    val copy = insightCopy(insight, state.snapshot?.studentNames[insight.studentID].orEmpty(),
-        insight.exerciseID?.let { state.snapshot?.exerciseNames[it] }.orEmpty(), context, locale)
+    val snapshot = state.snapshot
+    val metadata = snapshot?.exerciseMetadata.orEmpty().ifEmpty { rememberExerciseCatalogMetadata() }
+    val preferences = snapshot?.exercisePreferences.orEmpty()
+    val exerciseName = insight.exerciseID?.let { id ->
+        val fallback = snapshot?.exerciseNames?.get(id).orEmpty()
+        val sourceKind = when (snapshot?.exerciseKinds?.get(id)) {
+            ExerciseKind.builtIn -> ExerciseSourceKind.builtIn
+            ExerciseKind.custom -> ExerciseSourceKind.custom
+            null -> null
+        }
+        ExerciseDisplayNameResolver.resolve(
+            sourceKind = sourceKind,
+            sourceID = id,
+            snapshotOrCanonicalName = fallback,
+            metadata = metadata,
+            preferences = preferences,
+            locale = locale,
+        )
+    }.orEmpty()
+    val copy = insightCopy(insight, snapshot?.studentNames?.get(insight.studentID).orEmpty(),
+        exerciseName, context, locale)
     val density = LocalDensity.current
     val hint = with(density) { (FcComponentMetrics.hub + FcSpacing.space2).toPx() }
     val shift = remember { Animatable(0f) }

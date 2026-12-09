@@ -19,7 +19,8 @@ import java.util.Locale
 fun TrendsScreen(state: TrendsState, onBack: () -> Unit) {
     val locale = AppLocale.currentLocale()
     val context = LocalContext.current
-    LaunchedEffect(state, locale, context) { state.setLocale(locale, context) }
+    val metadata = rememberExerciseCatalogMetadata()
+    LaunchedEffect(state, locale, context, metadata) { state.setLocale(locale, context, metadata) }
     val content = state.content
     FcPlatformShell(onBack) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).testTag("trends-root"),

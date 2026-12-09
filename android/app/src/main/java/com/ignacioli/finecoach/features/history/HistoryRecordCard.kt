@@ -22,6 +22,7 @@ import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.presentation.AppLocale
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 import com.ignacioli.finecoach.core.presentation.LocaleDateFormatting
 import com.ignacioli.finecoach.designsystem.*
 import java.math.BigDecimal
@@ -91,8 +92,10 @@ data class SessionRecordDisplayModel(
 /** Page-only allowlist: completed sets, focus, date, statistics and nonempty student summary. */
 @Composable
 internal fun HistoryRecordCard(detail: HistoryDetail, zone: ZoneId, studentName: String = "",
-    gains: com.ignacioli.finecoach.core.domain.progress.SessionGains = com.ignacioli.finecoach.core.domain.progress.SessionGains()) {
+    gains: com.ignacioli.finecoach.core.domain.progress.SessionGains = com.ignacioli.finecoach.core.domain.progress.SessionGains(),
+    preferences: Map<StableExerciseID, ExercisePreferenceRecord> = emptyMap()) {
     val locale = AppLocale.currentLocale()
+    val metadata = rememberExerciseCatalogMetadata()
     val session = detail.content.session
     val exercises = detail.content.exercises.sortedBy { it.orderIndex }
     val sets = exercises.flatMap { it.sets }.filter { it.state == SetRecordingState.completed }
@@ -116,7 +119,10 @@ internal fun HistoryRecordCard(detail: HistoryDetail, zone: ZoneId, studentName:
         exercises = exercises.map { exercise ->
             SessionRecordDisplayExercise(
                 id = exercise.sessionExerciseID.value,
-                name = exercise.displayNameSnapshot,
+                name = ExerciseDisplayNameResolver.resolve(
+                    exercise.sourceKind, exercise.sourceID, exercise.displayNameSnapshot,
+                    metadata, preferences, locale,
+                ),
                 sourceID = exercise.sourceID.takeUnless { exercise.sourceKind == ExerciseSourceKind.sessionOnly },
                 showEquipmentSlot = true,
                 equipmentIcon = null,
@@ -128,7 +134,7 @@ internal fun HistoryRecordCard(detail: HistoryDetail, zone: ZoneId, studentName:
         summaryText = session.studentFacingSummary?.takeIf { it.isNotEmpty() },
     )
     ReadOnlySessionRecordCard(model, tagPrefix = "history", useHistoryItemTags = true) {
-        SessionGainsSection(gains, "history-gains")
+        SessionGainsSection(gains, "history-gains", preferences)
     }
 }
 
