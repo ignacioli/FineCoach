@@ -1,5 +1,6 @@
 package com.ignacioli.finecoach.features.session
 import com.ignacioli.finecoach.core.presentation.AppLocale
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -61,8 +62,11 @@ internal fun SessionHeader(student: String, content: SessionContentRecord?, cloc
 }
 
 @Composable
-internal fun SessionExerciseHeader(row: SessionExerciseRecord, previous: TrainingSetRecord?, previousCount: Int, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
+internal fun SessionExerciseHeader(row: SessionExerciseRecord, previous: TrainingSetRecord?, previousCount: Int, selected: Boolean, enabled: Boolean, displayName: String? = null, onSelect: () -> Unit) {
     val locale = AppLocale.currentLocale()
+    val resolvedName = displayName ?: ExerciseDisplayNameResolver.resolve(
+        row.sourceKind, row.sourceID, row.displayNameSnapshot, rememberExerciseCatalogMetadata(), emptyMap(), locale,
+    )
     Row(Modifier.fillMaxWidth().layout { measurable, constraints ->
         val natural = measurable.minIntrinsicHeight(constraints.maxWidth)
         val measured = measurable.measure(constraints.copy(minHeight = FcComponentMetrics.touch.roundToPx()))
@@ -74,7 +78,7 @@ internal fun SessionExerciseHeader(row: SessionExerciseRecord, previous: Trainin
         horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
         FcEquipmentIconForExercise(row.sourceID.takeUnless { row.sourceKind == ExerciseSourceKind.sessionOnly },
             Modifier.testTag("session-icon-${row.sessionExerciseID.value}"))
-        FcText(row.displayNameSnapshot, style = FcTypography.exerciseTitle, color = FcColors.textPrimary)
+        FcText(resolvedName, style = FcTypography.exerciseTitle, color = FcColors.textPrimary)
         Spacer(Modifier.weight(1f))
         val metaText = previous?.let {
             val countLabel = pluralStringResource(R.plurals.session_last_set_count, previousCount, previousCount)

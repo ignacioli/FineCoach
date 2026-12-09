@@ -4,9 +4,18 @@ import android.content.res.AssetManager
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.domain.training.parseDomainName
 import org.json.JSONObject
+import java.text.Normalizer
 import java.time.Instant
 import java.util.Locale
 import java.util.WeakHashMap
+
+private val COMBINING_MARKS_REGEX = Regex("\\p{M}+")
+
+internal fun foldExerciseSearchText(value: String): String {
+    if (value.isEmpty()) return ""
+    val nfd = Normalizer.normalize(value, Normalizer.Form.NFD)
+    return COMBINING_MARKS_REGEX.replace(nfd, "").lowercase(Locale.ROOT)
+}
 
 /** All attribution and license text is bundled; these identifiers are never fetched. */
 data class ExerciseProvenance(
@@ -27,7 +36,31 @@ data class ExerciseCatalogMetadata(
     val secondaryMuscleGroups: List<String>,
     val isUnilateralByDefault: Boolean,
     val englishName: String = "",
+    val sourceEnglishName: String = "",
+    val canonicalName: String = "",
 ) {
+    internal val normalizedEnglishConflictKey: String by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (englishName.isBlank()) ""
+        else Normalizer.normalize(englishName.trim(), Normalizer.Form.NFC).lowercase(Locale.ROOT)
+    }
+
+    internal val searchTerms: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val part = BodyPart.fromLabel(primaryMuscleGroup)
+        val equip = EquipmentClass.fromLabel(equipmentClass)
+        listOfNotNull(
+            englishName,
+            sourceEnglishName,
+            primaryMuscleGroup,
+            part?.zhLabel,
+            part?.enLabel,
+            equipmentClass,
+            equip?.zhLabel,
+            equip?.enLabel,
+        ).map { foldExerciseSearchText(it).trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+    }
+
     fun localizedName(canonicalChineseName: String, locale: Locale = Locale.getDefault()): String =
         if (isSimplifiedChineseLocale(locale) || englishName.isBlank()) canonicalChineseName else englishName
 }
@@ -117,8 +150,15 @@ class ExerciseCatalogLoader internal constructor(
                 require(names.add(name) && refs.add(ref) && ref in provenance)
                 val secondary = row.optJSONArray("secondaryMuscleGroups")
                 val parts = if (secondary == null) emptyList() else (0 until secondary.length()).map { secondary.getString(it) }
-                val facet = ExerciseCatalogMetadata(row.getString("primaryMuscleGroup"), row.getString("equipmentClass"),
-                    parts, row.optBoolean("unilateral", false))
+                val sourceEnglishName = if (row.isNull("sourceEnglishName")) "" else row.optString("sourceEnglishName", "")
+                val facet = ExerciseCatalogMetadata(
+                    primaryMuscleGroup = row.getString("primaryMuscleGroup"),
+                    equipmentClass = row.getString("equipmentClass"),
+                    secondaryMuscleGroups = parts,
+                    isUnilateralByDefault = row.optBoolean("unilateral", false),
+                    sourceEnglishName = sourceEnglishName,
+                    canonicalName = name,
+                )
                 require(facet.primaryMuscleGroup in muscles && facet.equipmentClass in equipment && parts.all { it in muscles })
                 require(metadata.put(id, facet) == null)
                 ExerciseRecord(id, ExerciseKind.builtIn, name, RecordMode.parse(row.getString("recordMode")), version,

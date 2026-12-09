@@ -12,13 +12,10 @@ object ExerciseBrowse {
     val equipment: List<String> = equipmentClasses.map { it.zhLabel }
 
     data class Section(val id: String, val entries: List<ExerciseRecord>) {
-        val title get() = when (id) { "custom" -> "自定义"; "uncategorized" -> "未分类"; else -> id }
+        val title get() = localizedTitle()
 
-        fun localizedTitle(locale: Locale = Locale.getDefault()): String = when (id) {
-            "custom" -> if (isSimplifiedChineseLocale(locale)) "自定义" else "Custom"
-            "uncategorized" -> if (isSimplifiedChineseLocale(locale)) "未分类" else "Uncategorized"
-            else -> BodyPart.fromLabel(id)?.displayName(locale) ?: id
-        }
+        fun localizedTitle(locale: Locale = Locale.getDefault()): String =
+            ExerciseSectionLabel.localizedTitle(id, locale)
     }
 
     fun sections(

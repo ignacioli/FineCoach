@@ -5,9 +5,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ignacioli.finecoach.core.application.ApplicationResult
 import com.ignacioli.finecoach.core.application.AppClock
+import com.ignacioli.finecoach.core.application.ExerciseCatalogMetadata
+import com.ignacioli.finecoach.core.application.ExercisePreferenceRecord
 import com.ignacioli.finecoach.core.application.ExerciseRecord
 import com.ignacioli.finecoach.core.application.InsightUseCases
 import com.ignacioli.finecoach.core.application.StudentUseCases
+import com.ignacioli.finecoach.core.domain.common.ExerciseKind
 import com.ignacioli.finecoach.core.domain.common.StableExerciseID
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.insight.Insight
@@ -22,6 +25,9 @@ data class InsightSnapshot(
     val exerciseNames: Map<StableExerciseID, String>,
     val nudgePlayed: Boolean,
     val failed: Boolean,
+    val exerciseKinds: Map<StableExerciseID, ExerciseKind> = emptyMap(),
+    val exerciseMetadata: Map<StableExerciseID, ExerciseCatalogMetadata> = emptyMap(),
+    val exercisePreferences: Map<StableExerciseID, ExercisePreferenceRecord> = emptyMap(),
 )
 
 /** One published snapshot. The section stays out of the layout until this exists. */
@@ -32,6 +38,8 @@ class InsightBoardState(
     private val clock: AppClock,
     val zone: ZoneId,
     private val monotonicMillis: () -> Long = android.os.SystemClock::elapsedRealtime,
+    private val exerciseMetadata: () -> Map<StableExerciseID, ExerciseCatalogMetadata> = { emptyMap() },
+    private val exercisePreferences: suspend () -> Map<StableExerciseID, ExercisePreferenceRecord> = { emptyMap() },
 ) {
     var snapshot by mutableStateOf<InsightSnapshot?>(null)
         private set
@@ -50,15 +58,19 @@ class InsightBoardState(
             is ApplicationResult.Failure -> emptyMap()
             is ApplicationResult.Success -> listed.value.associate { it.studentID to it.displayName }
         }
-        val exercises = when (val listed = catalog()) {
-            is ApplicationResult.Failure -> emptyMap()
-            is ApplicationResult.Success -> listed.value.associate { it.exerciseID to it.canonicalName }
+        val catalogRecords = when (val listed = catalog()) {
+            is ApplicationResult.Failure -> emptyList()
+            is ApplicationResult.Success -> listed.value
         }
+        val exercises = catalogRecords.associate { it.exerciseID to it.canonicalName }
+        val exerciseKinds = catalogRecords.associate { it.exerciseID to it.kind }
+        val preferences = exercisePreferences()
+        val metadata = exerciseMetadata()
         val played = insights.nudgePlayed()
         if (played) nudgePhase = "idle"
         val previous = snapshot?.insights.orEmpty()
         snapshot = when (result) {
-            is ApplicationResult.Failure -> InsightSnapshot(emptyList(), names, exercises, played, true)
+            is ApplicationResult.Failure -> InsightSnapshot(emptyList(), names, exercises, played, true, exerciseKinds, metadata, preferences)
             is ApplicationResult.Success -> {
                 val rows = result.value.toMutableList()
                 pending.values.sortedBy { previous.indexOf(it) }.forEach { row ->
@@ -66,7 +78,7 @@ class InsightBoardState(
                         rows.add(previous.indexOf(row).coerceIn(0, rows.size), row)
                     }
                 }
-                InsightSnapshot(rows, names, exercises, played, false)
+                InsightSnapshot(rows, names, exercises, played, false, exerciseKinds, metadata, preferences)
             }
         }
         pending.keys.filter { undoRemainingMillis(it) == 0L }.forEach(::commit)

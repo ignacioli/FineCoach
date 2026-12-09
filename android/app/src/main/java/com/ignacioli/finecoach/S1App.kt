@@ -507,7 +507,11 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 is ApplicationResult.Success -> ApplicationResult.Success(found.value.preferences.values.filter { it.isAssisted }.map { it.exerciseID }.toSet())
             }
         }, insightStore::activeKeys, insightStore::snooze, insightStore::unsnooze, insightStore::firstNudgePlayed, insightStore::markFirstNudgePlayed),
-            graph.students, { graph.exerciseRepository.listCatalog() }, graph.clock, graph.zone)
+            graph.students, { graph.exerciseRepository.listCatalog() }, graph.clock, graph.zone,
+            exerciseMetadata = { graph.exerciseRepository.browseMetadata },
+            exercisePreferences = {
+                (graph.exerciseRepository.searchWithPreferences("", includeHidden = true) as? ApplicationResult.Success)?.value?.preferences.orEmpty()
+            })
     }
     var appointmentRevision by remember { mutableIntStateOf(0) }
     var savedReminderDenied by rememberSaveable { mutableStateOf(false) }
@@ -602,7 +606,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
         composable(S1Routes.INSIGHT_TREND) { entry ->
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
             val exerciseID = StableExerciseID.parse(requireNotNull(entry.arguments?.getString("exerciseID")))
-            val trends = remember(id, exerciseID) { TrendsState(id, sessionProgress(graph), graph.zone).also { it.selectExercise(exerciseID) } }
+            val trends = remember(id, exerciseID) { TrendsState(id, sessionProgress(graph), graph.zone, graph.exerciseRepository).also { it.selectExercise(exerciseID) } }
             OnResume { trends.load() }
             TrendsScreen(trends, back)
         }
@@ -678,7 +682,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
         }
         composable(S1Routes.STUDENT_TRENDS) { entry ->
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
-            val trends = remember(id) { TrendsState(id, sessionProgress(graph), graph.zone) }
+            val trends = remember(id) { TrendsState(id, sessionProgress(graph), graph.zone, graph.exerciseRepository) }
             OnResume { trends.load() }
             TrendsScreen(trends, back)
         }
@@ -691,13 +695,13 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
         }
         composable(S1Routes.STUDENT_HISTORY) { entry ->
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
-            val state = remember(id) { HistoryUiState(graph.history, id, graph.students) }
+            val state = remember(id) { HistoryUiState(graph.history, id, graph.students, exercises = graph.exerciseRepository) }
             OnResume { state.list() }
             HistoryListScreen(state, graph.zone, navigator::open, back, sessionProgress(graph))
         }
         composable(S1Routes.HISTORY_DETAIL) { entry ->
             val id = SessionID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_SESSION_ID)))
-            val state = remember(id) { HistoryUiState(graph.history, null, graph.students, sessionProgress(graph), graph.zone) }
+            val state = remember(id) { HistoryUiState(graph.history, null, graph.students, sessionProgress(graph), graph.zone, graph.exerciseRepository) }
             val templates = remember(id) { HistoryTemplateState(graph.templates, graph.clock, graph.ids) }
             HistoryDetailScreen(state, id, graph.zone, back, templates, onShare = { reportSessionID=id })
         }
@@ -742,7 +746,7 @@ private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> 
     val active = remember(id) { ActiveSessionUiState(graph.active, graph.clock, graph.ids, graph.sessions, graph.historyRepository, graph.exercises, graph.rests, sessionProgress(graph), graph.zone) }
     val exercises = remember { ExerciseUiState(graph.exercises, graph.exerciseRepository, graph.historyRepository, graph.sessions) }
     val templates = remember { TemplateUiState(graph.templates, graph.clock, graph.ids) }
-    val summary = remember(id) { SessionSummaryUiState(graph.history, graph.clock, sessionProgress(graph), graph.zone) }
+    val summary = remember(id) { SessionSummaryUiState(graph.history, graph.clock, sessionProgress(graph), graph.zone, graph.exerciseRepository) }
     val summaryTemplates = remember(id) { HistoryTemplateState(graph.templates, graph.clock, graph.ids) }
     var finishing by remember { mutableStateOf(false) }
     var summarizing by remember { mutableStateOf(false) }
@@ -797,7 +801,7 @@ private fun sessionProgress(graph: S1AppGraph) = ProgressUseCases(graph.historyR
 /** Both visible entries load the same durable session and S3 gains before opening settings. */
 @Composable
 private fun S4ShareDestination(graph: S1AppGraph, id: SessionID, onBack: () -> Unit, onDone: () -> Unit) {
-    val loaded = remember(graph,id) { HistoryUiState(graph.history,null,graph.students,sessionProgress(graph),graph.zone) }
+    val loaded = remember(graph,id) { HistoryUiState(graph.history,null,graph.students,sessionProgress(graph),graph.zone,graph.exerciseRepository) }
     var report by remember(graph,id) { mutableStateOf<com.ignacioli.finecoach.features.share.ShareReportState?>(null) }
     val context = LocalContext.current
     val files = com.ignacioli.finecoach.platform.files.rememberShareReportFiles(context)
@@ -809,7 +813,7 @@ private fun S4ShareDestination(graph: S1AppGraph, id: SessionID, onBack: () -> U
         if (loaded.error == null && loaded.studentName.isNotBlank()) loaded.detail?.let { detail ->
             report = com.ignacioli.finecoach.features.share.ShareReportState(
                 com.ignacioli.finecoach.core.domain.training.CompletedSession.make(detail.content.toDomain().session,NormalizedName.parse(loaded.studentName)),
-                loaded.gains,graph.exerciseRepository.browseMetadata)
+                loaded.gains,loaded.exerciseMetadata.ifEmpty { graph.exerciseRepository.browseMetadata },loaded.exercisePreferences)
         }
     }
     val state=report

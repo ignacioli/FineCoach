@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.reporting.*
 import com.ignacioli.finecoach.core.application.ExerciseCatalogMetadata
+import com.ignacioli.finecoach.core.application.ExercisePreferenceRecord
 import com.ignacioli.finecoach.core.domain.common.StableExerciseID
 import com.ignacioli.finecoach.core.domain.training.CompletedSession
 import com.ignacioli.finecoach.core.domain.progress.SessionGains
@@ -14,7 +15,8 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 
 class ShareReportState(private val completed: CompletedSession, val gains: SessionGains,
-    private val catalog: Map<StableExerciseID, ExerciseCatalogMetadata> = emptyMap()) {
+    private val catalog: Map<StableExerciseID, ExerciseCatalogMetadata> = emptyMap(),
+    private val preferences: Map<StableExerciseID, ExercisePreferenceRecord> = emptyMap()) {
     var selection by mutableStateOf(ShareReportSelection())
     var preview by mutableStateOf(false)
     var busy by mutableStateOf(false); private set
@@ -28,7 +30,7 @@ class ShareReportState(private val completed: CompletedSession, val gains: Sessi
         }
     fun outcome(context: Context): String? = outcomeRes?.let(context::getString)
     val dto get() = dto(Locale.getDefault())
-    fun dto(locale: Locale = Locale.getDefault()) = ShareReportPolicy.makeDTO(completed, selection, gains, catalog, locale)
+    fun dto(locale: Locale = Locale.getDefault()) = ShareReportPolicy.makeDTO(completed, selection, gains, catalog, locale, preferences)
     suspend fun share(cache: File, renderer: ShareReportRenderer, files: ShareReportFiles, locale: Locale = Locale.getDefault()) {
         if (busy) return
         busy = true; outcomeRes = null

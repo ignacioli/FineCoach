@@ -1,5 +1,6 @@
 package com.ignacioli.finecoach.features.session
 import com.ignacioli.finecoach.core.presentation.AppLocale
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Alignment
@@ -119,10 +120,14 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
                 if (content.exercises.isEmpty()) FcText(stringResource(R.string.session_empty_hint), Modifier.testTag("session-empty-hint"),
                     style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
                 if (content.session.durationNeedsReview) FcButton(stringResource(R.string.session_review_duration), Modifier.testTag("session-review-duration"), !state.busy) { review = true }
+                val catalogMetadata = exercises.metadata.ifEmpty { rememberExerciseCatalogMetadata() }
                 val axis = (content.sections.map { it.orderIndex to it } + content.exercises.filter { it.sectionID == null }.map { it.orderIndex to it }).sortedBy { it.first }
                 val deleteLabel = stringResource(R.string.common_delete)
                 val moveSectionLabel = stringResource(R.string.session_move_to_section)
                 @Composable fun exercise(row: SessionExerciseRecord) {
+                    val resolvedExerciseName = ExerciseDisplayNameResolver.resolve(
+                        row.sourceKind, row.sourceID, row.displayNameSnapshot, catalogMetadata, exercises.preferences, locale,
+                    )
                     Column(Modifier.fillMaxWidth()) {
                     val exerciseTag = "session-exercise-${row.sessionExerciseID.value}"
                     SessionSwipeRow("$exerciseTag-swipe", revealed == exerciseTag, !state.busy, { revealed = if (it) exerciseTag else null },
@@ -133,7 +138,7 @@ fun ActiveSessionScreen(state: ActiveSessionUiState, id: SessionID, exercises: E
                             })
                             if (content.sections.isNotEmpty()) add(SessionSwipeAction(moveSectionLabel, "session-exercise-move") { moving = row.sessionExerciseID })
                         }) {
-                        SessionExerciseHeader(row, state.previous[row.sessionExerciseID], state.previousCounts[row.sessionExerciseID] ?: 0, editor?.sessionExerciseID == row.sessionExerciseID, !state.busy) { openEditor(row) }
+                        SessionExerciseHeader(row, state.previous[row.sessionExerciseID], state.previousCounts[row.sessionExerciseID] ?: 0, editor?.sessionExerciseID == row.sessionExerciseID, !state.busy, resolvedExerciseName) { openEditor(row) }
                     }
                     row.sets.sortedBy { it.orderIndex }.forEachIndexed { index, set ->
                         val deleted = state.deleted

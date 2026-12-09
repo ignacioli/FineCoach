@@ -671,4 +671,33 @@
     <string name="insights_baseline_min_assist">Min assist %1$s</string>
     <string name="insights_baseline_longest">Longest %1$s</string>
     <string name="insights_label_separator">", "</string>
+
+    <!-- Exercise Library & Picker -->
+    <string name="exercise_add_custom">+ Custom</string>
+    <string name="exercise_search_placeholder">Search exercises</string>
+    <string name="exercise_filter">Filter</string>
+    <string name="exercise_filtered">Filtered</string>
+    <string name="exercise_equipment">Equipment</string>
+    <string name="exercise_show_hidden">Show Hidden</string>
+    <string name="exercise_recent">Recent</string>
+    <string name="exercise_section_custom">Custom</string>
+    <string name="exercise_section_uncategorized">Uncategorized</string>
+    <string name="exercise_kind_built_in">Built-in</string>
+    <string name="exercise_secondary_format">Secondary: %1$s</string>
+    <string name="exercise_hidden_tag">Hidden</string>
+    <string name="exercise_session_only">This Session Only</string>
+    <string name="exercise_save_to_library">Save to Library</string>
+    <string name="exercise_favorite">Favorite</string>
+    <string name="exercise_hide">Hide</string>
+    <string name="exercise_assisted">Assisted</string>
+    <string name="exercise_unilateral">Unilateral</string>
+    <string name="exercise_new">New Exercise</string>
+    <string name="exercise_edit">Edit Exercise</string>
+    <string name="exercise_name">Exercise Name</string>
+    <string name="exercise_archive_custom">Hide Custom Exercise</string>
+    <string name="exercise_restore_custom">Restore Custom Exercise</string>
+    <string name="exercise_error_conflict">Name already exists. Enter a different name.</string>
+    <string name="exercise_error_empty_name">Enter a name.</string>
+    <string name="exercise_error_stale_revision">Data has changed. Reload and try again.</string>
+    <string name="exercise_error_generic">Couldn\'t complete that. Check your input and try again.</string>
 </resources>

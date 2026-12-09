@@ -18,10 +18,8 @@ internal object HardcodedChineseScanner {
     private val cjk = Regex("[\\u4e00-\\u9fff]")
     private val pureLogCall = Regex("^\\s*(?:android\\.util\\.)?Log\\.(?:v|d|i|w|e|wtf)\\s*\\(.*\\)\\s*;?\\s*$")
 
-    // Phase 4 (pending migration)
-    val phase4Prefixes = listOf(
-        "features/exercises/",
-    )
+    // Phase 4 (migrated)
+    val phase4Prefixes = emptyList<String>()
 
     // Phase 5 (pending migration)
     val phase5Prefixes = listOf(

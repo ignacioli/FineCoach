@@ -13,11 +13,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
+import com.ignacioli.finecoach.core.presentation.AppLocale
 import com.ignacioli.finecoach.designsystem.*
 import kotlinx.coroutines.launch
 
@@ -64,11 +66,13 @@ fun ExercisePicker(
         state.reload(query, studentID = studentID, recentEnabled = !isTemplateContext)
     }
 
-    FcBottomSheet("添加动作", onDismiss = { if (!state.busy) onDismiss() }, modifier = Modifier.testTag(if (onTemplate != null) "conformance:Sheet" else "exercise-picker"), skipPartiallyExpanded = true, panelFlow = onTemplate != null) {
+    val libraryTabTitle = stringResource(R.string.session_tab_library)
+    val templateTabTitle = stringResource(R.string.session_tab_template)
+    FcBottomSheet(stringResource(R.string.session_add_exercise_button), onDismiss = { if (!state.busy) onDismiss() }, modifier = Modifier.testTag(if (onTemplate != null) "conformance:Sheet" else "exercise-picker"), skipPartiallyExpanded = true, panelFlow = onTemplate != null) {
 Column(Modifier.fillMaxWidth().weight(1f, fill = false).then(if (onTemplate != null) Modifier.testTag("exercise-picker") else Modifier), verticalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
 if (onTemplate != null) Row(Modifier.fillMaxWidth().padding(horizontal = FcSpacing.space4).testTag("session-add-tabs"), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-    FcFilterChip("动作库", true, Modifier.testTag("session-add-library"), visualModifier = Modifier.testTag("conformance:Tab · 动作库")) {}
-    FcFilterChip("从模板", false, Modifier.testTag("session-apply-template"), visualModifier = Modifier.testTag("conformance:Tab · 从模板"), onClick = onTemplate)
+    FcFilterChip(libraryTabTitle, true, Modifier.testTag("session-add-library"), visualModifier = Modifier.testTag("conformance:Tab · $libraryTabTitle")) {}
+    FcFilterChip(templateTabTitle, false, Modifier.testTag("session-apply-template"), visualModifier = Modifier.testTag("conformance:Tab · $templateTabTitle"), onClick = onTemplate)
 }
 LazyColumn(Modifier.fillMaxWidth().imePadding().then(if (onTemplate != null) Modifier.weight(1f, fill = false) else Modifier.heightIn(max = FcComponentMetrics.row * 7))
             .testTag("exercise-picker-content"), state = listState) {
@@ -91,7 +95,7 @@ LazyColumn(Modifier.fillMaxWidth().imePadding().then(if (onTemplate != null) Mod
             Spacer(Modifier.height(FcSpacing.space2))
         }
         if (state.catalogUnavailable) item("catalog-error") {
-            FcListRow("动作库暂不可用", Modifier.testTag("exercise-catalog-unavailable"))
+            FcListRow(stringResource(R.string.resources_exercises_unavailable), Modifier.testTag("exercise-catalog-unavailable"))
             Spacer(Modifier.height(FcSpacing.space2))
         }
         state.error?.let { error -> item("error") {
@@ -99,13 +103,13 @@ LazyColumn(Modifier.fillMaxWidth().imePadding().then(if (onTemplate != null) Mod
             Spacer(Modifier.height(FcSpacing.space2))
         } }
         item("session-only") {
-            FcButton("仅本节使用", Modifier.testTag("exercise-session-only"), !state.busy && query.isNotBlank()) {
+            FcButton(stringResource(R.string.exercise_session_only), Modifier.testTag("exercise-session-only"), !state.busy && query.isNotBlank()) {
                 scope.launch { state.perform({ onSelect(ExerciseSelection(query.trim(), mode, ExerciseSourceKind.sessionOnly, null)) }) { onDismiss() } }
             }
             Spacer(Modifier.height(FcSpacing.space2))
         }
         item("create-library") {
-            FcSecondaryButton("加入动作库", Modifier.testTag("exercise-create-library"), !state.busy && query.isNotBlank()) {
+            FcSecondaryButton(stringResource(R.string.exercise_save_to_library), Modifier.testTag("exercise-create-library"), !state.busy && query.isNotBlank()) {
                 scope.launch {
                     // Explicit library creation is durable independently of the consuming feature.
                     state.createLibraryExercise(query, mode)
@@ -114,7 +118,7 @@ LazyColumn(Modifier.fillMaxWidth().imePadding().then(if (onTemplate != null) Mod
             Spacer(Modifier.height(FcSpacing.space2))
         }
         item("cancel") {
-            FcSecondaryButton("取消", Modifier.testTag("exercise-picker-cancel"), !state.busy, onDismiss)
+            FcSecondaryButton(stringResource(R.string.common_cancel), Modifier.testTag("exercise-picker-cancel"), !state.busy, onDismiss)
         }
         }
     }
@@ -126,24 +130,27 @@ LazyColumn(Modifier.fillMaxWidth().imePadding().then(if (onTemplate != null) Mod
 @Composable
 private fun ExerciseSearchRow(query: String, onQuery: (String) -> Unit, active: Boolean,
     searchTag: String, prefix: String, showFilters: Boolean = true, onFilters: () -> Unit) {
+    val filteredDescription = if (active) stringResource(R.string.exercise_filtered) else ""
     Row(Modifier.fillMaxWidth().testTag("$prefix-search-row"), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-        FcSearchField("搜索动作", query, onQuery, Modifier.weight(1f).testTag(searchTag),
+        FcSearchField(stringResource(R.string.exercise_search_placeholder), query, onQuery, Modifier.weight(1f).testTag(searchTag),
             visualModifier = if (prefix == "exercise-library" || prefix == "exercise-picker") Modifier.testTag("conformance:Search") else Modifier)
-        if (showFilters) FcTitleIconButton("筛选", painterResource(if (active) R.drawable.ic_ms_filter_alt_filled else R.drawable.ic_ms_filter_alt),
-            Modifier.testTag("$prefix-filter").semantics { stateDescription = if (active) "已筛选" else "" },
+        if (showFilters) FcTitleIconButton(stringResource(R.string.exercise_filter), painterResource(if (active) R.drawable.ic_ms_filter_alt_filled else R.drawable.ic_ms_filter_alt),
+            Modifier.testTag("$prefix-filter").semantics { stateDescription = filteredDescription },
             visualModifier = if (prefix == "exercise-library" || prefix == "exercise-picker") Modifier.testTag("conformance:icon / filter") else Modifier, onClick = onFilters)
     }
 }
 
 @Composable
 private fun ExerciseMuscleChips(muscle: String?, onMuscle: (String?) -> Unit, prefix: String) {
+    val locale = AppLocale.currentLocale()
     Row(Modifier.fillMaxWidth().testTag("$prefix-muscles").horizontalScroll(rememberScrollState())
         .then(if (prefix == "exercise-library" || prefix == "exercise-picker") Modifier.padding(horizontal = FcSpacing.space4) else Modifier),
         horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-        FcFilterChip("全部", muscle == null, Modifier.testTag("$prefix-muscle-all"),
+        FcFilterChip(stringResource(R.string.common_all), muscle == null, Modifier.testTag("$prefix-muscle-all"),
             visualModifier = if (prefix == "exercise-library" || prefix == "exercise-picker") Modifier.testTag("conformance:Chip") else Modifier) { onMuscle(null) }
         ExerciseBrowse.muscles.forEach { value ->
-            FcFilterChip(value, muscle == value, Modifier.testTag("$prefix-muscle-$value"),
+            val label = BodyPart.fromCatalogLabel(value)?.localizedLabel(locale) ?: value
+            FcFilterChip(label, muscle == value, Modifier.testTag("$prefix-muscle-$value"),
                 visualModifier = if (prefix == "exercise-library" || prefix == "exercise-picker") Modifier.testTag("conformance:Chip") else Modifier) { onMuscle(value) }
         }
     }
@@ -152,25 +159,28 @@ private fun ExerciseMuscleChips(muscle: String?, onMuscle: (String?) -> Unit, pr
 @Composable
 private fun ExerciseFilterSheet(equipment: String?, onEquipment: (String?) -> Unit, hidden: Boolean?,
     onHidden: (Boolean) -> Unit, prefix: String, onDismiss: () -> Unit) {
-    FcBottomSheet("筛选", onDismiss, Modifier.testTag("$prefix-filter-sheet"), skipPartiallyExpanded = true) {
+    val locale = AppLocale.currentLocale()
+    FcBottomSheet(stringResource(R.string.exercise_filter), onDismiss, Modifier.testTag("$prefix-filter-sheet"), skipPartiallyExpanded = true) {
         Column(Modifier.fillMaxWidth().heightIn(max = FcComponentMetrics.row * 7)
             .verticalScroll(rememberScrollState()).testTag("$prefix-filter-content"),
             verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-            FcSectionLabel("器械")
+            FcSectionLabel(stringResource(R.string.exercise_equipment))
             FlowRow(Modifier.fillMaxWidth().testTag("$prefix-equipment"), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-                FcFilterChip("全部", equipment == null, Modifier.testTag("$prefix-equipment-all")) { onEquipment(null) }
+                FcFilterChip(stringResource(R.string.common_all), equipment == null, Modifier.testTag("$prefix-equipment-all")) { onEquipment(null) }
                 ExerciseBrowse.equipment.forEach { value ->
-                    FcFilterChip(value, equipment == value, Modifier.testTag("$prefix-equipment-$value")) { onEquipment(value) }
+                    val label = EquipmentClass.fromCatalogLabel(value)?.localizedLabel(locale) ?: value
+                    FcFilterChip(label, equipment == value, Modifier.testTag("$prefix-equipment-$value")) { onEquipment(value) }
                 }
             }
             if (hidden != null) {
+                val showHiddenLabel = stringResource(R.string.exercise_show_hidden)
                 FcListRowDivider()
-                FcLabelValueRow("显示已隐藏", trailingControl = true) {
-                    FcToggle("显示已隐藏", hidden, onHidden, Modifier.testTag("exercise-show-hidden"))
+                FcLabelValueRow(showHiddenLabel, trailingControl = true) {
+                    FcToggle(showHiddenLabel, hidden, onHidden, Modifier.testTag("exercise-show-hidden"))
                 }
 
             }
-            FcLinkButton("完成", Modifier.fillMaxWidth().testTag("$prefix-filter-done"), onClick = onDismiss)
+            FcLinkButton(stringResource(R.string.common_done), Modifier.fillMaxWidth().testTag("$prefix-filter-done"), onClick = onDismiss)
         }
     }
 }
@@ -185,10 +195,10 @@ private fun LazyListScope.exerciseBrowseRows(state: ExerciseUiState, query: Stri
     state.historyError?.let { error -> item("$prefix-history-error") {
         Column(contentModifier) { FcListRow(exerciseErrorTitle(error), Modifier.testTag("$prefix-history-error")) }
     } }
-    fun addSection(key: String, title: String, tag: String, entries: List<ExerciseRecord>, tagForRow: (ExerciseRecord) -> String) {
+    fun addSection(key: String, titleProvider: @Composable () -> String, tag: String, entries: List<ExerciseRecord>, tagForRow: (ExerciseRecord) -> String) {
         item("$prefix-$key-header") {
             Column(Modifier.fillMaxWidth().then(contentModifier)) {
-                FcSectionLabel(title, Modifier.testTag(tag))
+                FcSectionLabel(titleProvider(), Modifier.testTag(tag))
                 Spacer(Modifier.height(FcSpacing.space2))
                 FcListRowDivider(divider)
             }
@@ -203,27 +213,36 @@ private fun LazyListScope.exerciseBrowseRows(state: ExerciseUiState, query: Stri
         item("$prefix-$key-footer") { Spacer(Modifier.height(FcSpacing.space4)) }
     }
     if (showRecent && ExerciseBrowse.showsRecent(query, muscle, equipment, recent)) {
-        addSection("recent", "最近练过", "$prefix-recent", recent) { "$prefix-recent-${it.exerciseID.value}" }
+        addSection("recent", { stringResource(R.string.exercise_recent) }, "$prefix-recent", recent) { "$prefix-recent-${it.exerciseID.value}" }
     }
     state.sections(muscle, equipment).forEach { section ->
-        addSection("section-${section.id}", "${section.title} · ${section.entries.size}", "$prefix-section-${section.id}", section.entries, rowTag)
+        addSection("section-${section.id}", {
+            val locale = AppLocale.currentLocale()
+            val title = when (section.id) {
+                "custom" -> stringResource(R.string.exercise_section_custom)
+                "uncategorized" -> stringResource(R.string.exercise_section_uncategorized)
+                else -> BodyPart.fromCatalogLabel(section.id)?.localizedLabel(locale) ?: section.id
+            }
+            "$title · ${section.entries.size}"
+        }, "$prefix-section-${section.id}", section.entries, rowTag)
     }
 }
 
 @Composable
 private fun ExerciseBrowseRow(state: ExerciseUiState, item: ExerciseRecord, tag: String, enabled: Boolean,
     library: Boolean, onClick: (ExerciseRecord) -> Unit) {
+    val locale = AppLocale.currentLocale()
     val icon = state.metadata[item.exerciseID].takeIf { item.kind == ExerciseKind.builtIn }?.let {
         FcEquipmentIcon.icon(it.equipmentClass, it.primaryMuscleGroup)
     }
-    FcListRow(state.selection(item).name, Modifier.testTag(tag), subtitle = state.subtitle(item),
+    FcListRow(state.selection(item, locale).name, Modifier.testTag(tag), subtitle = state.subtitle(item),
         leading = state.metadata[item.exerciseID].takeIf { item.kind == ExerciseKind.builtIn }?.let { facet ->
             FcEquipmentIcon.icon(facet.equipmentClass, facet.primaryMuscleGroup)?.let { painterResource(it.drawable) }
         }, reservesLeading = true, favorite = state.preference(item.exerciseID).isFavorite,
         exerciseLibrary = library,
         leadingModifier = if (library && icon != null) Modifier.testTag("conformance:icon / ${icon.name.replace('_', '-')}") else Modifier,
         disclosureVisualTag = if (library) "conformance:›" else null,
-        mode = if (enabled) FcRowMode.Action { onClick(item) } else FcRowMode.Unavailable("保存中"))
+        mode = if (enabled) FcRowMode.Action { onClick(item) } else FcRowMode.Unavailable(stringResource(R.string.ds_save_saving)))
 }
 
 @Composable
@@ -256,7 +275,7 @@ fun ExerciseLibraryScreen(state: ExerciseUiState, onBack: () -> Unit) {
     val listState = rememberLazyListState()
     LaunchedEffect(query, muscle, equipment, hidden) { listState.scrollToItem(0) }
     FcPlatformShell(onBack) {
-        FcPageHeader("动作库", onBack = onBack, tag = "exercise-library", backVisualTag = "conformance:Back", trailingTitle = "＋ 自定义", onTrailing = { creating = true })
+        FcPageHeader(stringResource(R.string.resources_exercises_title), onBack = onBack, tag = "exercise-library", backVisualTag = "conformance:Back", trailingTitle = stringResource(R.string.exercise_add_custom), onTrailing = { creating = true })
         Spacer(Modifier.height(FcSpacing.space4))
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             LazyColumn(Modifier.requiredWidth(maxWidth + FcSpacing.space8).imePadding().testTag("exercise-library-content"), state = listState) {
@@ -271,7 +290,7 @@ fun ExerciseLibraryScreen(state: ExerciseUiState, onBack: () -> Unit) {
                     Spacer(Modifier.height(FcSpacing.space4))
                 }
                 if (state.catalogUnavailable) item("catalog-error") {
-                    Column(Modifier.padding(horizontal = FcSpacing.space4)) { FcListRow("动作库暂不可用", Modifier.testTag("exercise-catalog-unavailable")) }
+                    Column(Modifier.padding(horizontal = FcSpacing.space4)) { FcListRow(stringResource(R.string.resources_exercises_unavailable), Modifier.testTag("exercise-catalog-unavailable")) }
                 }
                 state.error?.let { error -> item("error") {
                     Column(Modifier.padding(horizontal = FcSpacing.space4)) { FcListRow(exerciseErrorTitle(error), Modifier.testTag("exercise-error")) }
@@ -287,6 +306,7 @@ fun ExerciseLibraryScreen(state: ExerciseUiState, onBack: () -> Unit) {
             state.openPreferenceID = item.exerciseID
             onDispose { state.openPreferenceID = null }
         }
+        val locale = AppLocale.currentLocale()
         val p = state.preference(item.exerciseID)
         val unilateral = p.isUnilateral ?: (state.metadata[item.exerciseID]?.isUnilateralByDefault ?: false)
         fun update(command: UpdateExercisePreferenceCommand) {
@@ -299,29 +319,33 @@ fun ExerciseLibraryScreen(state: ExerciseUiState, onBack: () -> Unit) {
         fun command(favorite: Boolean = p.isFavorite, isHidden: Boolean = p.isHidden,
             assisted: Boolean = p.isAssisted, unilateral: Boolean? = p.isUnilateral) =
             UpdateExercisePreferenceCommand(item.exerciseID, p.alias, favorite, isHidden, assisted, unilateral)
-        FcBottomSheet(p.alias ?: item.canonicalName, { options = null },
+        val favoriteLabel = stringResource(R.string.exercise_favorite)
+        val hideLabel = stringResource(R.string.exercise_hide)
+        val assistedLabel = stringResource(R.string.exercise_assisted)
+        val unilateralLabel = stringResource(R.string.exercise_unilateral)
+        FcBottomSheet(state.displayName(item, locale), { options = null },
             subtitle = state.subtitle(item), skipPartiallyExpanded = true) {
             Column(Modifier.fillMaxWidth().imePadding().heightIn(max = FcComponentMetrics.row * 7)
                 .verticalScroll(rememberScrollState()).testTag("exercise-options-content")) {
                 FcListRowDivider()
-                FcLabelValueRow("收藏", Modifier.testTag("exercise-favorite-row"), trailingControl = true) {
-                    FcToggle("收藏", p.isFavorite, { update(command(favorite = it)) }, Modifier.testTag("exercise-favorite"), !state.busy)
+                FcLabelValueRow(favoriteLabel, Modifier.testTag("exercise-favorite-row"), trailingControl = true) {
+                    FcToggle(favoriteLabel, p.isFavorite, { update(command(favorite = it)) }, Modifier.testTag("exercise-favorite"), !state.busy)
                 }
                 FcListRowDivider()
-                FcLabelValueRow("隐藏", Modifier.testTag("exercise-hide-row"), trailingControl = true) {
-                    FcToggle("隐藏", p.isHidden, { update(command(isHidden = it)) }, Modifier.testTag("exercise-hide"), !state.busy)
+                FcLabelValueRow(hideLabel, Modifier.testTag("exercise-hide-row"), trailingControl = true) {
+                    FcToggle(hideLabel, p.isHidden, { update(command(isHidden = it)) }, Modifier.testTag("exercise-hide"), !state.busy)
                 }
                 FcListRowDivider()
-                FcLabelValueRow("辅助器械", Modifier.testTag("exercise-assisted-row"), trailingControl = true) {
-                    FcToggle("辅助器械", p.isAssisted, { update(command(assisted = it)) }, Modifier.testTag("exercise-assisted"), !state.busy)
+                FcLabelValueRow(assistedLabel, Modifier.testTag("exercise-assisted-row"), trailingControl = true) {
+                    FcToggle(assistedLabel, p.isAssisted, { update(command(assisted = it)) }, Modifier.testTag("exercise-assisted"), !state.busy)
                 }
                 FcListRowDivider()
-                FcLabelValueRow("单侧动作", Modifier.testTag("exercise-unilateral-row"), trailingControl = true) {
-                    FcToggle("单侧动作", unilateral, { update(command(unilateral = it)) }, Modifier.testTag("exercise-unilateral"), !state.busy)
+                FcLabelValueRow(unilateralLabel, Modifier.testTag("exercise-unilateral-row"), trailingControl = true) {
+                    FcToggle(unilateralLabel, unilateral, { update(command(unilateral = it)) }, Modifier.testTag("exercise-unilateral"), !state.busy)
                 }
                 FcListRowDivider()
                 if (item.kind == ExerciseKind.custom) {
-                    FcActionRow("编辑动作", Modifier.testTag("exercise-edit"), enabled = !state.busy) { options = null; edit = item }
+                    FcActionRow(stringResource(R.string.exercise_edit), Modifier.testTag("exercise-edit"), enabled = !state.busy) { options = null; edit = item }
                     FcListRowDivider()
                 }
                 state.error?.let { FcListRow(exerciseErrorTitle(it), Modifier.testTag("exercise-options-error")) }
@@ -340,21 +364,21 @@ fun CustomExerciseEditor(state: ExerciseUiState, existing: ExerciseRecord?, onBa
     val back = { if (!state.busy) onBack() }
     BackHandler(onBack = back)
     FcPlatformShell(back) {
-        FcPageHeader(if (existing == null) "新建动作" else "编辑动作", onBack = back, tag = "exercise-editor")
+        FcPageHeader(stringResource(if (existing == null) R.string.exercise_new else R.string.exercise_edit), onBack = back, tag = "exercise-editor")
         Column(Modifier.fillMaxWidth().weight(1f).imePadding().verticalScroll(rememberScrollState()).testTag("exercise-editor-content"),
             verticalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
-            FcTextField("动作名称", name, { name = it }, Modifier.testTag("exercise-name"), enabled = active && !state.busy)
+            FcTextField(stringResource(R.string.exercise_name), name, { name = it }, Modifier.testTag("exercise-name"), enabled = active && !state.busy)
             ExerciseModePicker(mode, { mode = it }, active && !state.busy, "exercise-mode")
             state.error?.let { FcListRow(exerciseErrorTitle(it), Modifier.testTag("exercise-error")) }
-            FcButton("保存", Modifier.testTag("exercise-save"), active && !state.busy) {
+            FcButton(stringResource(R.string.common_save), Modifier.testTag("exercise-save"), active && !state.busy) {
                 scope.launch { state.saveCustomExercise(item, name, mode) { onBack() } }
             }
             item?.let { record ->
-                FcSecondaryButton(if (active) "隐藏自定义动作" else "恢复自定义动作", Modifier.testTag("exercise-archive"), !state.busy) {
+                FcSecondaryButton(stringResource(if (active) R.string.exercise_archive_custom else R.string.exercise_restore_custom), Modifier.testTag("exercise-archive"), !state.busy) {
                     scope.launch { state.setCustomExerciseArchived(record, active) { item = it } }
                 }
             }
-            FcSecondaryButton("取消", Modifier.testTag("exercise-editor-cancel"), !state.busy, back)
+            FcSecondaryButton(stringResource(R.string.common_cancel), Modifier.testTag("exercise-editor-cancel"), !state.busy, back)
         }
     }
 }

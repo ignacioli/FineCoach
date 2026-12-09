@@ -25,7 +25,7 @@ fun HistoryDetailScreen(state: HistoryUiState, id: SessionID, zone: ZoneId, onBa
             state.error?.let { FcListRow(stringResource(R.string.common_load_failed_retry), Modifier.testTag("history-detail-error")) }
             state.detail?.let { detail ->
                 val session = detail.content.session
-                HistoryRecordCard(detail, zone, state.studentName, state.gains)
+                HistoryRecordCard(detail, zone, state.studentName, state.gains, state.exercisePreferences)
                 if (detail.creditNote?.note == SessionCreditSettlementNote.noActivePackage) HistoryCaption(stringResource(R.string.history_no_active_package_note), Modifier.testTag("history-credit-note"))
                 Column(Modifier.fillMaxWidth().testTag("history-actions")) {
                     FcListRowDivider(Modifier.testTag("conformance:Divider"))

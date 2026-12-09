@@ -3,6 +3,8 @@ package com.ignacioli.finecoach.features.trends
 import android.content.Context
 import androidx.annotation.StringRes
 import com.ignacioli.finecoach.R
+import com.ignacioli.finecoach.core.application.ExerciseCatalogMetadata
+import com.ignacioli.finecoach.core.application.ExercisePreferenceRecord
 import com.ignacioli.finecoach.core.domain.common.RecordMode
 import com.ignacioli.finecoach.core.domain.common.StableExerciseID
 import com.ignacioli.finecoach.core.domain.progress.Comparison
@@ -11,6 +13,7 @@ import com.ignacioli.finecoach.core.domain.progress.SessionGains
 import com.ignacioli.finecoach.core.domain.training.CompletedSession
 import com.ignacioli.finecoach.core.domain.training.DecimalValue
 import com.ignacioli.finecoach.core.domain.training.DurationTextParser
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 import com.ignacioli.finecoach.core.presentation.LocaleDateFormatting
 import java.time.Instant
 import java.time.ZoneId
@@ -95,9 +98,11 @@ object TrendsPresentation {
         context?.getString(R.string.trends_volume_caption) ?: VOLUME_CAPTION
 
     fun content(sessions: List<CompletedSession>, assisted: Set<StableExerciseID>, zone: ZoneId,
-        selectedID: StableExerciseID?, metric: TrendMetric, locale: Locale = Locale.getDefault(), context: Context? = null): TrendsContent {
+        selectedID: StableExerciseID?, metric: TrendMetric, locale: Locale = Locale.getDefault(), context: Context? = null,
+        catalog: Map<StableExerciseID, ExerciseCatalogMetadata> = emptyMap(),
+        preferences: Map<StableExerciseID, ExercisePreferenceRecord> = emptyMap()): TrendsContent {
         val ordered = sessions.sortedWith(SessionGains.completedOrder)
-        val options = options(ordered, assisted)
+        val options = options(ordered, assisted, catalog, preferences, locale)
         val selected = options.firstOrNull { it.id == selectedID && (metric != TrendMetric.estimatedOneRepMax || it.mode == RecordMode.weightReps) }
             ?: options.firstOrNull { it.id == selectedID } ?: options.firstOrNull()
         val weightMode = selected?.mode == RecordMode.weightReps
@@ -137,12 +142,21 @@ object TrendsPresentation {
         )
     }
 
-    fun options(sessions: List<CompletedSession>, assisted: Set<StableExerciseID>): List<TrendExerciseOption> {
+    fun options(sessions: List<CompletedSession>, assisted: Set<StableExerciseID>,
+        catalog: Map<StableExerciseID, ExerciseCatalogMetadata> = emptyMap(),
+        preferences: Map<StableExerciseID, ExercisePreferenceRecord> = emptyMap(),
+        locale: Locale = Locale.getDefault()): List<TrendExerciseOption> {
         val seen = linkedSetOf<Pair<StableExerciseID, RecordMode>>()
         val rows = mutableListOf<TrendExerciseOption>()
         for (session in sessions) for (exercise in session.exercises) {
             val id = exercise.sourceID ?: continue
-            if (seen.add(id to exercise.recordModeSnapshot)) rows += TrendExerciseOption(id, exercise.displayNameSnapshot.value, exercise.recordModeSnapshot, id in assisted)
+            if (seen.add(id to exercise.recordModeSnapshot)) {
+                val resolvedName = ExerciseDisplayNameResolver.resolve(
+                    exercise.sourceKind, exercise.sourceID, exercise.displayNameSnapshot.value,
+                    catalog, preferences, locale,
+                )
+                rows += TrendExerciseOption(id, resolvedName, exercise.recordModeSnapshot, id in assisted)
+            }
         }
         return rows
     }

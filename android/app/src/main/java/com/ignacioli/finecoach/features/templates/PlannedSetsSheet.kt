@@ -11,13 +11,19 @@ import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.domain.training.*
+import com.ignacioli.finecoach.core.presentation.AppLocale
+import com.ignacioli.finecoach.core.presentation.ExerciseDisplayNameResolver
 import com.ignacioli.finecoach.designsystem.*
 import com.ignacioli.finecoach.features.exercises.exerciseErrorTitle
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun PlannedSetsSheet(state: TemplateUiState, row: TemplateExerciseRecord, onDismiss: () -> Unit) {
+internal fun PlannedSetsSheet(state: TemplateUiState, row: TemplateExerciseRecord, displayName: String? = null, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val locale = AppLocale.currentLocale()
+    val resolvedTitle = displayName ?: ExerciseDisplayNameResolver.resolve(
+        row.sourceKind, row.sourceID, row.displayNameSnapshot, rememberExerciseCatalogMetadata(), emptyMap(), locale,
+    )
     fun initial(record: TemplatePlannedSetRecord) = PlannedInput(record.weightValue?.toPlainString() ?: "",
         record.repetitionCount?.toPlainString() ?: "", record.durationSeconds?.toPlainString() ?: "",
         record.leftValue?.toPlainString() ?: "", record.rightValue?.toPlainString() ?: "", record.distanceValue?.toPlainString() ?: "",
@@ -30,7 +36,7 @@ internal fun PlannedSetsSheet(state: TemplateUiState, row: TemplateExerciseRecor
     var drafts by remember(row.templateExerciseID) { mutableStateOf(row.plannedSets.map(::initial)) }
     var editing by remember { mutableIntStateOf(-1) }
     var input by remember { mutableStateOf(blank()) }
-    FcBottomSheet(stringResource(R.string.planned_sets_title, row.displayNameSnapshot), { if (!state.busy) onDismiss() }, skipPartiallyExpanded = true) {
+    FcBottomSheet(stringResource(R.string.planned_sets_title, resolvedTitle), { if (!state.busy) onDismiss() }, skipPartiallyExpanded = true) {
         Column(Modifier.fillMaxWidth().heightIn(max = FcComponentMetrics.row * 8).imePadding()
             .verticalScroll(rememberScrollState()).testTag("planned-content"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
             drafts.forEachIndexed { index, _ ->

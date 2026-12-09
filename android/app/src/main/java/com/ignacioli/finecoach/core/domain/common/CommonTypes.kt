@@ -451,12 +451,16 @@ enum class BodyPart(
     fun displayName(locale: Locale = Locale.getDefault()): String =
         if (isSimplifiedChineseLocale(locale)) zhLabel else enLabel
 
+    fun localizedLabel(locale: Locale = Locale.getDefault()): String = displayName(locale)
+
     companion object {
         fun parse(raw: String): BodyPart =
             entries.firstOrNull { it.wireValue == raw } ?: throw IllegalArgumentException("Unknown BodyPart: $raw")
 
         fun fromLabel(raw: String?): BodyPart? =
             findEnumByLabel(raw, { it.wireValue }, { it.zhLabel }, { it.enLabel })
+
+        fun fromCatalogLabel(raw: String?): BodyPart? = fromLabel(raw)
     }
 }
 
@@ -482,6 +486,8 @@ enum class EquipmentClass(
     fun displayName(locale: Locale = Locale.getDefault()): String =
         if (isSimplifiedChineseLocale(locale)) zhLabel else enLabel
 
+    fun localizedLabel(locale: Locale = Locale.getDefault()): String = displayName(locale)
+
     companion object {
         fun parse(raw: String): EquipmentClass =
             entries.firstOrNull { it.wireValue == raw }
@@ -489,6 +495,27 @@ enum class EquipmentClass(
 
         fun fromLabel(raw: String?): EquipmentClass? =
             findEnumByLabel(raw, { it.wireValue }, { it.zhLabel }, { it.enLabel })
+
+        fun fromCatalogLabel(raw: String?): EquipmentClass? = fromLabel(raw)
+    }
+}
+
+enum class ExerciseSectionLabel(
+    val id: String,
+    val zhLabel: String,
+    val enLabel: String,
+) {
+    custom("custom", "自定义", "Custom"),
+    uncategorized("uncategorized", "未分类", "Uncategorized");
+
+    fun displayName(locale: Locale = Locale.getDefault()): String =
+        if (isSimplifiedChineseLocale(locale)) zhLabel else enLabel
+
+    companion object {
+        fun localizedTitle(id: String, locale: Locale = Locale.getDefault()): String =
+            entries.firstOrNull { it.id == id }?.displayName(locale)
+                ?: BodyPart.fromCatalogLabel(id)?.localizedLabel(locale)
+                ?: id
     }
 }
 
