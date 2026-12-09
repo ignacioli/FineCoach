@@ -599,6 +599,28 @@ Phase 6.5 人工审核（T063）发现 8 个核心界面需要结构调整，并
 - 千位分隔符（`3,840 kg`）本轮不引入，需要时另行决定。
 - 自动检查：`FineCoachTests/DesignSystem/NumberFormatScanTests.swift` 扫描 `Localizable.xcstrings` 的中文值和 `ios/FineCoachApp` 的 Swift 字符串，违反 N1、N3、N4、N7 时测试失败。违反的条数就是评分卡第 11 维「文案语气一致」的指标。
 
+### 13.1 英语（`en`）与日期格式扩展（2026-12-08）
+
+在保留上方中文 `N1`–`N8` 基线的基础上，双端英语输出、日期展示、双语时长解析与英文扫描遵循以下口径：
+
+| # | 规则（英语 `en` / 跨语言） | 正确 | 错误 |
+|---|---|---|---|
+| N1 | 数字与拉丁单位（`kg`、`lb`、`km`、`cm`、`in`）之间固定 1 个空格 | `120 kg`、`3.2 km`、`175 cm`、`265 lb`、`68.9 in` | `120kg`、`68.9in` |
+| N2 | 百分号紧跟数字 | `18%` | `18 %` |
+| N3 | 数值 + 计数单位使用正确单复数；短标签用 `min`/`s`/`sets`/`reps` | `1 set`、`12 sets`、`32 min`、`8 credits left`、`1 credit left`、`20 reps` | `12sets`、`1 credits left` |
+| N4 | 「重量 × 次数」：`×` 两侧各 1 个空格，次数后不加 `reps` | `120 kg × 8`、`L 8 kg / R 9 kg × 10`、`8 kg each × 10`、`10 kg (bilateral) × 8` | `120 kg × 8 reps`、`120kg×8` |
+| N5 | 只记次数的一组写 `rep` / `reps` | `20 reps`、`1 rep` | `20`、`20reps` |
+| N6 | 组记录写 `m` / `s`；整节总结编辑写 `h` / `m`；计时器 `mm:ss` 不变；有氧用 `Speed` / `Level` | `5m 30s`、`5m`、`30s`；`12h 5m`、`2h`、`55m`；`32:00`；`Speed 8.5`、`Level 5` | `5m30s`（展示态）、`330s` |
+| N7 | 课包余额统一用 `credit` / `credits`，不用 `session` 混淆课堂记录 | `8 credits left`、`1 credit left` | `8 sessions left` |
+| N8 | 并列项用两侧各 1 个空格的 `·` 分隔 | `20m · 3.2 km · Level 5` | `20m·3.2km` |
+| N9 | 日期与星期：中文 `M月d日 · EEE`、`yyyy年M月d日`；英文用系统 Locale 感知 skeleton，禁止硬编码 `zh_CN` 或 `"M月d日"` | `MMM d · EEE`、`MMM d, yyyy`、`MMMM yyyy`、`EEE` | 硬编码 `"M月d日"` |
+
+双语时长输入与英文扫描契约：
+- `DurationTextParser` 组时长（`parseSeconds`）：同时接受 `5 分 30 秒` / `5m 30s` / `5m30s` / `5 分` / `5m` / `30 秒` / `30s` / 纯数字秒（含允许的小数）；禁止中英混合（如 `5分30s`）。
+- `DurationTextParser` 整节时长（`parseSessionDurationSeconds`）：同时接受 `1 小时 12 分` / `1h 12m` / `1h12m` / `2 小时` / `2h` / `55 分` / `55 分钟` / `55m` / 纯整数分钟。
+- 编辑态格式化（`formatForEditing` / `formatSessionDurationForEditing`）：按传入 `Locale` 输出中文或英文形式（默认随系统当前 `Locale`）。
+- 英文自动扫描（`NumberFormatScanTests`）：同步扫描 `Localizable.xcstrings` 的 `zh-Hans` 与 `en` 两个值域及 `ios/FineCoachApp/**/*.swift`（排除注释与 `DebugSeed`）；在保留中文规则的基础上增加 `N1` 英文单位紧跟检测（`numberEnd + #"(?:kg|lb|km|cm|in)(?![A-Za-z])"#`，带空格的 `"1 in 3"` 不误报）、`N3_en` 缺空格检测（`numberEnd + #"(?:sets?|reps?|credits?)(?![A-Za-z])"#`）、`N4_en` 乘号后多余 `reps?`（`×\s*` + `numberEnd` + `\s*reps?\b`）与 `N7_en` 误用 `sessions?\s+left`。
+
 同步记录（2026-10-14）：
 - 代码：`TrainingSetDisplayFormatting`（组行、分享报告和档案查看器共用）、`DurationTextParser.formatForEditing`、趋势页、分享报告的训练容量、课程总结时长（原来显示原始秒数「时长 3245 秒」，现在和训练历史一样显示「时长 54 分钟」），以及 `Localizable.xcstrings` 里的 7 个文案。
 - Penpot「M1-B G5 Design」：两页共 64 处文字按本节改写（Foundations 50 处，M2 G7 Design 14 处）。M2-03 里教练手写的备注「第一次做到 90kg × 8」属于用户输入内容，保持原样。学员列表 3 个画板的「课包剩余 8 课时」变长后向左移，与「›」保持 8 pt 间距。
