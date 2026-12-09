@@ -4,8 +4,10 @@ import com.ignacioli.finecoach.core.domain.common.CoursePackageID
 import com.ignacioli.finecoach.core.domain.common.CoursePackageStatus
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.common.ValidatedText
+import com.ignacioli.finecoach.core.domain.common.isSimplifiedChineseLocale
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Locale
 
 /**
  * Pure course-package value (FR-009/FR-012/FR-013).
@@ -39,9 +41,12 @@ data class CoursePackage(
      * (`CoursePackage.swift:62-72`).
      */
     val displayName: String
-        get() = name?.takeIf { !it.isEmpty }?.value
-            ?: startDate?.let { "课包 · $it" }
-            ?: "课包"
+        get() = displayName(Locale.getDefault())
+
+    fun displayName(locale: Locale): String =
+        name?.takeIf { !it.isEmpty }?.value
+            ?: startDate?.let { if (isSimplifiedChineseLocale(locale)) "课包 · $it" else "Package · $it" }
+            ?: if (isSimplifiedChineseLocale(locale)) "课包" else "Package"
 
     /**
      * Ends this package while retaining its history (`CoursePackage.swift:74-93`).

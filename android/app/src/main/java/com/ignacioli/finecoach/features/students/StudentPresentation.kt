@@ -1,5 +1,11 @@
 package com.ignacioli.finecoach.features.students
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.ApplicationError
 import com.ignacioli.finecoach.core.application.ApplicationErrorCode
 import com.ignacioli.finecoach.core.domain.common.BodyPart
@@ -7,11 +13,13 @@ import com.ignacioli.finecoach.core.domain.common.NormalizedName
 import com.ignacioli.finecoach.core.domain.common.SessionID
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.common.StudentSex
-import com.ignacioli.finecoach.designsystem.FcBodyParts
+import com.ignacioli.finecoach.core.presentation.AppLocale
+import com.ignacioli.finecoach.core.presentation.LocaleDateFormatting
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 object StudentTestTags {
     const val STUDENT_LIST_ROOT = "studentList.root"
@@ -110,12 +118,26 @@ object StudentTestTags {
 }
 
 object StudentSexPresentation {
-    fun title(sex: StudentSex): String = when (sex) {
-        StudentSex.male -> "男"
-        StudentSex.female -> "女"
-        StudentSex.other -> "其他"
-        StudentSex.undisclosed -> "不透露"
-    }
+    @Composable
+    fun title(sex: StudentSex): String = stringResource(
+        when (sex) {
+            StudentSex.male -> R.string.student_sex_male
+            StudentSex.female -> R.string.student_sex_female
+            StudentSex.other -> R.string.student_sex_other
+            StudentSex.undisclosed -> R.string.student_sex_undisclosed
+        },
+    )
+
+    fun title(sex: StudentSex, locale: Locale): String = sex.displayName(locale)
+}
+
+enum class StudentUiErrorKind(@StringRes val resId: Int) {
+    Generic(R.string.student_error_generic),
+    NameRequired(R.string.student_error_name_required),
+    SexRequired(R.string.student_error_sex_required),
+    TextTooLong(R.string.student_error_text_too_long),
+    DeleteNameMismatch(R.string.student_error_delete_name_mismatch),
+    DeleteAppointmentsLoad(R.string.student_error_delete_appointments_load),
 }
 
 data class StudentInProgressSummary(
@@ -137,78 +159,112 @@ data class StudentRecentSessionSummary(
 )
 
 object StudentPresentation {
-    const val GENERIC_ERROR = "没有完成，再试一次。"
-    const val NAME_REQUIRED_ERROR = "还没填写显示名称"
-    const val SEX_REQUIRED_ERROR = "还没选择性别"
-    const val TEXT_TOO_LONG_ERROR = "输入内容过长，请精简后再试。"
-    const val DELETE_NAME_MISMATCH_ERROR = "显示名称不匹配"
+    const val GENERIC_ERROR = "Couldn't complete that. Try again."
+    const val NAME_REQUIRED_ERROR = "Enter a student name."
+    const val SEX_REQUIRED_ERROR = "Select a sex."
+    const val TEXT_TOO_LONG_ERROR = "Text is too long. Shorten it and try again."
+    const val DELETE_NAME_MISMATCH_ERROR = "Display name doesn't match."
+    const val DELETE_APPOINTMENTS_LOAD_ERROR = "Couldn't load affected appointments. Try again."
 
-    fun joinedBodyParts(parts: Set<BodyPart>, separator: String = "、"): String? {
+    fun errorKind(error: ApplicationError): StudentUiErrorKind = when (error.code) {
+        ApplicationErrorCode.emptyText -> StudentUiErrorKind.NameRequired
+        ApplicationErrorCode.textTooLong -> StudentUiErrorKind.TextTooLong
+        else -> StudentUiErrorKind.Generic
+    }
+
+    fun joinedBodyParts(
+        parts: Set<BodyPart>,
+        locale: Locale,
+        separator: String = if (AppLocale.isSimplifiedChinese(locale)) "、" else ", ",
+    ): String? {
         if (parts.isEmpty()) return null
         return BodyPart.entries
             .filter { it in parts }
-            .map { FcBodyParts[it.ordinal] }
-            .joinToString(separator)
+            .joinToString(separator) { it.displayName(locale) }
     }
 
+    fun joinedBodyParts(parts: Set<BodyPart>, separator: String = ", "): String? =
+        joinedBodyParts(parts, Locale.ENGLISH, separator)
+
+    @Composable
     fun focusText(parts: Set<BodyPart>): String {
-        val names = joinedBodyParts(parts, separator = "、") ?: return "未设重点"
-        return "训练重点 · $names"
+        val locale = AppLocale.currentLocale()
+        val names = joinedBodyParts(parts, locale, stringResource(R.string.common_list_separator))
+            ?: return stringResource(R.string.student_focus_none)
+        return stringResource(R.string.student_focus_value, names)
     }
 
-    fun packageRemainingText(balance: Long): String = "课包剩余 $balance 课时"
+    fun packageRemainingText(balance: Long): String =
+        if (balance == 1L) "1 credit left" else "$balance credits left"
 
+    @Composable
     fun trainingBarText(summary: StudentInProgressSummary, now: Instant): String {
-        val minutes = summary.elapsedMinutes(now) ?: return "${summary.studentDisplayName} 训练中"
-        return "${summary.studentDisplayName} 训练中 · 已训练 $minutes 分钟"
+        val minutes = summary.elapsedMinutes(now)
+            ?: return stringResource(R.string.student_training_bar_plain, summary.studentDisplayName)
+        return stringResource(R.string.student_training_bar_elapsed, summary.studentDisplayName, minutes)
     }
 
+    @Composable
     fun heroTitle(studentDisplayName: String, focus: Set<BodyPart>): String {
-        val names = joinedBodyParts(focus, separator = "、") ?: return studentDisplayName
+        val locale = AppLocale.currentLocale()
+        val names = joinedBodyParts(focus, locale, stringResource(R.string.common_list_separator))
+            ?: return studentDisplayName
         return "$studentDisplayName · $names"
     }
 
+    @Composable
     fun heroElapsedSubtitle(summary: StudentInProgressSummary, now: Instant): String {
         val minutes = summary.elapsedMinutes(now) ?: return ""
-        return "已训练 $minutes 分钟"
+        return stringResource(R.string.today_elapsed_minutes, minutes)
     }
 
-    fun monthDay(instant: Instant, zoneId: ZoneId): String {
-        val localDate = instant.atZone(zoneId).toLocalDate()
-        return "${localDate.monthValue}月${localDate.dayOfMonth}日"
+    fun monthDay(instant: Instant, zoneId: ZoneId, locale: Locale = Locale.getDefault()): String =
+        LocaleDateFormatting.monthDay(instant.atZone(zoneId).toLocalDate(), locale)
+
+    @Composable
+    fun archivedOnText(updatedAtUTC: Instant, zoneId: ZoneId): String {
+        val locale = AppLocale.currentLocale()
+        return stringResource(R.string.student_archived_on, monthDay(updatedAtUTC, zoneId, locale))
     }
 
-    fun archivedOnText(updatedAtUTC: Instant, zoneId: ZoneId): String =
-        "归档于 ${monthDay(updatedAtUTC, zoneId)}"
-
+    @Composable
     fun goalText(trainingGoal: String?): String {
-        val clean = trainingGoal?.takeIf { it.isNotEmpty() } ?: return "未设训练目标"
-        return "训练目标 · $clean"
+        val clean = trainingGoal?.takeIf { it.isNotEmpty() } ?: return stringResource(R.string.student_goal_none)
+        return stringResource(R.string.student_goal_value, clean)
     }
 
+    @Composable
     fun filledOrUnfilled(value: String?): String =
-        value?.takeIf { it.isNotEmpty() } ?: "未填写"
+        value?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.student_unfilled)
 
+    @Composable
     fun packageDetailText(totalCredits: Long, endDate: LocalDate?): String {
-        val total = "/ 共 $totalCredits 课时"
+        val total = pluralStringResource(R.plurals.student_package_total_credits, totalCredits.toInt(), totalCredits)
         if (endDate == null) return total
-        return "$total · 有效期至 ${endDate.monthValue}月${endDate.dayOfMonth}日"
+        val locale = AppLocale.currentLocale()
+        return "$total · ${stringResource(R.string.student_detail_package_valid_until, LocaleDateFormatting.monthDay(endDate, locale))}"
     }
 
+    @Composable
     fun nextClassText(appointment: com.ignacioli.finecoach.core.domain.appointment.Appointment?): String {
-        if (appointment == null) return "暂无安排"
-        val day = java.time.format.DateTimeFormatter.ofPattern("M月d日 EEE", java.util.Locale.SIMPLIFIED_CHINESE).format(appointment.date)
-        val time = java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ROOT).format(appointment.startTime)
-        val focus = joinedBodyParts(appointment.trainingFocus, separator = "、")
+        if (appointment == null) return stringResource(R.string.student_detail_next_class_none)
+        val locale = AppLocale.currentLocale()
+        val day = LocaleDateFormatting.monthDayWithWeekday(appointment.date, locale, bullet = false)
+        val time = LocaleDateFormatting.hourMinute(appointment.startTime)
+        val focus = joinedBodyParts(appointment.trainingFocus, locale, stringResource(R.string.common_list_separator))
         val base = "$day $time"
         return if (focus == null) base else "$base · $focus"
     }
 
+    @Composable
     fun recentTrainingText(summary: StudentRecentSessionSummary?, zoneId: ZoneId): String {
-        if (summary == null) return "上完第一节课后会显示在这里"
-        val parts = mutableListOf(monthDay(summary.completedAtUTC, zoneId))
-        joinedBodyParts(summary.trainingFocus, separator = "、")?.let { parts += it }
-        summary.completedSetCount?.let { parts += "$it 组" }
+        if (summary == null) return stringResource(R.string.student_detail_recent_training_none)
+        val locale = AppLocale.currentLocale()
+        val parts = mutableListOf(monthDay(summary.completedAtUTC, zoneId, locale))
+        joinedBodyParts(summary.trainingFocus, locale, stringResource(R.string.common_list_separator))?.let { parts += it }
+        summary.completedSetCount?.let { count ->
+            parts += pluralStringResource(R.plurals.student_recent_completed_sets, count, count)
+        }
         return parts.joinToString(" · ")
     }
 

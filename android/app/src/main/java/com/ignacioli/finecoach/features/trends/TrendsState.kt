@@ -1,5 +1,6 @@
 package com.ignacioli.finecoach.features.trends
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +10,7 @@ import com.ignacioli.finecoach.core.domain.common.StableExerciseID
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.training.CompletedSession
 import java.time.ZoneId
+import java.util.Locale
 
 class TrendsState(private val studentID: StudentID, private val progress: ProgressUseCases, private val zone: ZoneId) {
     var content by mutableStateOf<TrendsContent?>(null)
@@ -19,6 +21,8 @@ class TrendsState(private val studentID: StudentID, private val progress: Progre
     private var assisted = emptySet<StableExerciseID>()
     private var selected: StableExerciseID? = null
     private var metric = TrendMetric.weight
+    private var activeLocale = Locale.getDefault()
+    private var activeContext: Context? = null
 
     suspend fun load() {
         busy = true
@@ -33,6 +37,14 @@ class TrendsState(private val studentID: StudentID, private val progress: Progre
             }
         }
         busy = false
+    }
+
+    fun setLocale(locale: Locale, context: Context? = null) {
+        if (activeLocale != locale || activeContext !== context) {
+            activeLocale = locale
+            activeContext = context
+            if (content != null) publish()
+        }
     }
 
     fun selectMetric(index: Int) {
@@ -50,7 +62,7 @@ class TrendsState(private val studentID: StudentID, private val progress: Progre
     }
 
     private fun publish() {
-        content = TrendsPresentation.content(sessions, assisted, zone, selected, metric)
+        content = TrendsPresentation.content(sessions, assisted, zone, selected, metric, activeLocale, activeContext)
     }
 }
 

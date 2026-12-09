@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ActivityNotFoundException
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,22 +12,31 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.designsystem.*
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /** Reads system permission; it never requests permission or changes appointment defaults. */
 class ReminderSettingsState(private val readStatus: suspend () -> Status) {
     enum class Status { enabled, notRequested, denied }
     var status by mutableStateOf<Status?>(null); private set
-    var error by mutableStateOf<String?>(null); private set
+    @get:StringRes var errorRes: Int? by mutableStateOf(null); private set
+    val error: String? get() = errorRes?.let(::settingsErrorFallback)
+    fun error(context: Context): String? = errorRes?.let(context::getString)
     suspend fun refresh() {
-        try { status = readStatus(); error = null }
+        try { status = readStatus(); errorRes = null }
         catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-        catch (_: Exception) { error = "读取通知设置失败，请重试。" }
+        catch (_: Exception) { errorRes = R.string.settings_error_read_notifications }
     }
-    fun dismissError() { error = null }
-    fun openSettings(open: () -> Boolean) { if (!open()) error = "无法打开系统设置，请稍后重试。" }
+    fun dismissError() { errorRes = null }
+    fun openSettings(open: () -> Boolean) { if (!open()) errorRes = R.string.settings_error_open_system_settings }
+}
+
+private fun settingsErrorFallback(@StringRes resId: Int): String = when (resId) {
+    R.string.settings_error_read_notifications -> "Couldn't read notification settings. Try again."
+    else -> "Couldn't open system settings. Try again."
 }
 
 internal suspend fun readReminderSettingsStatus(
@@ -49,29 +59,32 @@ fun ReminderSettingsWithBackup(state: ReminderSettingsState, onBack: () -> Unit,
     LaunchedEffect(state) { state.refresh() }
     FcPlatformShell(onBack) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).testTag("settings-content")) {
-            FcPageHeader("设置",onBack=onBack,tag="settings")
+            FcPageHeader(stringResource(R.string.nav_settings),onBack=onBack,tag="settings")
             Spacer(Modifier.height(FcSpacing.space4))
             FcListRowDivider()
             val denied=state.status==ReminderSettingsState.Status.denied
-            FcHubRow("通知",painterResource(R.drawable.ic_ms_notifications),Modifier.testTag("settings-notifications"),
-                subtitle=when(state.status) { ReminderSettingsState.Status.enabled -> "提醒已开启"; ReminderSettingsState.Status.notRequested -> "尚未请求"; else -> null },
+            FcHubRow(stringResource(R.string.settings_notifications),painterResource(R.drawable.ic_ms_notifications),Modifier.testTag("settings-notifications"),
+                subtitle=when(state.status) {
+                    ReminderSettingsState.Status.enabled -> stringResource(R.string.settings_notifications_enabled)
+                    ReminderSettingsState.Status.notRequested -> stringResource(R.string.settings_notifications_not_requested)
+                    else -> null
+                },
                 mode=FcRowMode.Action { state.openSettings(onOpenSettings) },
                 subtitleContent=if(denied) ({ FcStatusLabel(FcStatus.PermissionDenied,painterResource(R.drawable.ic_ms_info_i)) }) else null,
-                trailingContent=if(denied) ({ FcText("前往设置",style=FcTypography.style("callout",600),color=FcColors.actionPrimary) }) else null)
+                trailingContent=if(denied) ({ FcText(stringResource(R.string.settings_open_system_settings),style=FcTypography.style("callout",600),color=FcColors.actionPrimary) }) else null)
             FcListRowDivider()
             onBackup?.let { action ->
-                FcHubRow("备份与恢复", backupEntryIcon(), Modifier.testTag("settings-backup"),
+                FcHubRow(stringResource(R.string.settings_backup_restore), backupEntryIcon(), Modifier.testTag("settings-backup"),
                     mode=FcRowMode.Action(action))
                 FcListRowDivider()
             }
-            state.error?.let { FcText(it,Modifier.testTag("settings-error"),style=FcTypography.caption,color=FcColors.statusDestructive)
-                FcButton("重试",Modifier.testTag("settings-retry")) { scope.launch { state.refresh() } } }
+            state.errorRes?.let { FcText(stringResource(it),Modifier.testTag("settings-error"),style=FcTypography.caption,color=FcColors.statusDestructive)
+                FcButton(stringResource(R.string.common_retry),Modifier.testTag("settings-retry")) { scope.launch { state.refresh() } } }
             Spacer(Modifier.height(FcSpacing.space6))
-            FcSectionLabel("小组件与训练通知", Modifier.testTag("settings-system-entry-title"))
+            FcSectionLabel(stringResource(R.string.settings_system_entry_title), Modifier.testTag("settings-system-entry-title"))
             Spacer(Modifier.height(FcSpacing.space2))
             FcText(
-                "添加小组件后，主屏会显示今天的上课时间和学员名；小组件放到锁屏时不显示学员名。训练进行中，锁屏和通知栏会显示当前动作和休息倒计时，不显示学员名；已配对的手表也可能同步显示。\n" +
-                    "不想显示：不添加小组件；或在系统「设置」→「通知」里找到「精练教练」，关闭「训练进行中」。",
+                stringResource(R.string.settings_system_entry_note),
                 Modifier.fillMaxWidth().testTag("settings-system-entry-note"),
                 style = FcTypography.style("callout", 400), color = FcColors.textPrimary,
             )
@@ -82,9 +95,9 @@ fun ReminderSettingsWithBackup(state: ReminderSettingsState, onBack: () -> Unit,
 
 @Composable
 internal fun SavedReminderReadError(state: ReminderSettingsState, onRetry: () -> Unit) {
-    state.error?.let { error ->
-        FcConfirmationDialog("课程安排已保存", error, "重试", onRetry, state::dismissError,
-            cancelTitle = "完成", tag = "saved-reminder-error")
+    state.errorRes?.let { errorRes ->
+        FcConfirmationDialog(stringResource(R.string.settings_saved_appointment_title), stringResource(errorRes), stringResource(R.string.common_retry), onRetry, state::dismissError,
+            cancelTitle = stringResource(R.string.common_done), tag = "saved-reminder-error")
     }
 }
 

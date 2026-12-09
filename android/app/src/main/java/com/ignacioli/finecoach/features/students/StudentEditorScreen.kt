@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.ApplicationResult
@@ -71,19 +72,15 @@ data class StudentEditorUiState(
     val draft: StudentDraft = StudentDraft(),
     val lifecycle: StudentLifecycle? = null,
     val nameError: String? = null,
+    val nameErrorKind: StudentUiErrorKind? = null,
     val sexError: String? = null,
+    val sexErrorKind: StudentUiErrorKind? = null,
     val saveError: String? = null,
+    val saveErrorKind: StudentUiErrorKind? = null,
     val isSaving: Boolean = false,
     val isLoading: Boolean = false,
     val hasLoaded: Boolean = false,
 ) {
-    val title: String
-        get() = when (mode) {
-            StudentEditorMode.FirstCreate -> "第一位学员"
-            StudentEditorMode.Add -> "添加学员"
-            is StudentEditorMode.Edit -> "编辑资料"
-        }
-
     val showsSkip: Boolean
         get() = mode is StudentEditorMode.FirstCreate
 
@@ -119,6 +116,7 @@ class StudentEditorViewModel(
                     uiState = uiState.copy(
                         isLoading = false,
                         saveError = StudentPresentation.errorMessage(res.error),
+                        saveErrorKind = StudentPresentation.errorKind(res.error),
                     )
                 }
                 is ApplicationResult.Success -> {
@@ -127,6 +125,7 @@ class StudentEditorViewModel(
                         uiState = uiState.copy(
                             isLoading = false,
                             saveError = StudentPresentation.GENERIC_ERROR,
+                            saveErrorKind = StudentUiErrorKind.Generic,
                         )
                     } else {
                         uiState = uiState.copy(
@@ -135,6 +134,7 @@ class StudentEditorViewModel(
                             isLoading = false,
                             hasLoaded = true,
                             saveError = null,
+                            saveErrorKind = null,
                         )
                     }
                 }
@@ -148,7 +148,9 @@ class StudentEditorViewModel(
         uiState = uiState.copy(
             draft = uiState.draft.copy(displayName = value),
             nameError = null,
+            nameErrorKind = null,
             saveError = null,
+            saveErrorKind = null,
         )
     }
 
@@ -156,7 +158,9 @@ class StudentEditorViewModel(
         uiState = uiState.copy(
             draft = uiState.draft.copy(sex = sex),
             sexError = null,
+            sexErrorKind = null,
             saveError = null,
+            saveErrorKind = null,
         )
     }
 
@@ -164,6 +168,7 @@ class StudentEditorViewModel(
         uiState = uiState.copy(
             draft = uiState.draft.copy(trainingGoal = value),
             saveError = null,
+            saveErrorKind = null,
         )
     }
 
@@ -171,6 +176,7 @@ class StudentEditorViewModel(
         uiState = uiState.copy(
             draft = uiState.draft.copy(phone = value),
             saveError = null,
+            saveErrorKind = null,
         )
     }
 
@@ -178,6 +184,7 @@ class StudentEditorViewModel(
         uiState = uiState.copy(
             draft = uiState.draft.copy(wechatID = value),
             saveError = null,
+            saveErrorKind = null,
         )
     }
 
@@ -185,6 +192,7 @@ class StudentEditorViewModel(
         uiState = uiState.copy(
             draft = uiState.draft.copy(privateCoachNote = value),
             saveError = null,
+            saveErrorKind = null,
         )
     }
 
@@ -192,33 +200,43 @@ class StudentEditorViewModel(
         uiState = uiState.copy(
             draft = uiState.draft.copy(injuryNotes = value),
             saveError = null,
+            saveErrorKind = null,
         )
     }
 
     suspend fun save(): StudentRecord? {
         val currentDraft = uiState.draft
         var nextNameError: String? = null
+        var nextNameErrorKind: StudentUiErrorKind? = null
         var nextSexError: String? = null
+        var nextSexErrorKind: StudentUiErrorKind? = null
         var nextSaveError: String? = null
+        var nextSaveErrorKind: StudentUiErrorKind? = null
 
         try {
             val validatedName = ValidatedText.parse(currentDraft.displayName, allowEmpty = true)
             if (validatedName.isEmpty) {
                 nextNameError = StudentPresentation.NAME_REQUIRED_ERROR
+                nextNameErrorKind = StudentUiErrorKind.NameRequired
             }
         } catch (_: IllegalArgumentException) {
             nextSaveError = StudentPresentation.TEXT_TOO_LONG_ERROR
+            nextSaveErrorKind = StudentUiErrorKind.TextTooLong
         }
 
         if (currentDraft.sex == null) {
             nextSexError = StudentPresentation.SEX_REQUIRED_ERROR
+            nextSexErrorKind = StudentUiErrorKind.SexRequired
         }
 
         if (nextNameError != null || nextSexError != null || nextSaveError != null) {
             uiState = uiState.copy(
                 nameError = nextNameError,
+                nameErrorKind = nextNameErrorKind,
                 sexError = nextSexError,
+                sexErrorKind = nextSexErrorKind,
                 saveError = nextSaveError,
+                saveErrorKind = nextSaveErrorKind,
             )
             return null
         }
@@ -226,8 +244,11 @@ class StudentEditorViewModel(
         activeOps += 1
         uiState = uiState.copy(
             nameError = null,
+            nameErrorKind = null,
             sexError = null,
+            sexErrorKind = null,
             saveError = null,
+            saveErrorKind = null,
             isSaving = true,
         )
         return try {
@@ -240,6 +261,7 @@ class StudentEditorViewModel(
                     uiState = uiState.copy(
                         isSaving = false,
                         saveError = StudentPresentation.errorMessage(result.error),
+                        saveErrorKind = StudentPresentation.errorKind(result.error),
                     )
                     null
                 }
@@ -248,6 +270,7 @@ class StudentEditorViewModel(
                         isSaving = false,
                         lifecycle = result.value.lifecycle,
                         saveError = null,
+                        saveErrorKind = null,
                     )
                     result.value
                 }
@@ -362,8 +385,17 @@ fun StudentEditorScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = FcSpacing.space6),
             ) {
+                val editorTitle = stringResource(
+                    when (state.mode) {
+                        StudentEditorMode.FirstCreate -> R.string.student_editor_title_first
+                        StudentEditorMode.Add -> R.string.student_editor_title_add
+                        is StudentEditorMode.Edit -> R.string.student_editor_title_edit
+                    },
+                )
+                val requiredPlaceholder = stringResource(R.string.common_required)
+                val optionalPlaceholder = stringResource(R.string.common_optional)
                 FcPageHeader(
-                    title = state.title,
+                    title = editorTitle,
                     modifier = Modifier
                         .padding(bottom = FcSpacing.space4)
                         .testTag(StudentTestTags.EDITOR_HEADER),
@@ -373,8 +405,8 @@ fun StudentEditorScreen(
                 FcListRowDivider()
 
                 StudentInlineFieldRow(
-                    label = "姓名",
-                    placeholder = "必填",
+                    label = stringResource(R.string.student_editor_name),
+                    placeholder = requiredPlaceholder,
                     value = state.draft.displayName,
                     onValueChange = viewModel::updateDisplayName,
                     rowTag = StudentTestTags.EDITOR_ROW_NAME,
@@ -382,13 +414,13 @@ fun StudentEditorScreen(
                     enabled = !state.isSaving,
                 )
                 EditorErrorText(
-                    message = state.nameError,
+                    message = state.nameErrorKind?.let { stringResource(it.resId) } ?: state.nameError,
                     tag = StudentTestTags.EDITOR_NAME_ERROR,
                 )
                 FcListRowDivider()
 
                 FcLabelValueRow(
-                    label = "性别",
+                    label = stringResource(R.string.student_detail_sex),
                     modifier = Modifier.testTag(StudentTestTags.EDITOR_ROW_SEX),
                 ) {
                     FlowRow(
@@ -412,14 +444,14 @@ fun StudentEditorScreen(
                     }
                 }
                 EditorErrorText(
-                    message = state.sexError,
+                    message = state.sexErrorKind?.let { stringResource(it.resId) } ?: state.sexError,
                     tag = StudentTestTags.EDITOR_SEX_ERROR,
                 )
                 FcListRowDivider()
 
                 StudentInlineFieldRow(
-                    label = "训练目标",
-                    placeholder = "选填",
+                    label = stringResource(R.string.student_editor_training_goal),
+                    placeholder = optionalPlaceholder,
                     value = state.draft.trainingGoal,
                     onValueChange = viewModel::updateTrainingGoal,
                     rowTag = StudentTestTags.EDITOR_ROW_GOAL,
@@ -429,8 +461,8 @@ fun StudentEditorScreen(
                 FcListRowDivider()
 
                 StudentInlineFieldRow(
-                    label = "电话",
-                    placeholder = "选填",
+                    label = stringResource(R.string.student_detail_phone),
+                    placeholder = optionalPlaceholder,
                     value = state.draft.phone,
                     onValueChange = viewModel::updatePhone,
                     rowTag = StudentTestTags.EDITOR_ROW_PHONE,
@@ -441,8 +473,8 @@ fun StudentEditorScreen(
                 FcListRowDivider()
 
                 StudentInlineFieldRow(
-                    label = "微信",
-                    placeholder = "选填",
+                    label = stringResource(R.string.student_detail_wechat),
+                    placeholder = optionalPlaceholder,
                     value = state.draft.wechatID,
                     onValueChange = viewModel::updateWechatID,
                     rowTag = StudentTestTags.EDITOR_ROW_WECHAT,
@@ -452,8 +484,8 @@ fun StudentEditorScreen(
                 FcListRowDivider()
 
                 StudentInlineFieldRow(
-                    label = "教练备注",
-                    placeholder = "选填",
+                    label = stringResource(R.string.student_detail_coach_notes),
+                    placeholder = optionalPlaceholder,
                     value = state.draft.privateCoachNote,
                     onValueChange = viewModel::updatePrivateCoachNote,
                     rowTag = StudentTestTags.EDITOR_ROW_PRIVATE_NOTE,
@@ -464,8 +496,8 @@ fun StudentEditorScreen(
                 FcListRowDivider()
 
                 StudentInlineFieldRow(
-                    label = "注意事项",
-                    placeholder = "选填",
+                    label = stringResource(R.string.student_detail_precautions),
+                    placeholder = optionalPlaceholder,
                     value = state.draft.injuryNotes,
                     onValueChange = viewModel::updateInjuryNotes,
                     rowTag = StudentTestTags.EDITOR_ROW_INJURY_NOTES,
@@ -476,14 +508,14 @@ fun StudentEditorScreen(
                 FcListRowDivider()
 
                 FcText(
-                    text = "电话与微信由教练手输。不读取系统通讯录，不询问联系人权限。",
+                    text = stringResource(R.string.student_detail_contacts_disclaimer),
                     modifier = Modifier.padding(top = FcSpacing.space3),
                     style = FcTypography.caption,
                     color = FcColors.textSecondary,
                 )
 
                 EditorErrorText(
-                    message = state.saveError,
+                    message = state.saveErrorKind?.let { stringResource(it.resId) } ?: state.saveError,
                     tag = StudentTestTags.EDITOR_SAVE_ERROR,
                 )
 
@@ -492,23 +524,23 @@ fun StudentEditorScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         FcSectionLabel(
-                            title = "管理",
+                            title = stringResource(R.string.student_editor_manage),
                             modifier = Modifier.padding(top = FcSpacing.space6, bottom = FcSpacing.space2),
                         )
                         FcListRowDivider()
                         if (state.lifecycle == StudentLifecycle.active) {
                             FcActionRow(
-                                title = "归档学员",
+                                title = stringResource(R.string.student_editor_archive_student),
                                 modifier = Modifier.testTag(StudentTestTags.DETAIL_ARCHIVE),
-                                detail = "不再出现在列表，可恢复",
+                                detail = stringResource(R.string.student_editor_archive_detail),
                                 onClick = { overlay = StudentManagementOverlay.Archive },
                             )
                             FcListRowDivider()
                         }
                         FcActionRow(
-                            title = "永久删除",
+                            title = stringResource(R.string.student_editor_delete_permanently),
                             modifier = Modifier.testTag(StudentTestTags.DETAIL_DELETE),
-                            detail = "删除学员和训练记录；课包与课时流水仍保留，需二次确认",
+                            detail = stringResource(R.string.student_editor_delete_detail),
                             destructive = true,
                             trash = painterResource(R.drawable.ic_ms_delete),
                             onClick = { overlay = StudentManagementOverlay.Delete },
@@ -525,7 +557,7 @@ fun StudentEditorScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         FcLinkButton(
-                            title = "稍后添加",
+                            title = stringResource(R.string.student_editor_skip),
                             modifier = Modifier.testTag(StudentTestTags.EDITOR_SKIP),
                             onClick = { onSaved(null) },
                         )
@@ -540,7 +572,7 @@ fun StudentEditorScreen(
                     .padding(vertical = FcSpacing.space2),
             ) {
                 FcButton(
-                    title = "保存学员",
+                    title = stringResource(R.string.student_editor_save),
                     modifier = Modifier.testTag(StudentTestTags.EDITOR_SAVE),
                     enabled = !state.isSaving,
                     onClick = {

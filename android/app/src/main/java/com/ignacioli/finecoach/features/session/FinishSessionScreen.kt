@@ -6,6 +6,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.domain.training.*
@@ -162,35 +165,40 @@ fun FinishSessionScreen(state: FinishSessionUiState, onContinue: () -> Unit, onA
     if (!state.completed && (state.gate == null || state.gate == SessionFinishGate.canComplete) && state.error == null && trainingBackground != null) {
         trainingBackground()
     } else FcPlatformShell(back) {
-        FcPageHeader(if (state.completed) "训练已完成" else "结束训练", onBack = back, tag = "finish")
+        FcPageHeader(stringResource(if (state.completed) R.string.finish_title_completed else R.string.session_finish), onBack = back, tag = "finish")
         Column(Modifier.fillMaxWidth().weight(1f).imePadding().verticalScroll(rememberScrollState()).testTag("finish-content")) {
             state.error?.let {
-                FcListRow(if (state.completed) (if (state.linked) "训练已完成，扣课未成功，请重试" else "训练已完成，扣课未成功，请重试或不扣课") else "结束失败，请重试", Modifier.testTag("finish-error"))
-                FcButton("重试", Modifier.testTag("finish-retry"), !state.busy) {
+                val errorRes = when {
+                    !state.completed -> R.string.finish_error_generic
+                    state.linked -> R.string.finish_error_settlement_linked
+                    else -> R.string.finish_error_settlement_adhoc
+                }
+                FcListRow(stringResource(errorRes), Modifier.testTag("finish-error"))
+                FcButton(stringResource(R.string.common_retry), Modifier.testTag("finish-retry"), !state.busy) {
                     scope.launch { if (state.completed) state.settle() else state.retryFinish() }
                 }
             }
             if (!state.completed) when (state.gate) {
                 SessionFinishGate.abandonEmpty -> {
-                    FcListRow("还没有完成任何组，放弃后不会生成已完成训练或扣课。")
-                    FcButton("放弃本次训练", Modifier.testTag("finish-abandon"), !state.busy) { scope.launch { state.abandon(onAbandoned) } }
+                    FcListRow(stringResource(R.string.finish_abandon_empty_hint))
+                    FcButton(stringResource(R.string.finish_abandon_empty_button), Modifier.testTag("finish-abandon"), !state.busy) { scope.launch { state.abandon(onAbandoned) } }
                 }
                 SessionFinishGate.unresolvedDrafts -> {
-                    FcListRow("仍有未完成的组，请返回继续，或丢弃未完成组并结束。")
-                    FcButton("丢弃未完成组并结束", Modifier.testTag("finish-discard"), !state.busy) { scope.launch { state.requestFinish(true) } }
+                    FcListRow(stringResource(R.string.finish_unresolved_drafts_hint))
+                    FcButton(stringResource(R.string.finish_discard_drafts_button), Modifier.testTag("finish-discard"), !state.busy) { scope.launch { state.requestFinish(true) } }
                 }
                 else -> Unit
             }
-            if (!state.completed) FcSecondaryButton("返回继续", Modifier.testTag("finish-return"), !state.busy, onContinue)
+            if (!state.completed) FcSecondaryButton(stringResource(R.string.finish_return_button), Modifier.testTag("finish-return"), !state.busy, onContinue)
             else if (state.error != null || state.outcome is SessionCreditOutcome.PackageUnusable) {
                 (state.outcome as? SessionCreditOutcome.PackageUnusable)?.let { notice ->
-                    FcListRow(if (notice.reason == SessionCreditUnusableReason.expired) "课包已到期，本次未扣课" else "课包余额不足，本次未扣课")
-                    FcButton("手工调整", Modifier.testTag("finish-adjust"), !state.busy) {
+                    FcListRow(stringResource(if (notice.reason == SessionCreditUnusableReason.expired) R.string.finish_package_expired else R.string.finish_package_depleted))
+                    FcButton(stringResource(R.string.finish_manual_adjust), Modifier.testTag("finish-adjust"), !state.busy) {
                         state.adjustmentTarget = notice.coursePackage.coursePackageID
                         scope.launch { state.skip() }
                     }
                 }
-                if (state.outcome is SessionCreditOutcome.PackageUnusable || !state.linked) FcSecondaryButton("不扣课", Modifier.testTag("finish-skip"), !state.busy) { scope.launch { state.skip() } }
+                if (state.outcome is SessionCreditOutcome.PackageUnusable || !state.linked) FcSecondaryButton(stringResource(R.string.finish_skip_deduction), Modifier.testTag("finish-skip"), !state.busy) { scope.launch { state.skip() } }
             }
         }
     }
@@ -200,16 +208,27 @@ fun FinishSessionScreen(state: FinishSessionUiState, onContinue: () -> Unit, onA
             state.cancelConfirmation()
             if (state.gate == SessionFinishGate.canComplete) onContinue()
         }; Unit }
-        if (coursePackage != null) FcConfirmationDialog("本次训练扣课吗？",
-            "当前课包剩余 ${coursePackage.remainingCreditsCache} 课时。结束后进入训练总结，不能再继续记录。",
-            "扣 1 课时并结束", { scope.launch { state.confirm(true) } }, dismiss,
-            cancelTitle = "继续训练", tag = "session-finish-credit", secondaryTitle = "不扣课并结束",
-            onSecondary = { scope.launch { state.confirm(false) } })
-        else FcConfirmationDialog("结束本次训练？",
-            "已完成 ${current?.exercises?.sumOf { row -> row.sets.count { it.state == SetRecordingState.completed } } ?: 0} 组。结束后进入训练总结，不能再继续记录。",
-            "结束训练", { scope.launch { state.confirm() } }, dismiss, cancelTitle = "继续训练", tag = "session-finish-confirm")
+        if (coursePackage != null) {
+            val remaining = coursePackage.remainingCreditsCache.toInt()
+            FcConfirmationDialog(stringResource(R.string.finish_credit_dialog_title),
+                pluralStringResource(R.plurals.finish_credit_dialog_message_with_summary, remaining, remaining),
+                stringResource(R.string.finish_deduct_and_finish), { scope.launch { state.confirm(true) } }, dismiss,
+                cancelTitle = stringResource(R.string.common_resume_session), tag = "session-finish-credit", secondaryTitle = stringResource(R.string.finish_skip_and_finish),
+                onSecondary = { scope.launch { state.confirm(false) } })
+        } else {
+            val completedSets = current?.exercises?.sumOf { row -> row.sets.count { it.state == SetRecordingState.completed } } ?: 0
+            FcConfirmationDialog(stringResource(R.string.finish_confirm_title),
+                pluralStringResource(R.plurals.finish_confirm_message, completedSets, completedSets),
+                stringResource(R.string.session_finish), { scope.launch { state.confirm() } }, dismiss, cancelTitle = stringResource(R.string.common_resume_session), tag = "session-finish-confirm")
+        }
     }
     val choice = state.outcome as? SessionCreditOutcome.AdhocChoiceRequired
-    if (choice != null && !state.ready && state.error == null) FcConfirmationDialog("本次训练扣课吗？", "当前课包剩余 ${choice.coursePackage.remainingCreditsCache} 课时。", "扣1课时",
-        { scope.launch { state.debit() } }, { if (!state.busy) scope.launch { state.skip() } }, cancelTitle = "不扣课", tag = "finish-credit")
+    if (choice != null && !state.ready && state.error == null) {
+        val remaining = choice.coursePackage.remainingCreditsCache.toInt()
+        FcConfirmationDialog(stringResource(R.string.finish_credit_dialog_title),
+            pluralStringResource(R.plurals.finish_adhoc_credit_message, remaining, remaining),
+            stringResource(R.string.course_absent_deduct_credit),
+            { scope.launch { state.debit() } }, { if (!state.busy) scope.launch { state.skip() } },
+            cancelTitle = stringResource(R.string.finish_skip_deduction), tag = "finish-credit")
+    }
 }

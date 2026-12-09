@@ -55,8 +55,8 @@ class RestNotificationPermissionTests {
             RestNotificationDeviceSupport.deliverDue(context, adapter, other)
             val notification = RestNotificationDeviceSupport.awaitPosted(manager, id).notification
             RestNotificationDeviceSupport.awaitPosted(manager, other)
-            assertEquals(RestNotifications.TITLE, notification.extras.getString("android.title"))
-            assertEquals(RestNotifications.BODY, notification.extras.getString("android.text"))
+            assertEquals(adapter.title(), notification.extras.getString("android.title"))
+            assertEquals(adapter.body(), notification.extras.getString("android.text"))
             adapter.cancel(id)
             RestNotificationDeviceSupport.awaitRemoved(manager, id)
             assertTrue(manager.activeNotifications.any { it.tag == other.value && it.id == 0 })

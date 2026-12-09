@@ -181,7 +181,7 @@ class StudentEntryLayoutTests {
         try {
             show { StudentListScreen(viewModel, onRoute = {}) }
             await { viewModel.uiState.errorMessage != null && viewModel.isIdle }
-            node(StudentTestTags.STUDENT_LIST_ERROR).assertIsDisplayed().assertTextEquals(viewModel.uiState.errorMessage!!)
+            node(StudentTestTags.STUDENT_LIST_ERROR).assertIsDisplayed().assertTextEquals(compose.activity.getString(viewModel.uiState.errorKind!!.resId))
             assertTrue(missing(StudentTestTags.STUDENT_LIST_EMPTY))
             val retry = "${StudentTestTags.STUDENT_LIST_ERROR}-retry"
             node(retry).assertIsDisplayed().assertIsEnabled().assertHasClickAction()
@@ -209,7 +209,7 @@ class StudentEntryLayoutTests {
         try {
             show { StudentListScreen(viewModel, onRoute = {}) }
             await { viewModel.uiState.errorMessage != null && viewModel.isIdle }
-            node(StudentTestTags.ARCHIVED_ERROR).assertIsDisplayed().assertTextEquals(viewModel.uiState.errorMessage!!)
+            node(StudentTestTags.ARCHIVED_ERROR).assertIsDisplayed().assertTextEquals(compose.activity.getString(viewModel.uiState.errorKind!!.resId))
             assertTrue(missing(StudentTestTags.STUDENT_LIST_EMPTY))
             val retry = "${StudentTestTags.ARCHIVED_ERROR}-retry"
             node(retry).assertIsDisplayed().assertIsEnabled().assertHasClickAction()

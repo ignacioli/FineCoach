@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.stateDescription
@@ -114,6 +116,7 @@ fun S1Root(activity: MainActivity) {
         }
     }
 
+    val onboardingSaveError = stringResource(R.string.student_error_generic)
     fun completeOnboarding(route: String) {
         val currentGraph = graph ?: return
         if (onboardingBusy) return
@@ -128,7 +131,7 @@ fun S1Root(activity: MainActivity) {
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                onboardingError = "没有完成，再试一次。"
+                onboardingError = onboardingSaveError
             } finally {
                 onboardingBusy = false
             }
@@ -161,9 +164,9 @@ fun S1Root(activity: MainActivity) {
     Box(Modifier.fillMaxSize()) {
         when (installState) {
             null -> if (!failed) FcLaunch(Modifier.testTag("s1-loading")) else FcPlatformShell({}, Modifier.testTag("s1-loading")) {
-                FcText("没有完成，再试一次。", Modifier.testTag("s1-load-error"),
+                FcText(stringResource(R.string.student_error_generic), Modifier.testTag("s1-load-error"),
                     style = FcTypography.caption, color = FcColors.statusDestructive)
-                FcButton("重试", Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
+                FcButton(stringResource(R.string.common_retry), Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
             }
             InstallState.VIEWER -> if (viewerReplaceRequested) {
                 val useCases = remember(archiveStore, graph, archiveFiles) { makeUseCases() }
@@ -480,9 +483,9 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     if (!recovered) {
         FcPlatformShell({}, Modifier.testTag("s1-recovery-state")) {
             if (recoveryError) {
-                FcText("恢复失败", Modifier.testTag("s1-recovery-error"),
+                FcText(stringResource(R.string.s1_recovery_failed), Modifier.testTag("s1-recovery-error"),
                     style = FcTypography.caption, color = FcColors.statusDestructive)
-                FcButton("重试", Modifier.testTag("s1-recovery-retry")) { recoveryError = false; recoveryAttempt++ }
+                FcButton(stringResource(R.string.common_retry), Modifier.testTag("s1-recovery-retry")) { recoveryError = false; recoveryAttempt++ }
             }
         }; return
     }
@@ -729,9 +732,9 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
             { sessionID -> selectedAppointment = null; navigator.open(S1Routes.activeSession(sessionID)) })
     }
     SavedReminderReadError(savedReminderStatus) { scope.launch { refreshSavedReminder() } }
-    if (savedReminderDenied) FcConfirmationDialog("课程安排已保存", "通知权限已拒绝，提醒未开启。可前往系统设置开启。", "前往设置",
-        { savedReminderDenied=false; nav.navigate(S2Routes.SETTINGS) }, { savedReminderDenied=false }, cancelTitle="完成",tag="saved-reminder-denied")
-    if (notificationMissing) FcConfirmationDialog("训练无法打开", "该训练已结束或不存在。", "知道了", { notificationMissing = false }, { notificationMissing = false }, tag = "notification-unavailable")
+    if (savedReminderDenied) FcConfirmationDialog(stringResource(R.string.settings_saved_appointment_title), stringResource(R.string.s1_saved_reminder_denied_message), stringResource(R.string.settings_open_system_settings),
+        { savedReminderDenied=false; nav.navigate(S2Routes.SETTINGS) }, { savedReminderDenied=false }, cancelTitle=stringResource(R.string.common_done),tag="saved-reminder-denied")
+    if (notificationMissing) FcConfirmationDialog(stringResource(R.string.s1_notification_unavailable_title), stringResource(R.string.s1_notification_unavailable_message), stringResource(R.string.onboarding_sheet_close), { notificationMissing = false }, { notificationMissing = false }, tag = "notification-unavailable")
 }
 
 @Composable
@@ -754,7 +757,8 @@ private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> 
         active.resume(id)
         if (active.error == null && active.content?.session?.state == SessionState.completed) summarizing = true
     }
-    Box(Modifier.fillMaxSize().testTag("active-destination-${id.value}").semantics { stateDescription = if (active.busy) "正在加载" else "已加载" }) {
+    val destinationStateDesc = if (active.busy) stringResource(R.string.common_loading) else stringResource(R.string.s1_state_loaded)
+    Box(Modifier.fillMaxSize().testTag("active-destination-${id.value}").semantics { stateDescription = destinationStateDesc }) {
     when {
         summarizing -> SessionSummaryScreen(summary, id, onToday, onToday, onShare = onShare) { summary.detail?.let { HistoryTemplateEntry(summaryTemplates, it.content) } }
         finishing -> {
@@ -778,8 +782,8 @@ private fun S1PackageTrail(graph: S1AppGraph, id: CoursePackageID, onBack: () ->
         }
     }
     owner?.let { CreditAdjustmentTrailScreen(it, id, graph.credits, graph.zone, onBack) } ?: FcPlatformShell(onBack) {
-        FcPageHeader("课时流水", onBack = onBack, tag = "package-trail-loading")
-        FcListRow(if (failed) "课包无法打开，请返回重试" else "正在加载")
+        FcPageHeader(stringResource(R.string.package_trail_title), onBack = onBack, tag = "package-trail-loading")
+        FcListRow(if (failed) stringResource(R.string.package_trail_unavailable) else stringResource(R.string.common_loading))
     }
 }
 
@@ -810,12 +814,13 @@ private fun S4ShareDestination(graph: S1AppGraph, id: SessionID, onBack: () -> U
     }
     val state=report
     if (state == null) {
-        com.ignacioli.finecoach.designsystem.FcPageSecondary("分享报告",onBack) {
-            com.ignacioli.finecoach.designsystem.FcText(if (loaded.error == null) "正在加载" else "加载失败，请返回重试",style=com.ignacioli.finecoach.designsystem.FcTypography.body,color=com.ignacioli.finecoach.designsystem.FcColors.textPrimary)
+        com.ignacioli.finecoach.designsystem.FcPageSecondary(stringResource(R.string.share_settings_title),onBack) {
+            com.ignacioli.finecoach.designsystem.FcText(if (loaded.error == null) stringResource(R.string.common_loading) else stringResource(R.string.common_load_failed_retry),style=com.ignacioli.finecoach.designsystem.FcTypography.body,color=com.ignacioli.finecoach.designsystem.FcColors.textPrimary)
         }
     } else if (state.preview) {
-        com.ignacioli.finecoach.features.share.ShareReportPreviewScreen(state.dto,graph.zone,{ if (!state.busy) state.preview=false },
-            { scope.launch { state.share(context.cacheDir,renderer,files) } },onDone,state.busy,state.outcome)
+        val locale = com.ignacioli.finecoach.core.presentation.AppLocale.currentLocale()
+        com.ignacioli.finecoach.features.share.ShareReportPreviewScreen(state.dto(locale),graph.zone,{ if (!state.busy) state.preview=false },
+            { scope.launch { state.share(context.cacheDir,renderer,files,locale) } },onDone,state.busy,state.outcome,state.outcomeRes)
     } else com.ignacioli.finecoach.features.share.ShareReportSettingsScreen(state,graph.zone,onBack,{ state.preview=true })
 }
 
@@ -836,8 +841,8 @@ private fun S4ArchiveExportDestination(graph: S1AppGraph, id: StudentID, onBack:
     }
     DisposableEffect(state) { val current=state; onDispose { current?.leave() } }
     val current=state
-    if(current == null) FcPageSecondary("导出个人训练档案",onBack) {
-        FcText(if(failed) "加载失败，请返回重试" else "正在加载",style=FcTypography.body,color=FcColors.textPrimary)
+    if(current == null) FcPageSecondary(stringResource(R.string.student_detail_export_archive),onBack) {
+        FcText(if(failed) stringResource(R.string.common_load_failed_retry) else stringResource(R.string.common_loading),style=FcTypography.body,color=FcColors.textPrimary)
     } else com.ignacioli.finecoach.features.archiveexport.ArchiveExportScreen(current,onBack,
         { scope.launch { current.deliver(graph.context.cacheDir,files) } },
         { scope.launch { current.deliver(graph.context.cacheDir,files,save) } })

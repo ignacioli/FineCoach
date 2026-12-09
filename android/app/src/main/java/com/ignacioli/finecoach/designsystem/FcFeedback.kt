@@ -1,6 +1,7 @@
 package com.ignacioli.finecoach.designsystem
 
 import android.view.Window
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,6 +18,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -43,9 +46,12 @@ private fun RegisterOverlayWindow(clearDim: Boolean = false) {
     }
 }
 
-enum class FcStatus(val text: String, val glyph: String, val warning: Boolean) {
-    Overdue("逾期", "!", true), Conflict("冲突", "!", true), CoursePackageInvalid("课包异常", "!", true),
-    NotComparable("不可比较", "i", false), PermissionDenied("权限拒绝", "i", false)
+enum class FcStatus(val text: String, val glyph: String, val warning: Boolean, @StringRes val labelRes: Int) {
+    Overdue("Overdue", "!", true, R.string.ds_status_overdue),
+    Conflict("Conflict", "!", true, R.string.ds_status_conflict),
+    CoursePackageInvalid("Package Issue", "!", true, R.string.ds_status_package_invalid),
+    NotComparable("Not Comparable", "i", false, R.string.ds_status_not_comparable),
+    PermissionDenied("Denied", "i", false, R.string.ds_status_permission_denied),
 }
 
 @Composable
@@ -64,7 +70,7 @@ fun FcStatusBadge(glyph: String, color: Color, modifier: Modifier = Modifier, ic
 
 @Composable
 fun FcStatusLabel(status: FcStatus, icon: Painter, modifier: Modifier = Modifier, visualTagPrefix: String? = null) =
-    FcStatusLabel(status.text, status.glyph,
+    FcStatusLabel(stringResource(status.labelRes), status.glyph,
         if (status.warning) FcColors.statusWarning else FcColors.actionPrimary, icon, modifier, visualTagPrefix)
 
 @Composable
@@ -83,15 +89,20 @@ fun FcStatusLabel(text: String, glyph: String, color: Color, icon: Painter, modi
     }
 }
 
-enum class FcSaveState(val text: String) { Saving("保存中"), Saved("已保存"), Failed("保存失败") }
+enum class FcSaveState(val text: String, @StringRes val labelRes: Int) {
+    Saving("Saving", R.string.ds_save_saving),
+    Saved("Saved", R.string.ds_save_saved),
+    Failed("Save failed", R.string.ds_save_failed),
+}
 
 @Composable
 fun FcSaveStatusView(state: FcSaveState, icon: Painter, modifier: Modifier = Modifier) {
     val color = if (state == FcSaveState.Failed) FcColors.statusDestructive else FcColors.textSecondary
-    Row(modifier.heightIn(min = FcComponentMetrics.touch).clearAndSetSemantics { contentDescription = state.text },
+    val label = stringResource(state.labelRes)
+    Row(modifier.heightIn(min = FcComponentMetrics.touch).clearAndSetSemantics { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
         FcSymbol(icon, tint = color)
-        FcText(state.text, style = FcTypography.body, color = color)
+        FcText(label, style = FcTypography.body, color = color)
     }
 }
 
@@ -99,7 +110,7 @@ enum class FcResultVariant(val glyph: String) { Failure("!"), Success("✓"), In
 
 @Composable
 fun FcInlineResult(variant: FcResultVariant, title: String, description: String, icon: Painter, modifier: Modifier = Modifier,
-    retryTitle: String = "重试", onRetry: (() -> Unit)? = null, tag: String = "result", visualTagPrefix: String? = null) {
+    retryTitle: String = stringResource(R.string.common_retry), onRetry: (() -> Unit)? = null, tag: String = "result", visualTagPrefix: String? = null) {
     require(title.isNotBlank())
     val failure = variant == FcResultVariant.Failure
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
@@ -161,7 +172,7 @@ fun FcBottomSheet(title: String, onDismiss: () -> Unit, modifier: Modifier = Mod
 
 @Composable
 fun FcConfirmationDialog(title: String, message: String, confirmTitle: String, onConfirm: () -> Unit,
-    onDismiss: () -> Unit, cancelTitle: String = "取消", tag: String = "confirm",
+    onDismiss: () -> Unit, cancelTitle: String = stringResource(R.string.common_cancel), tag: String = "confirm",
     secondaryTitle: String? = null, onSecondary: () -> Unit = {}) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         RegisterOverlayWindow(clearDim = true)
@@ -223,8 +234,8 @@ private fun DialogAction(title: String, primary: Boolean, modifier: Modifier, on
 fun FcDatePickerDialog(initialMillis: Long?, onSelect: (Long?) -> Unit, onDismiss: () -> Unit) {
     val state = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
     DatePickerDialog(onDismissRequest = onDismiss, tonalElevation = 0.dp, colors = DatePickerDefaults.colors(containerColor = FcColors.surfaceElevated),
-        confirmButton = { FcLinkButton("确定", Modifier.testTag("date-accept")) { onSelect(state.selectedDateMillis) } },
-        dismissButton = { FcLinkButton("取消", Modifier.testTag("date-cancel"), onClick = onDismiss) }) {
+        confirmButton = { FcLinkButton(stringResource(R.string.ds_picker_confirm), Modifier.testTag("date-accept")) { onSelect(state.selectedDateMillis) } },
+        dismissButton = { FcLinkButton(stringResource(R.string.common_cancel), Modifier.testTag("date-cancel"), onClick = onDismiss) }) {
         RegisterOverlayWindow()
         DatePicker(state = state, modifier = Modifier.testTag("date-picker"), colors = DatePickerDefaults.colors(containerColor = FcColors.surfaceElevated,
             titleContentColor = FcColors.textSecondary, headlineContentColor = FcColors.textPrimary,
@@ -273,8 +284,8 @@ fun FcAppointmentTimePicker(initial: java.time.LocalTime, onSelect: (java.time.L
     var input by remember { mutableStateOf(false) }
     TimePickerDialog(onDismissRequest = onDismiss, containerColor = FcColors.surfaceElevated,
         shape = RoundedCornerShape(FcShapes.lg), title = {},
-        confirmButton = { FcLinkButton("确定", Modifier.testTag("appointment-time-accept")) { onSelect(java.time.LocalTime.of(state.hour, state.minute)) } },
-        dismissButton = { FcLinkButton("取消", Modifier.testTag("appointment-time-cancel"), onClick = onDismiss) },
+        confirmButton = { FcLinkButton(stringResource(R.string.ds_picker_confirm), Modifier.testTag("appointment-time-accept")) { onSelect(java.time.LocalTime.of(state.hour, state.minute)) } },
+        dismissButton = { FcLinkButton(stringResource(R.string.common_cancel), Modifier.testTag("appointment-time-cancel"), onClick = onDismiss) },
         modeToggleButton = {
             TimePickerDialogDefaults.DisplayModeToggle(
                 onDisplayModeChange = { input = !input },

@@ -1,15 +1,21 @@
 package com.ignacioli.finecoach.features.history
+import com.ignacioli.finecoach.core.presentation.AppLocale
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.progress.SessionGains
 import com.ignacioli.finecoach.core.domain.training.*
 import com.ignacioli.finecoach.designsystem.*
 import java.time.ZoneId
+import java.util.Locale
 
 internal suspend fun loadSessionGains(detail: HistoryDetail, progress: ProgressUseCases?, zone: ZoneId): ApplicationResult<SessionGains> {
     if (progress == null) return ApplicationResult.Success(SessionGains())
@@ -24,14 +30,16 @@ internal suspend fun loadSessionGains(detail: HistoryDetail, progress: ProgressU
 @Composable
 fun SessionGainsSection(gains: SessionGains, tag: String) {
     if (gains.isEmpty) return
+    val locale = AppLocale.currentLocale()
+    val newRecordLabel = stringResource(R.string.ds_set_new_record_badge)
     Column(Modifier.fillMaxWidth().testTag(tag), verticalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
-        FcSectionLabel("本节收获")
+        FcSectionLabel(stringResource(R.string.session_gains_title))
         Column(Modifier.fillMaxWidth()) {
             gains.rows.forEachIndexed { index, row ->
                 if (index > 0) FcListRowDivider()
                 // DS-LIST-ROW's approved action slot; the shared Android row has no title slot.
                 Column(Modifier.fillMaxWidth().heightIn(min = FcComponentMetrics.row)
-                    .semantics(mergeDescendants = true) { if (row.isNewRecord) stateDescription = "新纪录" }
+                    .semantics(mergeDescendants = true) { if (row.isNewRecord) stateDescription = newRecordLabel }
                     .padding(vertical = FcSpacing.space2).testTag("$tag-action-$index"),
                     verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2),
@@ -39,17 +47,31 @@ fun SessionGainsSection(gains: SessionGains, tag: String) {
                         FcText(row.displayName, style = FcTypography.headline, color = FcColors.textPrimary)
                         if (row.isNewRecord) FcSetRowRecordBadge()
                     }
-                    FcText("上次 ${row.previous.displaySummary()} → 本次 ${row.current.displaySummary()}",
-                        style = FcTypography.caption, color = FcColors.textSecondary)
+                    FcText(
+                        stringResource(
+                            R.string.session_gains_progress_line,
+                            row.previous.displaySummary(locale = locale),
+                            row.current.displaySummary(locale = locale),
+                        ),
+                        style = FcTypography.caption, color = FcColors.textSecondary,
+                    )
                 }
             }
             gains.milestoneSessionNumber?.let {
                 if (gains.rows.isNotEmpty()) FcListRowDivider()
-                FcListRow("第 $it 节课", Modifier.testTag("$tag-milestone"), subtitle = "累计完成的课程")
+                FcListRow(
+                    stringResource(R.string.session_gains_milestone_title, it),
+                    Modifier.testTag("$tag-milestone"),
+                    subtitle = stringResource(R.string.session_gains_milestone_subtitle),
+                )
             }
             gains.attendanceStreakWeeks?.let {
                 if (gains.rows.isNotEmpty() || gains.milestoneSessionNumber != null) FcListRowDivider()
-                FcListRow("连续 $it 周", Modifier.testTag("$tag-streak"), subtitle = "每周练 2 次及以上")
+                FcListRow(
+                    pluralStringResource(R.plurals.session_gains_streak_title, it, it),
+                    Modifier.testTag("$tag-streak"),
+                    subtitle = stringResource(R.string.session_gains_streak_subtitle),
+                )
             }
         }
     }

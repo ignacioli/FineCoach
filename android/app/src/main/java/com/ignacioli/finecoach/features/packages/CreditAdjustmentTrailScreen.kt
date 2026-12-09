@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.ApplicationResult
 import com.ignacioli.finecoach.core.application.CoursePackageRecord
@@ -122,21 +123,22 @@ fun CreditAdjustmentTrailScreen(
                 .testTag("package-trail-form"),
         ) {
             FcPageHeader(
-                record?.let { packageDisplayName(it.name, it.startDate) } ?: "课包详情",
+                record?.let { packageDisplayName(it.name, it.startDate) } ?: stringResource(R.string.package_detail_title),
                 onBack = onBack,
                 tag = "package-trail",
             )
             if (state.loadError) {
+                val errorTitle = stringResource(R.string.package_trail_load_error_title)
                 FcText(
-                    "记录暂不可用，再试一次。",
+                    errorTitle,
                     Modifier.padding(vertical = FcSpacing.space2),
                     style = FcTypography.caption,
                     color = FcColors.statusDestructive,
                 )
                 FcInlineResult(
                     FcResultVariant.Failure,
-                    "记录暂不可用，再试一次。",
-                    "课时调整没有读取成功。",
+                    errorTitle,
+                    stringResource(R.string.package_trail_load_error_description),
                     warning,
                     tag = "package-trail-load",
                     onRetry = {

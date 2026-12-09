@@ -1,6 +1,9 @@
 // fictional-data: synthetic sessions for every record mode and sample density.
 package com.ignacioli.finecoach
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.domain.common.RecordMode
 import com.ignacioli.finecoach.core.domain.progress.Comparison
 import com.ignacioli.finecoach.core.domain.training.DurationTextParser
@@ -13,9 +16,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "zh-rCN")
 class TrendsRecordModeTests {
     private var previousLocale: Locale? = null
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Before fun lockChineseLocale() {
         previousLocale = Locale.getDefault()
@@ -34,7 +43,7 @@ class TrendsRecordModeTests {
                     listOf(S3Fixtures.set(n = 500L + index, mode = mode)), mode)
             }
         },
-        emptySet(), S3Fixtures.zone, S3Fixtures.exercise, TrendMetric.weight,
+        emptySet(), S3Fixtures.zone, S3Fixtures.exercise, TrendMetric.weight, context = context,
     )
 
     private fun text(mode: RecordMode) = when (mode) {
@@ -49,7 +58,7 @@ class TrendsRecordModeTests {
         assertEquals(Comparison.TrendSampleDensity.classify(List(count) { Comparison.SetTrendPoint(
             S3Fixtures.session().sessionID, S3Fixtures.now, mode, null, null, null, null, null, null, null) }), shown.density)
         if (count == 0) {
-            assertEquals(TrendsPresentation.EMPTY, shown.emptyText)
+            assertEquals(context.getString(R.string.trends_empty_hint), shown.emptyText)
             assertTrue(shown.values.isEmpty()); assertTrue(shown.rows.isEmpty()); assertNull(shown.singleValue)
         } else if (count == 1) {
             assertEquals(text(mode), shown.singleValue)

@@ -12,8 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.CoursePackageRecord
 import com.ignacioli.finecoach.core.application.CreditAdjustmentRecord
 import com.ignacioli.finecoach.core.domain.common.CoursePackageStatus
@@ -44,26 +47,30 @@ internal fun PackageDetailBody(
         if (!studentName.isNullOrEmpty()) {
             FcText(studentName, style = FcTypography.headline, color = FcColors.textSecondary)
         }
+        val balanceDesc = pluralStringResource(R.plurals.package_balance_accessibility, balance.toInt(), balance)
         FcText(
             balance.toString(),
             modifier = Modifier
                 .testTag("$tagPrefix-balance")
-                .semantics { contentDescription = "剩余 $balance 课时" },
+                .semantics { contentDescription = balanceDesc },
             style = FcTypography.numeralHero,
             color = FcColors.textPrimary,
         )
         Column(Modifier.fillMaxWidth()) {
-            FcLabelValueText("剩余课时", "共 ${packageRecord.totalCredits} 课时")
-            FcLabelValueText("有效期", packageValidity(packageRecord.endDate))
+            FcLabelValueText(
+                stringResource(R.string.package_detail_credits_left),
+                pluralStringResource(R.plurals.package_total_credits, packageRecord.totalCredits.toInt(), packageRecord.totalCredits),
+            )
+            FcLabelValueText(stringResource(R.string.package_detail_validity), packageValidity(packageRecord.endDate))
             if (packageRecord.status == CoursePackageStatus.ended) {
-                FcLabelValueText("状态", "已结束")
+                FcLabelValueText(stringResource(R.string.package_detail_status), stringResource(R.string.package_status_ended))
             }
             FcListRowDivider()
         }
-        FcSectionLabel("课时调整")
+        FcSectionLabel(stringResource(R.string.package_detail_credit_history))
         if (adjustments.isEmpty()) {
             FcText(
-                ledgerEmpty,
+                stringResource(R.string.package_ledger_empty),
                 modifier = Modifier.testTag("$tagPrefix-empty"),
                 style = FcTypography.style("callout", 400),
                 color = FcColors.textSecondary,

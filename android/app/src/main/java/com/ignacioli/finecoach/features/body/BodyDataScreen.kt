@@ -1,4 +1,5 @@
 package com.ignacioli.finecoach.features.body
+import com.ignacioli.finecoach.core.presentation.AppLocale
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,41 +14,47 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
+import com.ignacioli.finecoach.core.domain.body.BodyMetricDefinition
 import com.ignacioli.finecoach.core.domain.body.BodyMetricKind
 import com.ignacioli.finecoach.core.domain.body.BodyMetricUnitRuleKind
 import com.ignacioli.finecoach.designsystem.*
 import com.ignacioli.finecoach.features.trends.FcTrendChart
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 @Composable
 fun BodyDataScreen(state: BodyDataState, onBack: () -> Unit) {
+    val locale = AppLocale.currentLocale()
     var custom by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var unit by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val selected = state.selected
     var inspecting by remember(state.history, state.displayUnit, selected) { mutableStateOf(false) }
-    val samples = remember(state.history, state.displayUnit, selected) { state.chartSamples() }
+    val samples = remember(state.history, state.displayUnit, selected, locale) { state.chartSamples(locale) }
     FcPlatformShell(onBack) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).testTag("body-list"),
             verticalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
-            FcPageHeader(if (selected == null) "身体数据" else selected.name.value, onBack = { if (selected == null) onBack() else state.close() }, tag = "body")
-            if (state.error) FcText("没有完成，再试一次。", Modifier.testTag("body-error"), style = FcTypography.caption, color = FcColors.statusDestructive)
+            FcPageHeader(if (selected == null) stringResource(R.string.body_data_title) else bodyMetricDisplayName(selected, locale), onBack = { if (selected == null) onBack() else state.close() }, tag = "body")
+            if (state.error) FcText(stringResource(R.string.body_error_generic), Modifier.testTag("body-error"), style = FcTypography.caption, color = FcColors.statusDestructive)
             if (selected == null) {
                 FcText(state.studentName, Modifier.testTag("body-student"), style = FcTypography.headline, color = FcColors.textSecondary)
                 val basic = listOf(BuiltInBodyMetric.weight, BuiltInBodyMetric.bodyFatPercent, BuiltInBodyMetric.height)
                 val girths = listOf(BuiltInBodyMetric.chest, BuiltInBodyMetric.waist, BuiltInBodyMetric.hip, BuiltInBodyMetric.upperArm, BuiltInBodyMetric.thigh)
                 val groups = listOf(
-                    "基本指标" to basic.mapNotNull { metric -> state.rows.find { it.metric.id == metric.id } },
-                    "围度" to girths.mapNotNull { metric -> state.rows.find { it.metric.id == metric.id } },
-                    "自定义指标" to state.rows.filter { it.metric.kind == BodyMetricKind.custom })
+                    stringResource(R.string.body_group_basic) to basic.mapNotNull { metric -> state.rows.find { it.metric.id == metric.id } },
+                    stringResource(R.string.body_group_measurements) to girths.mapNotNull { metric -> state.rows.find { it.metric.id == metric.id } },
+                    stringResource(R.string.body_group_custom) to state.rows.filter { it.metric.kind == BodyMetricKind.custom })
                 groups.forEach { (title, rows) ->
                     Column(Modifier.fillMaxWidth()) {
                         FcText(title, Modifier.padding(top = FcSpacing.space2, bottom = FcSpacing.space1),
                             style = FcTypography.sectionLabel, color = FcColors.textSecondary)
                         rows.forEach { row ->
-                            BodyMetricValueRow(row) { scope.launch { state.open(row.metric.id) } }
+                            BodyMetricValueRow(row, locale) { scope.launch { state.open(row.metric.id) } }
                             FcListRowDivider()
                         }
                     }
@@ -62,16 +69,16 @@ fun BodyDataScreen(state: BodyDataState, onBack: () -> Unit) {
                     }
                 }
                 val entryUnit = state.displayUnit ?: selected.currentUnit
-                FcTextField(if (selected.kind == BodyMetricKind.custom || selected.unitRuleKind == BodyMetricUnitRuleKind.percent) "数值" else entryUnit,
+                FcTextField(if (selected.kind == BodyMetricKind.custom || selected.unitRuleKind == BodyMetricUnitRuleKind.percent) stringResource(R.string.body_field_value) else entryUnit,
                     state.draft, { state.draft = normalizeDecimalInput(it) }, Modifier.testTag("body-value"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                FcButton("保存", Modifier.testTag("body-save"), state.draft.isNotBlank() && !state.busy) { scope.launch { state.save() } }
+                FcButton(stringResource(R.string.common_save), Modifier.testTag("body-save"), state.draft.isNotBlank() && !state.busy) { scope.launch { state.save() } }
                 if (state.history.size >= 2) {
                     FcText(state.measurementLabel(state.history.first()), Modifier.testTag("body-chart-label").then(if (inspecting) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier), style = FcTypography.caption, color = FcColors.textSecondary)
                     FcTrendChart(state.chartValues(), state.density() == com.ignacioli.finecoach.core.domain.progress.Comparison.TrendSampleDensity.sparse,
                     Modifier.fillMaxWidth().height(FcSpacing.space8 * 4 + FcSpacing.space3).testTag("body-chart"), samples = samples) { inspecting = it }
                 }
-                else if (state.history.size == 1) FcText("再记一次就能看出趋势", Modifier.testTag("body-single"), style = FcTypography.caption, color = FcColors.textSecondary)
-                else FcText("记下第一条后，这里会显示变化", Modifier.testTag("body-empty"), style = FcTypography.caption, color = FcColors.textSecondary)
+                else if (state.history.size == 1) FcText(stringResource(R.string.body_chart_single_hint), Modifier.testTag("body-single"), style = FcTypography.caption, color = FcColors.textSecondary)
+                else FcText(stringResource(R.string.body_chart_empty_hint), Modifier.testTag("body-empty"), style = FcTypography.caption, color = FcColors.textSecondary)
                 Column(Modifier.fillMaxWidth().testTag("body-history")) {
                     state.history.forEach { measurement ->
                         BodyMetricHistoryRow(
@@ -80,7 +87,7 @@ fun BodyDataScreen(state: BodyDataState, onBack: () -> Unit) {
                             dateTag = "body-day-${measurement.id}",
                             valueTag = "body-history-value-${measurement.id}",
                         ) {
-                            FcButton("删除", Modifier.weight(1f).testTag("body-delete-${measurement.id}")) { state.pendingDelete = measurement.id }
+                            FcButton(stringResource(R.string.common_delete), Modifier.weight(1f).testTag("body-delete-${measurement.id}")) { state.pendingDelete = measurement.id }
                         }
                     }
                 }
@@ -88,30 +95,33 @@ fun BodyDataScreen(state: BodyDataState, onBack: () -> Unit) {
         }
         if (selected == null) Row(Modifier.fillMaxWidth().padding(vertical = FcSpacing.space2).testTag("body-footer"),
             verticalAlignment = Alignment.CenterVertically) {
-            FcText(state.unitSummary, Modifier.weight(1f).testTag("body-unit-summary"), style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
+            FcText(stringResource(R.string.body_unit_summary, state.weightUnit, state.lengthUnit), Modifier.weight(1f).testTag("body-unit-summary"), style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
             Spacer(Modifier.width(FcSpacing.space2))
-            FcLinkButton("＋ 自定义指标", Modifier.testTag("body-custom"), contentAlignment = Alignment.CenterEnd) { custom = true }
+            FcLinkButton(stringResource(R.string.body_add_custom_metric), Modifier.testTag("body-custom"), contentAlignment = Alignment.CenterEnd) { custom = true }
         }
     }
-    if (custom) FcBottomSheet("自定义指标", { custom = false }, skipPartiallyExpanded = true) {
+    if (custom) FcBottomSheet(stringResource(R.string.body_custom_sheet_title), { custom = false }, skipPartiallyExpanded = true) {
         Column(Modifier.fillMaxWidth().testTag("body-custom-sheet"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-            FcTextField("名称", name, { name = it }, Modifier.testTag("body-custom-name"))
-            FcTextField("单位", unit, { unit = it }, Modifier.testTag("body-custom-unit"))
-            FcButton("保存", Modifier.testTag("body-custom-save"), name.isNotBlank() && unit.isNotBlank()) {
+            FcTextField(stringResource(R.string.body_custom_name), name, { name = it }, Modifier.testTag("body-custom-name"))
+            FcTextField(stringResource(R.string.body_custom_unit), unit, { unit = it }, Modifier.testTag("body-custom-unit"))
+            FcButton(stringResource(R.string.common_save), Modifier.testTag("body-custom-save"), name.isNotBlank() && unit.isNotBlank()) {
                 scope.launch { state.createCustom(name.trim(), unit.trim()); custom = false }
             }
         }
     }
     state.pendingDelete?.let {
-        FcConfirmationDialog("删除这条记录？", "删除后趋势会按剩下的记录重算。", "删除",
-            { scope.launch { state.confirmDelete() } }, { state.pendingDelete = null }, tag = "body-delete")
+        FcConfirmationDialog(stringResource(R.string.body_delete_title), stringResource(R.string.body_delete_message), stringResource(R.string.common_delete),
+            { scope.launch { state.confirmDelete() } }, { state.pendingDelete = null }, cancelTitle = stringResource(R.string.common_cancel), tag = "body-delete")
     }
 }
 
+private fun bodyMetricDisplayName(metric: BodyMetricDefinition, locale: Locale): String =
+    BuiltInBodyMetric.fromID(metric.id)?.displayName(locale) ?: metric.name.value
+
 /** Feature-owned value columns from the approved body-data anatomy. */
 @Composable
-private fun BodyMetricValueRow(row: BodyRow, onClick: () -> Unit) =
-    BodyMetricValueRow(row.metric.name.value, row.value, row.unit, row.metric.id.toString(), onClick = onClick)
+private fun BodyMetricValueRow(row: BodyRow, locale: Locale, onClick: () -> Unit) =
+    BodyMetricValueRow(bodyMetricDisplayName(row.metric, locale), row.value, row.unit, row.metric.id.toString(), onClick = onClick)
 
 @Composable
 fun BodyMetricValueRow(

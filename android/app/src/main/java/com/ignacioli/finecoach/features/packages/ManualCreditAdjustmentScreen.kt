@@ -21,9 +21,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.ApplicationResult
 import com.ignacioli.finecoach.core.application.CreditUseCases
@@ -52,7 +54,7 @@ private class ManualCreditAdjustmentState(
     var amount by mutableStateOf(1)
     var reason by mutableStateOf("")
     var busy by mutableStateOf(false)
-    var error by mutableStateOf<String?>(null)
+    @get:StringRes var errorRes by mutableStateOf<Int?>(null)
     var saved by mutableStateOf(false)
 
     fun tryBegin(): Boolean {
@@ -76,10 +78,10 @@ private class ManualCreditAdjustmentState(
         }
         when (result) {
             is ApplicationResult.Success -> {
-                error = null
+                errorRes = null
                 saved = true
             }
-            is ApplicationResult.Failure -> error = manualSaveMessage(result.error)
+            is ApplicationResult.Failure -> errorRes = manualSaveMessageRes(result.error)
         }
     }
 }
@@ -105,11 +107,14 @@ fun ManualCreditAdjustmentScreen(
     Box(modifier.fillMaxSize().testTag("package-manual-root")) {
         FcPlatformShell(onBack = onBack, insets = windowInsets) {
             FcScrollBody(Modifier.testTag("package-manual-form"), scroll) {
-                FcPageHeader("人工调整课时", onBack = onBack, tag = "package-manual")
+                FcPageHeader(stringResource(R.string.package_manual_title), onBack = onBack, tag = "package-manual")
                 FcListRowDivider()
-                FcLabelValueRow("调整方向", trailingControl = true) {
+                FcLabelValueRow(stringResource(R.string.package_manual_direction), trailingControl = true) {
                     FcSegmentedSwitch(
-                        listOf("扣减", "返还"),
+                        listOf(
+                            stringResource(R.string.package_manual_direction_deduct),
+                            stringResource(R.string.package_manual_direction_add),
+                        ),
                         if (state.direction == CreditDirection.debit) 0 else 1,
                         { index ->
                             state.direction = if (index == 0) CreditDirection.debit else CreditDirection.credit
@@ -118,9 +123,10 @@ fun ManualCreditAdjustmentScreen(
                     )
                 }
                 FcListRowDivider()
-                FcLabelValueRow("课时数", trailingControl = true) {
+                val creditsLabel = stringResource(R.string.package_manual_credits)
+                FcLabelValueRow(creditsLabel, trailingControl = true) {
                     FcStepper(
-                        "课时数",
+                        creditsLabel,
                         state.amount,
                         1..999,
                         { state.amount = it },
@@ -131,14 +137,14 @@ fun ManualCreditAdjustmentScreen(
                 }
                 FcListRowDivider()
                 FcText(
-                    "调整原因（必填）",
+                    stringResource(R.string.package_manual_reason_label),
                     Modifier.padding(top = FcSpacing.space4),
                     style = FcTypography.style("callout", 400),
                     color = FcColors.textSecondary,
                 )
                 Box(Modifier.fillMaxWidth().padding(top = FcSpacing.space2).testTag("package-manual-reason-slot")) {
                     FcTextField(
-                        "说明本次调整的原因",
+                        stringResource(R.string.package_manual_reason_placeholder),
                         state.reason,
                         { state.reason = it },
                         Modifier.testTag("package-manual-reason"),
@@ -146,9 +152,9 @@ fun ManualCreditAdjustmentScreen(
                         singleLine = false,
                     )
                 }
-                state.error?.let { message ->
+                state.errorRes?.let { messageRes ->
                     FcText(
-                        message,
+                        stringResource(messageRes),
                         Modifier.padding(vertical = FcSpacing.space2).testTag("package-manual-error"),
                         style = FcTypography.style("callout", 400),
                         color = FcColors.statusDestructive,
@@ -157,7 +163,7 @@ fun ManualCreditAdjustmentScreen(
             }
             FcPinnedAction {
                 FcButton(
-                    "保存调整",
+                    stringResource(R.string.package_manual_save),
                     Modifier.testTag("package-manual-save"),
                     enabled = reasonReady && !state.busy,
                 ) {

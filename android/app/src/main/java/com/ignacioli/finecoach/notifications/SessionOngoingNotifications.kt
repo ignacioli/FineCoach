@@ -12,6 +12,7 @@ import com.ignacioli.finecoach.core.domain.common.SessionID
 import com.ignacioli.finecoach.core.systementry.SessionActivityProjection
 import com.ignacioli.finecoach.navigation.SystemEntryRoute
 import java.time.Instant
+import java.util.Locale
 
 /** System-rendered, allowlisted content only; no foreground service or per-second work. */
 class SessionOngoingNotifications(private val context: Context) {
@@ -25,7 +26,7 @@ class SessionOngoingNotifications(private val context: Context) {
     }
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val dismissed = context.getSharedPreferences("dismissed-session-activities", Context.MODE_PRIVATE)
-    init { manager.createNotificationChannel(NotificationChannel(CHANNEL, "训练进行中", NotificationManager.IMPORTANCE_LOW)) }
+    init { manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notification_channel_session), NotificationManager.IMPORTANCE_LOW)) }
     fun enabled(): Boolean = (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
         manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
     fun promotionSettingsIntent(): Intent? = if (Build.VERSION.SDK_INT >= 36)
@@ -69,19 +70,20 @@ class SessionOngoingNotifications(private val context: Context) {
         catch (_: SecurityException) { manager.cancel(id.value, ID) }
     }
     fun build(id: SessionID, content: SessionActivityProjection, now: Instant): Notification {
+        val locale = context.resources.configuration.locales.get(0) ?: Locale.getDefault()
         fun base(public: Boolean): Notification.Builder = Notification.Builder(context, CHANNEL)
             .setLocalOnly(true)
-            .setSmallIcon(R.drawable.ic_ms_timer).setContentTitle(if (public) SessionActivityProjection.GENERIC else content.title)
+            .setSmallIcon(R.drawable.ic_ms_timer).setContentTitle(if (public) SessionActivityProjection.genericTitle(locale) else content.title(locale))
             .setGroup("session-${id.value}").setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE)
             .setShowWhen(false).apply {
                 content.restEndsAt?.let { end ->
                     setWhen(end.toEpochMilli()); setUsesChronometer(true); setChronometerCountDown(!content.isOverdue(now))
                 }
-                if (content.isOverdue(now)) setSubText(SessionActivityProjection.OVERDUE)
+                if (content.isOverdue(now)) setSubText(SessionActivityProjection.overdueTitle(locale))
             }
         val click = PendingIntent.getActivity(context, 0, SystemEntryRoute(SystemEntryRoute.Page.session, id).intent(context),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return base(false).setContentText(content.secondaryText(now))
+        return base(false).setContentText(content.secondaryText(now, locale))
             .setPublicVersion(base(true).build()).setContentIntent(click)
             .setDeleteIntent(PendingIntent.getBroadcast(context, 0, deleteIntent(id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .addExtras(Bundle().apply {
@@ -90,7 +92,7 @@ class SessionOngoingNotifications(private val context: Context) {
             }).apply {
                 if (Build.VERSION.SDK_INT >= 36) {
                     addExtras(Bundle().apply { putBoolean(REQUEST_PROMOTED, true) })
-                    setShortCriticalText(content.shortCriticalText(now))
+                    setShortCriticalText(content.shortCriticalText(now, locale))
                 }
             }.build()
     }

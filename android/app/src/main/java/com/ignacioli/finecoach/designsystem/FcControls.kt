@@ -1,4 +1,5 @@
 package com.ignacioli.finecoach.designsystem
+import com.ignacioli.finecoach.core.presentation.AppLocale
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -29,7 +30,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
+import com.ignacioli.finecoach.core.domain.common.BodyPart
+import java.util.Locale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -204,15 +210,16 @@ private fun FcChip(title: String, selected: Boolean, body: Boolean, modifier: Mo
     }
 }
 
-// Matches BodyPart.allCases; labels come from the iOS Localizable catalog.
-val FcBodyParts = listOf("胸", "肩", "背", "大腿", "小腿", "臂", "臀", "核心")
+// Matches BodyPart.entries; kept for legacy Chinese-label callers and ComponentContractTests.
+val FcBodyParts: List<String> get() = BodyPart.entries.map { it.zhLabel }
 
 @Composable
 fun FcBodyPartPicker(selected: Set<Int>, onToggle: (Int) -> Unit, modifier: Modifier = Modifier, tag: String = "body", conformanceTags: Boolean = false) {
+    val locale = AppLocale.currentLocale()
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2),
         verticalArrangement = Arrangement.spacedBy(-FcSpacing.space2)) {
-        FcBodyParts.forEachIndexed { index, title ->
-            FcBodyPartChip(title, index in selected, Modifier.testTag("$tag-$index"), if (conformanceTags) Modifier.testTag("conformance:Chip") else Modifier) { onToggle(index) }
+        BodyPart.entries.forEachIndexed { index, part ->
+            FcBodyPartChip(part.displayName(locale), index in selected, Modifier.testTag("$tag-$index"), if (conformanceTags) Modifier.testTag("conformance:Chip") else Modifier) { onToggle(index) }
         }
     }
 }
@@ -270,6 +277,8 @@ fun fcStepped(value: Int, delta: Int, range: IntRange): Int {
 fun FcStepper(label: String, value: Int, range: IntRange, onValueChange: (Int) -> Unit,
     minus: Painter, plus: Painter, modifier: Modifier = Modifier, tag: String = "stepper") {
     require(value in range)
+    val decreaseLabel = stringResource(R.string.ds_stepper_decrease, label)
+    val increaseLabel = stringResource(R.string.ds_stepper_increase, label)
     Row(modifier.heightIn(min = FcComponentMetrics.touch).drawBehind {
         val height = (FcSpacing.space8 + FcSpacing.space1).toPx()
         drawRoundRect(FcColors.surfaceCanvas, topLeft = Offset(0f, (size.height - height) / 2),
@@ -286,13 +295,13 @@ fun FcStepper(label: String, value: Int, range: IntRange, onValueChange: (Int) -
                 }
             }
             customActions = listOf(
-                CustomAccessibilityAction("减少$label") { if (value > range.first) { onValueChange(fcStepped(value, -1, range)); true } else false },
-                CustomAccessibilityAction("增加$label") { if (value < range.last) { onValueChange(fcStepped(value, 1, range)); true } else false })
+                CustomAccessibilityAction(decreaseLabel) { if (value > range.first) { onValueChange(fcStepped(value, -1, range)); true } else false },
+                CustomAccessibilityAction(increaseLabel) { if (value < range.last) { onValueChange(fcStepped(value, 1, range)); true } else false })
         }, verticalAlignment = Alignment.CenterVertically) {
-        FcStepButton("减少$label", minus, value > range.first, Modifier.testTag("$tag-minus").semantics { hideFromAccessibility() }) { onValueChange(fcStepped(value, -1, range)) }
+        FcStepButton(decreaseLabel, minus, value > range.first, Modifier.testTag("$tag-minus").semantics { hideFromAccessibility() }) { onValueChange(fcStepped(value, -1, range)) }
         FcText(value.toString(), Modifier.widthIn(min = FcSpacing.space8 + FcSpacing.space2), style = FcTypography.numeralLarge,
             color = FcColors.textPrimary, textAlign = TextAlign.Center)
-        FcStepButton("增加$label", plus, value < range.last, Modifier.testTag("$tag-plus").semantics { hideFromAccessibility() }) { onValueChange(fcStepped(value, 1, range)) }
+        FcStepButton(increaseLabel, plus, value < range.last, Modifier.testTag("$tag-plus").semantics { hideFromAccessibility() }) { onValueChange(fcStepped(value, 1, range)) }
     }
 }
 
@@ -310,11 +319,13 @@ fun FcStepperField(label: String, value: String, onValueChange: (String) -> Unit
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val decreaseLabel = stringResource(R.string.ds_stepper_decrease, label)
+    val increaseLabel = stringResource(R.string.ds_stepper_increase, label)
     @Composable fun step(increment: Boolean, inset: Modifier) {
         val suffix = if (increment) "plus" else "minus"
         val enabled = increment || canDecrement
         Box(inset.size(FcComponentMetrics.touch).testTag("$tag-$suffix")
-            .semantics { contentDescription = (if (increment) "增加" else "减少") + label }
+            .semantics { contentDescription = if (increment) increaseLabel else decreaseLabel }
             .clickable(enabled = enabled, role = Role.Button, onClick = if (increment) onIncrement else onDecrement), contentAlignment = Alignment.Center) {
             val painter = if (increment) plus else minus
             val tint = if (enabled) FcColors.textPrimary else FcColors.textDisabled

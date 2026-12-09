@@ -1,4 +1,5 @@
 package com.ignacioli.finecoach.features.insights
+import com.ignacioli.finecoach.core.presentation.AppLocale
 
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
@@ -17,10 +18,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
@@ -32,6 +36,7 @@ import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.insight.Insight
 import com.ignacioli.finecoach.designsystem.*
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 private const val NudgeOutMillis = 250
 private const val NudgeHoldMillis = 600
@@ -47,7 +52,7 @@ fun InsightTodaySection(state: InsightBoardState, onOpen: (Insight) -> Unit, onA
         if (rows.isNotEmpty()) {
             InsightBlock(state, rows, InsightContext.today, nudge = true, onOpen = onOpen)
             if (state.visible().size > 3) {
-                FcGroupEntryRow("全部", state.visible().size, Modifier.testTag("today.insights.all"), onAll)
+                FcGroupEntryRow(stringResource(R.string.common_all), state.visible().size, Modifier.testTag("today.insights.all"), onAll)
             }
         }
     }
@@ -68,18 +73,18 @@ fun InsightStudentSection(state: InsightBoardState, studentID: StudentID, onOpen
 fun InsightsListScreen(state: InsightBoardState, onBack: () -> Unit, onOpen: (Insight) -> Unit) {
     LaunchedEffect(state) { if (state.snapshot == null) state.load() }
     val rows = state.visible()
-    FcPageSecondary("需要留意", onBack, tag = "insights-list") {
+    FcPageSecondary(stringResource(R.string.insights_title), onBack, tag = "insights-list") {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = FcSpacing.space6)
             .testTag("insights-list-content"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
             if (state.snapshot?.failed == true) InsightFailure(state)
             if (state.snapshot != null && rows.isEmpty() && pendingCount(state) == 0) {
-                FcText("没有需要留意的事", Modifier.testTag("insights.empty"), style = FcTypography.caption, color = FcColors.textSecondary)
+                FcText(stringResource(R.string.insights_empty), Modifier.testTag("insights.empty"), style = FcTypography.caption, color = FcColors.textSecondary)
             }
             for (group in InsightGroup.entries) {
                 val members = rows.filter { it.kind in group.kinds }
                 if (members.isNotEmpty()) {
                     Column(Modifier.fillMaxWidth()) {
-                        FcSectionLabel(group.title, Modifier.padding(bottom = FcSpacing.space2).testTag("insights.group.${group.tag}"))
+                        FcSectionLabel(stringResource(group.titleRes), Modifier.padding(bottom = FcSpacing.space2).testTag("insights.group.${group.tag}"))
                         InsightBlock(state, members, InsightContext.list, nudge = false, onOpen = onOpen, heading = false)
                     }
                 }
@@ -94,21 +99,22 @@ private fun pendingCount(state: InsightBoardState) = state.pending.size
 private fun InsightFailure(state: InsightBoardState) {
     val scope = rememberCoroutineScope()
     Column(verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-        FcText("需要留意暂时算不出来，再试一次。", style = FcTypography.caption, color = FcColors.statusDestructive)
-        FcButton("重试", Modifier.testTag("insights-retry")) { scope.launch { state.load() } }
+        FcText(stringResource(R.string.insights_load_error), style = FcTypography.caption, color = FcColors.statusDestructive)
+        FcButton(stringResource(R.string.common_retry), Modifier.testTag("insights-retry")) { scope.launch { state.load() } }
     }
 }
 
-private enum class InsightGroup(val title: String, val tag: String, val kinds: Set<Insight.Kind>) {
-    Package("课包", "package", setOf(Insight.Kind.packageExhausted, Insight.Kind.packageExpired, Insight.Kind.packageLow)),
-    Inactive("很久没来", "inactive", setOf(Insight.Kind.inactive)),
-    Stagnant("进步停滞", "stagnant", setOf(Insight.Kind.stagnant)),
+private enum class InsightGroup(@StringRes val titleRes: Int, val tag: String, val kinds: Set<Insight.Kind>) {
+    Package(R.string.insights_group_packages, "package", setOf(Insight.Kind.packageExhausted, Insight.Kind.packageExpired, Insight.Kind.packageLow)),
+    Inactive(R.string.insights_group_inactive, "inactive", setOf(Insight.Kind.inactive)),
+    Stagnant(R.string.insights_group_plateau, "stagnant", setOf(Insight.Kind.stagnant)),
 }
 
 @Composable
 private fun InsightBlock(state: InsightBoardState, rows: List<Insight>, context: InsightContext, nudge: Boolean,
     onOpen: (Insight) -> Unit, heading: Boolean = true) {
     val scope = rememberCoroutineScope()
+    val locale = AppLocale.currentLocale()
     val reduceMotion = reduceMotion()
     val first = rows.first().snoozeKey
     LaunchedEffect(first, nudge, reduceMotion, state.snapshot?.nudgePlayed) {
@@ -118,7 +124,7 @@ private fun InsightBlock(state: InsightBoardState, rows: List<Insight>, context:
         state.beginNudge()
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (heading) FcSpacing.space2 else FcSpacing.space1)) {
-        if (heading) FcSectionLabel("需要留意")
+        if (heading) FcSectionLabel(stringResource(R.string.insights_title))
         Column(Modifier.fillMaxWidth()) {
             FcListRowDivider(Modifier.testTag(if (context == InsightContext.studentDetail) "conformance:Divider" else "conformance:DS-LIST-ROW · divider"))
             for (index in rows.indices) {
@@ -151,8 +157,10 @@ private fun reduceMotion(): Boolean {
 @Composable
 private fun InsightSwipeRow(state: InsightBoardState, insight: Insight, context: InsightContext, nudge: Boolean, onOpen: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val locale = AppLocale.currentLocale()
+    val snoozeLabel = stringResource(R.string.insights_snooze)
     val copy = insightCopy(insight, state.snapshot?.studentNames[insight.studentID].orEmpty(),
-        insight.exerciseID?.let { state.snapshot?.exerciseNames[it] }.orEmpty(), context)
+        insight.exerciseID?.let { state.snapshot?.exerciseNames[it] }.orEmpty(), context, locale)
     val density = LocalDensity.current
     val hint = with(density) { (FcComponentMetrics.hub + FcSpacing.space2).toPx() }
     val shift = remember { Animatable(0f) }
@@ -184,7 +192,7 @@ private fun InsightSwipeRow(state: InsightBoardState, insight: Insight, context:
                     } else Modifier.semantics { hideFromAccessibility() }.testTag("insights.nudge.${insight.snoozeKey}")),
                     horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
                     FcSymbol(painterResource(R.drawable.ic_ms_notifications), Modifier.size(FcSpacing.space4), tint = FcColors.actionOn)
-                    FcText("暂不提醒", style = FcTypography.caption, color = FcColors.actionOn, maxLines = 1, softWrap = false)
+                    FcText(snoozeLabel, style = FcTypography.caption, color = FcColors.actionOn, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -192,7 +200,7 @@ private fun InsightSwipeRow(state: InsightBoardState, insight: Insight, context:
             .background(FcColors.surfacePage)) {
             Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).semantics {
                 contentDescription = copy.accessibilityLabel
-                customActions = listOf(CustomAccessibilityAction("暂不提醒") { scope.launch { state.snooze(insight) }; true })
+                customActions = listOf(CustomAccessibilityAction(snoozeLabel) { scope.launch { state.snooze(insight) }; true })
             }.padding(vertical = FcSpacing.space3)
                 .testTag("insights.row.${insight.snoozeKey}"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
                 FcText(copy.title, style = FcTypography.body, color = FcColors.textPrimary)

@@ -20,9 +20,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.ApplicationResult
 import com.ignacioli.finecoach.core.application.AppClock
@@ -63,6 +65,9 @@ internal data class EditorContext(
 
 internal data class PackageConfirmation(
     val packageId: CoursePackageID?,
+    val existingName: String? = null,
+    val existingStartDate: LocalDate? = null,
+    val balance: Long? = null,
     val message: String,
 )
 
@@ -82,7 +87,7 @@ internal class CoursePackageEditorState(
     var ready by mutableStateOf(false)
     var loadError by mutableStateOf(false)
     var busy by mutableStateOf(false)
-    var saveError by mutableStateOf<String?>(null)
+    @get:StringRes var saveErrorRes by mutableStateOf<Int?>(null)
     var context by mutableStateOf<EditorContext?>(null)
     var confirmation by mutableStateOf<PackageConfirmation?>(null)
     var picking by mutableStateOf<PickingDate?>(null)
@@ -125,7 +130,7 @@ internal class CoursePackageEditorState(
             is ApplicationResult.Failure -> {
                 ready = false
                 loadError = true
-                saveError = null
+                saveErrorRes = null
             }
             is ApplicationResult.Success -> {
                 val value = loaded.value
@@ -196,19 +201,19 @@ internal class CoursePackageEditorState(
     private suspend fun apply(result: ApplicationResult<SaveCoursePackageResult>) {
         when (result) {
             is ApplicationResult.Failure -> {
-                saveError = editorSaveMessage(result.error)
+                saveErrorRes = editorSaveMessageRes(result.error)
             }
             is ApplicationResult.Success -> when (val value = result.value) {
                 is SaveCoursePackageResult.Saved -> {
                     confirmation = null
-                    saveError = null
+                    saveErrorRes = null
                     saved = true
                 }
                 is SaveCoursePackageResult.RequiresReconfirmation -> {
                     val current = value.currentActivePackage
                     if (current == null) {
                         context = context?.copy(existing = null, balance = 0L, requiresConfirmation = false)
-                        confirmation = PackageConfirmation(packageId = null, message = replacementChangedMessage)
+                        confirmation = PackageConfirmation(packageId = null, message = "")
                     } else {
                         val balance = displayedBalance(current)
                         context = EditorContext(
@@ -219,7 +224,7 @@ internal class CoursePackageEditorState(
                         )
                         confirmation = confirmationFor(current, balance)
                     }
-                    saveError = null
+                    saveErrorRes = null
                 }
             }
         }
@@ -234,7 +239,10 @@ internal class CoursePackageEditorState(
     private fun confirmationFor(record: CoursePackageRecord, balance: Long): PackageConfirmation =
         PackageConfirmation(
             packageId = record.coursePackageID,
-            message = replacementConfirmMessage(packageDisplayName(record.name, record.startDate), balance),
+            existingName = record.name,
+            existingStartDate = record.startDate,
+            balance = balance,
+            message = balance.toString(),
         )
 
     private fun trimmedName(): String? = name.trim().ifEmpty { null }
@@ -266,12 +274,13 @@ fun CoursePackageEditorScreen(
     Box(modifier.fillMaxSize().testTag("package-editor-root")) {
         FcPlatformShell(onBack = onBack, insets = windowInsets) {
             FcScrollBody(Modifier.testTag("package-editor-form"), scroll) {
-                FcPageHeader("新建课包", Modifier.padding(bottom = FcSpacing.space4), onBack = onBack, tag = "package-editor")
+                FcPageHeader(stringResource(R.string.package_new), Modifier.padding(bottom = FcSpacing.space4), onBack = onBack, tag = "package-editor")
                 FcListRowDivider()
-                FcLabelValueRow("课包名称") {
+                val nameLabel = stringResource(R.string.package_editor_name)
+                FcLabelValueRow(nameLabel) {
                     Box(Modifier.weight(1f).testTag("package-editor-name-slot")) {
                         FcTextField(
-                            "课包名称",
+                            nameLabel,
                             state.name,
                             { state.name = it },
                             Modifier.testTag("package-editor-name"),
@@ -281,9 +290,10 @@ fun CoursePackageEditorScreen(
                     }
                 }
                 FcListRowDivider()
-                FcLabelValueRow("总课时数", trailingControl = true) {
+                val totalCreditsLabel = stringResource(R.string.package_editor_total_credits)
+                FcLabelValueRow(totalCreditsLabel, trailingControl = true) {
                     FcStepper(
-                        "总课时数",
+                        totalCreditsLabel,
                         state.totalCredits,
                         1..999,
                         { state.totalCredits = it },
@@ -293,9 +303,10 @@ fun CoursePackageEditorScreen(
                     )
                 }
                 FcListRowDivider()
-                FcLabelValueRow("设置开始日期", trailingControl = true) {
+                val setStartDateLabel = stringResource(R.string.package_editor_set_start_date)
+                FcLabelValueRow(setStartDateLabel, trailingControl = true) {
                     FcToggle(
-                        "设置开始日期",
+                        setStartDateLabel,
                         state.hasStartDate,
                         { state.hasStartDate = it },
                         Modifier.testTag("package-editor-has-start"),
@@ -304,7 +315,7 @@ fun CoursePackageEditorScreen(
                 if (state.hasStartDate) {
                     FcListRowDivider()
                     FcLabelValueRow(
-                        "开始日期",
+                        stringResource(R.string.package_editor_start_date),
                         Modifier.testTag("package-editor-start"),
                         onClick = { state.picking = PickingDate.Start },
                     ) {
@@ -312,9 +323,10 @@ fun CoursePackageEditorScreen(
                     }
                 }
                 FcListRowDivider()
-                FcLabelValueRow("设置结束日期", trailingControl = true) {
+                val setEndDateLabel = stringResource(R.string.package_editor_set_end_date)
+                FcLabelValueRow(setEndDateLabel, trailingControl = true) {
                     FcToggle(
-                        "设置结束日期",
+                        setEndDateLabel,
                         state.hasEndDate,
                         { state.hasEndDate = it },
                         Modifier.testTag("package-editor-has-end"),
@@ -323,7 +335,7 @@ fun CoursePackageEditorScreen(
                 if (state.hasEndDate) {
                     FcListRowDivider()
                     FcLabelValueRow(
-                        "结束日期",
+                        stringResource(R.string.package_editor_end_date),
                         Modifier.testTag("package-editor-end"),
                         onClick = { state.picking = PickingDate.End },
                     ) {
@@ -346,8 +358,8 @@ fun CoursePackageEditorScreen(
                 if (state.loadError) {
                     FcInlineResult(
                         FcResultVariant.Failure,
-                        packageLoadErrorTitle,
-                        packageLoadErrorDescription,
+                        stringResource(R.string.package_load_error_title),
+                        stringResource(R.string.package_load_error_description),
                         warning,
                         tag = "package-editor-load",
                         onRetry = {
@@ -362,9 +374,9 @@ fun CoursePackageEditorScreen(
                         },
                     )
                 }
-                state.saveError?.let { message ->
+                state.saveErrorRes?.let { messageRes ->
                     FcText(
-                        message,
+                        stringResource(messageRes),
                         Modifier.padding(vertical = FcSpacing.space2).testTag("package-editor-error"),
                         style = FcTypography.style("callout", 400),
                         color = FcColors.statusDestructive,
@@ -373,7 +385,7 @@ fun CoursePackageEditorScreen(
             }
             FcPinnedAction {
                 FcButton(
-                    "保存",
+                    stringResource(R.string.common_save),
                     Modifier.testTag("package-editor-save"),
                     enabled = state.ready && !state.busy && state.confirmation == null,
                 ) {
@@ -390,10 +402,20 @@ fun CoursePackageEditorScreen(
         }
         val pending = state.confirmation
         if (pending != null) {
+            val dialogMessage = if (pending.packageId == null) {
+                stringResource(R.string.package_replacement_changed)
+            } else {
+                replacementConfirmMessage(
+                    packageDisplayName(pending.existingName, pending.existingStartDate),
+                    pending.balance ?: 0L,
+                )
+            }
             FcConfirmationDialog(
-                title = "结束当前课包？",
-                message = pending.message,
-                confirmTitle = if (pending.packageId == null) "重新查看" else "确认结束并新建",
+                title = stringResource(R.string.package_end_dialog_title),
+                message = dialogMessage,
+                confirmTitle = stringResource(
+                    if (pending.packageId == null) R.string.package_replace_review_again else R.string.package_replace_confirm_button,
+                ),
                 onConfirm = {
                     val shownId = pending.packageId
                     if (shownId == null) {
@@ -417,7 +439,7 @@ fun CoursePackageEditorScreen(
                     }
                 },
                 onDismiss = { state.cancelConfirmation() },
-                cancelTitle = "取消",
+                cancelTitle = stringResource(R.string.common_cancel),
                 tag = "package-replace",
             )
         }

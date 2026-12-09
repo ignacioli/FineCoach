@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,24 +72,38 @@ fun FcSetRow(ordinal: Int, values: String, completed: Boolean, pending: Boolean,
     onConfirm: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, tag: String = "set-row", onUndo: (() -> Unit)? = null,
     isNewRecord: Boolean = false, recordFloatSequence: Int? = null) {
+    val setTitle = stringResource(R.string.ds_set_ordinal, ordinal)
+    val stateLabel = stringResource(
+        when {
+            completed -> R.string.ds_set_state_completed
+            pending -> R.string.ds_set_state_pending
+            else -> R.string.ds_set_state_draft
+        },
+    )
+    val newRecordPrefix = if (completed && isNewRecord) stringResource(R.string.ds_set_new_record_prefix) else ""
+    val confirmActionLabel = stringResource(R.string.ds_set_action_confirm)
+    val editActionLabel = stringResource(R.string.common_edit)
+    val undoActionLabel = stringResource(R.string.common_undo)
+    val confirmAccessibility = if (completed) stateLabel else stringResource(R.string.ds_set_confirm_accessibility)
+    val editAccessibility = stringResource(R.string.ds_set_edit_accessibility)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val valueMinimum = with(density) { measurer.measure(values,
         FcTypography.body.copy(fontSize = FcTypography.body.fontSize * 0.8f), maxLines = 1).size.width.toDp() }
-    val titleMinimum = with(density) { measurer.measure("第 $ordinal 组", FcTypography.body, maxLines = 1).size.width.toDp() }
+    val titleMinimum = with(density) { measurer.measure(setTitle, FcTypography.body, maxLines = 1).size.width.toDp() }
     val titleMaximum = (maxWidth - FcComponentMetrics.badge - FcSpacing.space3 * 3 -
         FcComponentMetrics.field - FcSpacing.space1 * 2 - (FcSpacing.space4 + FcSpacing.space1) - valueMinimum).coerceAtLeast(titleMinimum)
     Row(modifier.fillMaxWidth().heightIn(min = setVisualRhythm).semantics(mergeDescendants = true) {
-        stateDescription = (if (completed && isNewRecord) "新纪录，" else "") + if (completed) "已完成" else if (pending) "待完成" else "草稿"
+        stateDescription = newRecordPrefix + stateLabel
         customActions = buildList {
-            if (enabled && !completed) add(CustomAccessibilityAction("确认") { onConfirm(); true })
-            if (enabled) add(CustomAccessibilityAction("编辑") { onEdit(); true })
-            if (enabled && onUndo != null) add(CustomAccessibilityAction("撤销") { onUndo(); true })
+            if (enabled && !completed) add(CustomAccessibilityAction(confirmActionLabel) { onConfirm(); true })
+            if (enabled) add(CustomAccessibilityAction(editActionLabel) { onEdit(); true })
+            if (enabled && onUndo != null) add(CustomAccessibilityAction(undoActionLabel) { onUndo(); true })
         }
     }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
         Box(Modifier.setHitLayout(FcComponentMetrics.badge, circle = true).size(FcComponentMetrics.touch).testTag("$tag-confirm")
-            .semantics { contentDescription = if (completed) "已完成" else "确认本组" }
+            .semantics { contentDescription = confirmAccessibility }
             .clickable(enabled = enabled && !completed, onClick = onConfirm), contentAlignment = Alignment.Center) {
             if (completed) Box(Modifier.size(FcComponentMetrics.badge).testTag("$tag-circle")
                 .background(FcColors.actionPrimary, CircleShape), contentAlignment = Alignment.Center) {
@@ -105,10 +120,10 @@ fun FcSetRow(ordinal: Int, values: String, completed: Boolean, pending: Boolean,
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(Modifier.widthIn(max = titleMaximum),
                 horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2), itemVerticalAlignment = Alignment.CenterVertically) {
-                FcText("第 $ordinal 组", style = FcTypography.body, color = FcColors.textPrimary)
+                FcText(setTitle, style = FcTypography.body, color = FcColors.textPrimary)
                 FcSetRowRecordBadge(Modifier.testTag("$tag-record"))
             }
-        } else FcText("第 $ordinal 组", style = FcTypography.body, color = if (completed) FcColors.textPrimary else FcColors.textSecondary)
+        } else FcText(setTitle, style = FcTypography.body, color = if (completed) FcColors.textPrimary else FcColors.textSecondary)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             SetValues(values, Modifier.testTag("$tag-values"))
             val float = remember { Animatable(1f) }
@@ -131,12 +146,12 @@ fun FcSetRow(ordinal: Int, values: String, completed: Boolean, pending: Boolean,
         // (field width) → space.1 → edit; keeps the 38dp rhythm and each 44dp hit box.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
             Box(Modifier.padding(start = FcSpacing.space1).widthIn(min = FcComponentMetrics.field), contentAlignment = Alignment.CenterStart) {
-                if (onUndo != null) FcLinkButton("撤销", Modifier.setHitLayout().testTag("$tag-undo"), enabled, contentAlignment = Alignment.CenterStart, onClick = onUndo)
-                else FcText(if (completed) "已完成" else if (pending) "待完成" else "草稿",
+                if (onUndo != null) FcLinkButton(undoActionLabel, Modifier.setHitLayout().testTag("$tag-undo"), enabled, contentAlignment = Alignment.CenterStart, onClick = onUndo)
+                else FcText(stateLabel,
                     style = FcTypography.style("callout", 400), color = FcColors.textSecondary)
             }
             Box(Modifier.setHitLayout(FcSpacing.space4 + FcSpacing.space1).size(FcComponentMetrics.touch).testTag("$tag-edit")
-                .semantics { contentDescription = "编辑组" }.clickable(enabled = enabled, onClick = onEdit), contentAlignment = Alignment.Center) {
+                .semantics { contentDescription = editAccessibility }.clickable(enabled = enabled, onClick = onEdit), contentAlignment = Alignment.Center) {
                 FcSymbol(painterResource(R.drawable.ic_ms_edit), Modifier.size(FcSpacing.space4 + FcSpacing.space1).testTag("$tag-edit-icon"), tint = FcColors.actionPrimary)
             }
         }
@@ -147,16 +162,17 @@ fun FcSetRow(ordinal: Int, values: String, completed: Boolean, pending: Boolean,
 /** DS-SET-ROW's informational part, also used in the session-gains action slot. */
 @Composable
 fun FcSetRowRecordBadge(modifier: Modifier = Modifier, visualTagPrefix: String? = null) {
+    val badgeText = stringResource(R.string.ds_set_new_record_badge)
     if (visualTagPrefix != null) {
         Box(modifier.background(FcColors.surfaceSelected, FcShapes.capsule)
             .testTag("$visualTagPrefix capsule").semantics(mergeDescendants = true) { hideFromAccessibility() }
             .padding(horizontal = FcSpacing.space2, vertical = FcSpacing.space1)) {
-            FcText("新纪录", Modifier.testTag("$visualTagPrefix label"), style = FcTypography.sectionLabel, color = FcColors.actionPrimary)
+            FcText(badgeText, Modifier.testTag("$visualTagPrefix label"), style = FcTypography.sectionLabel, color = FcColors.actionPrimary)
         }
         return
     }
 
-    FcText("新纪录", modifier.background(FcColors.surfaceSelected, FcShapes.capsule)
+    FcText(badgeText, modifier.background(FcColors.surfaceSelected, FcShapes.capsule)
         .padding(horizontal = FcSpacing.space2, vertical = FcSpacing.space1)
         .clearAndSetSemantics { hideFromAccessibility() },
         style = FcTypography.sectionLabel, color = FcColors.actionPrimary)

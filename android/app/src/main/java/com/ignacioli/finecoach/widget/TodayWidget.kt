@@ -15,6 +15,7 @@ import androidx.glance.semantics.semantics
 import androidx.glance.semantics.testTag
 import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.S1Runtime
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.archive.ArchiveSnapshotStore
@@ -114,23 +115,25 @@ internal fun GlanceModifier.widgetTag(tag: String) = semantics { testTag = tag }
 /** SE-HOME-SMALL/MEDIUM: a single full-surface, read-only entry. */
 @Composable internal fun TodayWidgetContent(projection: WidgetTodayProjection?, now: Instant, zone: ZoneId, showNames: Boolean, medium: Boolean) {
     val prefix = if (medium) "widget-medium" else "widget-small"
+    val context = LocalContext.current
     Column(GlanceModifier.fillMaxSize().background(FcColors.actionPrimary)
         .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-        .widgetTag("$prefix-background").clickable(actionStartActivity(SystemEntryRoute(SystemEntryRoute.Page.today).intent(LocalContext.current)))
+        .widgetTag("$prefix-background").clickable(actionStartActivity(SystemEntryRoute(SystemEntryRoute.Page.today).intent(context)))
         .padding(FcSpacing.space4)) {
         val state = projection?.displayState(now, zone) ?: WidgetTodayProjection.DisplayState.placeholder
         if (state != WidgetTodayProjection.DisplayState.classes) {
             val text = when (state) {
-                WidgetTodayProjection.DisplayState.noClasses -> "今天没有课"
-                WidgetTodayProjection.DisplayState.allFinished -> "今天的课都上完了"
-                else -> "打开 App 查看今天的课"
+                WidgetTodayProjection.DisplayState.noClasses -> context.getString(R.string.widget_today_empty)
+                WidgetTodayProjection.DisplayState.allFinished -> context.getString(R.string.widget_today_finished)
+                else -> context.getString(R.string.widget_today_placeholder)
             }
             WidgetLabel(text, FcTypography.sectionLabel, "$prefix-state", bold = true)
         } else {
             val p = requireNotNull(projection)
-            val count = "今天还有 ${p.remainingCount(now, zone)} 节"
+            val remaining = p.remainingCount(now, zone)
+            val count = context.resources.getQuantityString(R.plurals.widget_today_remaining, remaining, remaining)
             if (!medium) {
-                WidgetLabel("下一节课", FcTypography.sectionLabel, "$prefix-label", secondary = true, bold = true)
+                WidgetLabel(context.getString(R.string.widget_today_next_class), FcTypography.sectionLabel, "$prefix-label", secondary = true, bold = true)
                 Spacer(GlanceModifier.height(FcWidgetTokens.fineGap))
                 val next = requireNotNull(p.nextEntry(now, zone))
                 WidgetLabel(time(next, zone), FcTypography.title, "$prefix-time", bold = true, modifier = GlanceModifier.width(FcWidgetTokens.smallTimeColumn))

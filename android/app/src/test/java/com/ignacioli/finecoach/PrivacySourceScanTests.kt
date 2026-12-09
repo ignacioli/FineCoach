@@ -49,13 +49,28 @@ internal object DependencyPolicy {
 
 class PrivacySourceScanTests {
     @Test fun restNotificationCopyIsAllowlistedAndPublicBodyIsGeneric() {
-        val source = File(MergedPrivacyInputs.property("sourceRoot"), "main/java/com/ignacioli/finecoach/notifications/RestNotifications.kt").readText()
-        require(source.contains("const val TITLE = \"休息结束\""))
-        require(source.contains("const val BODY = \"可以开始下一组了\""))
-        require(source.contains(".setContentTitle(TITLE).setContentText(BODY)"))
+        val sourceRoot = MergedPrivacyInputs.property("sourceRoot")
+        val source = File(sourceRoot, "main/java/com/ignacioli/finecoach/notifications/RestNotifications.kt").readText()
+        require(!source.contains("休息结束") && !source.contains("可以开始下一组了"))
+        require(source.contains("R.string.rest_notification_title"))
+        require(source.contains("R.string.rest_notification_body"))
+        require(source.contains("val title = title()"))
+        require(source.contains("val publicBody = body()"))
+        require(source.contains(".setContentTitle(title).setContentText(SessionActivityProjection.restEndBody(intent.getStringExtra(EXERCISE), locale))"))
         require(source.contains(".setPublicVersion("))
-        require(source.contains(".setContentText(SessionActivityProjection.restEndBody(intent.getStringExtra(EXERCISE)))"))
+        require(source.contains(".setContentTitle(title).setContentText(publicBody)"))
         require(!Regex("(?i)student|weight|repetition|balance|privateCoachNote|actionPrivateNote").containsMatchIn(source))
+        val sensitive = Regex("(?i)student|weight|repetition|balance|privateCoachNote|actionPrivateNote|学员|体重|身高|课包|余额|备注|伤病")
+        for (dir in listOf("values", "values-zh-rCN", "values-b+zh+Hans")) {
+            val xml = File(sourceRoot, "main/res/$dir/strings.xml").readText()
+            for (key in listOf("rest_notification_title", "rest_notification_body")) {
+                val match = requireNotNull(Regex("""<string name="$key">([^<]+)</string>""").find(xml)) { "$dir/strings.xml missing $key" }
+                val value = match.groupValues[1].trim()
+                require(value.isNotEmpty() && !value.contains('%') && !value.contains('$') && !sensitive.containsMatchIn(value)) {
+                    "Disallowed public copy for $key in $dir"
+                }
+            }
+        }
         PrivacySourcePolicy.validate(source)
     }
     @Test fun productionSourcesHaveNoForbiddenCapabilitiesOrLogs() {

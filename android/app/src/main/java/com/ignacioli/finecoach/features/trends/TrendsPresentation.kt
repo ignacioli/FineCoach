@@ -1,5 +1,8 @@
 package com.ignacioli.finecoach.features.trends
 
+import android.content.Context
+import androidx.annotation.StringRes
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.domain.common.RecordMode
 import com.ignacioli.finecoach.core.domain.common.StableExerciseID
 import com.ignacioli.finecoach.core.domain.progress.Comparison
@@ -8,20 +11,37 @@ import com.ignacioli.finecoach.core.domain.progress.SessionGains
 import com.ignacioli.finecoach.core.domain.training.CompletedSession
 import com.ignacioli.finecoach.core.domain.training.DecimalValue
 import com.ignacioli.finecoach.core.domain.training.DurationTextParser
+import com.ignacioli.finecoach.core.presentation.LocaleDateFormatting
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 
-enum class TrendMetric { weight, reps, volume, estimatedOneRepMax;
+enum class TrendMetric(@StringRes val labelRes: Int) {
+    weight(R.string.trends_metric_weight),
+    reps(R.string.trends_metric_reps),
+    volume(R.string.trends_metric_volume),
+    estimatedOneRepMax(R.string.trends_metric_e1rm);
 
     val label: String
-        get() = when (this) {
-            weight -> "重量"
-            reps -> "次数"
-            volume -> "容量"
-            estimatedOneRepMax -> "估算 1RM"
-        }
+        get() = label(Locale.getDefault())
+
+    fun label(locale: Locale = Locale.getDefault()): String = when (this) {
+        weight -> "Weight"
+        reps -> "Reps"
+        volume -> "Volume"
+        estimatedOneRepMax -> "Est. 1RM"
+    }
+
+    fun label(context: Context): String = context.getString(labelRes)
+
     val unit: String
-        get() = if (this == reps) "次" else "kg"
+        get() = unit(Locale.getDefault())
+
+    fun unit(locale: Locale = Locale.getDefault()): String =
+        if (this == reps) "reps" else "kg"
+
+    fun unit(context: Context): String =
+        if (this == reps) context.getString(R.string.trends_unit_reps) else "kg"
 
     companion object {
         fun options(exerciseID: StableExerciseID?): List<TrendMetric> {
@@ -59,14 +79,23 @@ data class TrendsContent(
 )
 
 object TrendsPresentation {
-    const val EMPTY = "练过这个动作后，这里会显示它的变化"
-    const val SINGLE = "再练一次就能看出趋势"
-    const val E1RM_CAPTION = "估算 1RM = 重量 × (1 + 次数 ÷ 30)，只算 1～10 次的组。这是推算值，不是实测的最大重量。"
-    const val VOLUME_CAPTION = "训练容量 = 重量 × 次数"
-    const val INCOMPATIBLE = "训练重点不同，无法对比，已分别展示。"
+    const val EMPTY = "Log this exercise to see progress here"
+    const val SINGLE = "Log one more session to see a trend"
+    const val E1RM_CAPTION = "Est. 1RM = Weight × (1 + Reps ÷ 30) for 1–10 rep sets. Estimated value, not a tested max."
+    const val VOLUME_CAPTION = "Volume = Weight × Reps"
+    const val INCOMPATIBLE = "Different training focus — shown separately instead of compared."
+
+    fun emptyText(context: Context? = null): String =
+        context?.getString(R.string.trends_empty_hint) ?: EMPTY
+
+    fun e1rmCaption(context: Context? = null): String =
+        context?.getString(R.string.trends_e1rm_caption) ?: E1RM_CAPTION
+
+    fun volumeCaption(context: Context? = null): String =
+        context?.getString(R.string.trends_volume_caption) ?: VOLUME_CAPTION
 
     fun content(sessions: List<CompletedSession>, assisted: Set<StableExerciseID>, zone: ZoneId,
-        selectedID: StableExerciseID?, metric: TrendMetric): TrendsContent {
+        selectedID: StableExerciseID?, metric: TrendMetric, locale: Locale = Locale.getDefault(), context: Context? = null): TrendsContent {
         val ordered = sessions.sortedWith(SessionGains.completedOrder)
         val options = options(ordered, assisted)
         val selected = options.firstOrNull { it.id == selectedID && (metric != TrendMetric.estimatedOneRepMax || it.mode == RecordMode.weightReps) }
@@ -79,10 +108,11 @@ object TrendsPresentation {
         val density = Comparison.TrendSampleDensity.classify(points)
         val plotted = if (!weightMode) emptyList() else points.mapNotNull { point -> value(resolved, point)?.let { point.completedAtUTC to it } }
         val caption = when (resolved) {
-            TrendMetric.estimatedOneRepMax -> E1RM_CAPTION
-            TrendMetric.volume -> VOLUME_CAPTION
+            TrendMetric.estimatedOneRepMax -> e1rmCaption(context)
+            TrendMetric.volume -> volumeCaption(context)
             else -> null
         }
+        val unitText = context?.let { resolved.unit(it) } ?: resolved.unit(locale)
         return TrendsContent(
             exerciseName = selected?.name ?: "",
             options = options,
@@ -92,17 +122,17 @@ object TrendsPresentation {
             caption = if (selected?.mode == RecordMode.weightReps) caption else null,
             density = density,
             dashed = points.size == 2,
-            chartSamples = plotted.map { TrendChartSample(day(it.first, zone), it.second.decimal, resolved.unit) },
+            chartSamples = plotted.map { TrendChartSample(day(it.first, zone, locale), it.second.decimal, unitText) },
             values = plotted.map { it.second.decimal.toFloat() },
             chartX = dateFractions(plotted.map { it.first }),
-            maxLabel = plotted.maxOfOrNull { it.second }?.let { quantity(it, resolved.unit) },
-            firstDate = points.firstOrNull()?.let { day(it.completedAtUTC, zone) },
-            lastDate = points.lastOrNull()?.let { day(it.completedAtUTC, zone) },
-            singleValue = if (weightMode) plotted.singleOrNull()?.second?.let { quantity(it, resolved.unit) } else points.singleOrNull()?.let { trendText(it) },
-            singleDate = points.singleOrNull()?.let { day(it.completedAtUTC, zone) },
-            emptyText = if (points.isEmpty()) EMPTY else null,
-            rows = if (weightMode || points.size < 2) emptyList() else points.map { point -> day(point.completedAtUTC, zone) to trendText(point) },
-            bests = bests(options, ordered, zone),
+            maxLabel = plotted.maxOfOrNull { it.second }?.let { quantity(it, unitText) },
+            firstDate = points.firstOrNull()?.let { day(it.completedAtUTC, zone, locale) },
+            lastDate = points.lastOrNull()?.let { day(it.completedAtUTC, zone, locale) },
+            singleValue = if (weightMode) plotted.singleOrNull()?.second?.let { quantity(it, unitText) } else points.singleOrNull()?.let { trendText(it, locale, context) },
+            singleDate = points.singleOrNull()?.let { day(it.completedAtUTC, zone, locale) },
+            emptyText = if (points.isEmpty()) emptyText(context) else null,
+            rows = if (weightMode || points.size < 2) emptyList() else points.map { point -> day(point.completedAtUTC, zone, locale) to trendText(point, locale, context) },
+            bests = bests(options, ordered, zone, locale, context),
             assisted = selected?.assisted == true,
         )
     }
@@ -130,44 +160,49 @@ object TrendsPresentation {
         }
     }
 
-    fun bests(options: List<TrendExerciseOption>, sessions: List<CompletedSession>, zone: ZoneId): List<TrendBestRow> =
-        options.mapNotNull { option ->
+    fun bests(options: List<TrendExerciseOption>, sessions: List<CompletedSession>, zone: ZoneId, locale: Locale = Locale.getDefault(), context: Context? = null): List<TrendBestRow> {
+        val highestWeightLabel = context?.getString(R.string.trends_best_highest_weight) ?: "Highest Weight"
+        val longestDurationLabel = context?.getString(R.string.trends_best_longest_duration) ?: "Longest Duration"
+        val longestDistanceLabel = context?.getString(R.string.trends_best_longest_distance) ?: "Longest Distance"
+        return options.mapNotNull { option ->
             val records = Comparison.personalRecords(option.id, option.mode, sessions, direction(option.assisted))
             val reps = records.mostRepsAtWeight
             val weight = records.highestWeight
             val duration = records.longestDuration
             val distance = records.longestDistance
             when {
-                reps != null -> TrendBestRow(option.name, "最高重量", quantity(reps.weight, "kg"), dayOf(sessions, reps.sessionID, zone),
+                reps != null -> TrendBestRow(option.name, highestWeightLabel, quantity(reps.weight, "kg"), dayOf(sessions, reps.sessionID, zone, locale),
                     "${reps.weight.canonicalString} kg × ${reps.reps.canonicalString}")
-                weight != null -> TrendBestRow(option.name, "最高重量", quantity(weight.value, "kg"), dayOf(sessions, weight.sessionID, zone), null)
-                duration != null -> TrendBestRow(option.name, "最长时长", DurationTextParser.formatForEditing(duration.value.canonicalString),
-                    dayOf(sessions, duration.sessionID, zone), null)
-                distance != null -> TrendBestRow(option.name, "最远距离", quantity(distance.value, "km"), dayOf(sessions, distance.sessionID, zone), null)
+                weight != null -> TrendBestRow(option.name, highestWeightLabel, quantity(weight.value, "kg"), dayOf(sessions, weight.sessionID, zone, locale), null)
+                duration != null -> TrendBestRow(option.name, longestDurationLabel, DurationTextParser.formatForEditing(duration.value.canonicalString, locale),
+                    dayOf(sessions, duration.sessionID, zone, locale), null)
+                distance != null -> TrendBestRow(option.name, longestDistanceLabel, quantity(distance.value, "km"), dayOf(sessions, distance.sessionID, zone, locale), null)
                 else -> null
             }
         }
+    }
 
     fun quantity(value: DecimalValue, unit: String): String {
         val shown = com.ignacioli.finecoach.features.body.BodyDataDisplay.format(value.decimal, unit)
         return "$shown $unit"
     }
 
-    fun day(instant: Instant, zone: ZoneId): String {
-        val date = instant.atZone(zone).toLocalDate()
-        return "${date.monthValue}月${date.dayOfMonth}日"
-    }
+    fun day(instant: Instant, zone: ZoneId, locale: Locale = Locale.getDefault()): String =
+        LocaleDateFormatting.monthDay(instant.atZone(zone).toLocalDate(), locale)
 
-    private fun dayOf(sessions: List<CompletedSession>, id: com.ignacioli.finecoach.core.domain.common.SessionID, zone: ZoneId) =
-        sessions.firstOrNull { it.sessionID == id }?.let { day(it.completedAtUTC, zone) }
+    private fun dayOf(sessions: List<CompletedSession>, id: com.ignacioli.finecoach.core.domain.common.SessionID, zone: ZoneId, locale: Locale) =
+        sessions.firstOrNull { it.sessionID == id }?.let { day(it.completedAtUTC, zone, locale) }
 
-    private fun trendText(point: Comparison.SetTrendPoint): String = when (point.recordMode) {
+    private fun trendText(point: Comparison.SetTrendPoint, locale: Locale = Locale.getDefault(), context: Context? = null): String = when (point.recordMode) {
         RecordMode.weightReps -> point.maxWeight?.let { quantity(it, "kg") } ?: "-"
-        RecordMode.reps -> point.bestReps?.let { "${it.canonicalString} 次" } ?: "-"
-        RecordMode.duration -> point.bestDurationSeconds?.let { DurationTextParser.formatForEditing(it.canonicalString) } ?: "-"
+        RecordMode.reps -> point.bestReps?.let {
+            context?.resources?.getQuantityString(R.plurals.trends_reps_value, it.decimal.toInt(), it.canonicalString)
+                ?: if (it.canonicalString == "1") "1 rep" else "${it.canonicalString} reps"
+        } ?: "-"
+        RecordMode.duration -> point.bestDurationSeconds?.let { DurationTextParser.formatForEditing(it.canonicalString, locale) } ?: "-"
         RecordMode.cardio -> {
             val parts = buildList {
-                point.bestDurationSeconds?.let { add(DurationTextParser.formatForEditing(it.canonicalString)) }
+                point.bestDurationSeconds?.let { add(DurationTextParser.formatForEditing(it.canonicalString, locale)) }
                 point.bestDistance?.let { add("${it.canonicalString} km") }
             }
             if (parts.isEmpty()) "-" else parts.joinToString(" · ")

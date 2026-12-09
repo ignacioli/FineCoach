@@ -21,12 +21,16 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[36],qualifiers="zh-rCN-w390dp-h900dp-notnight-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BackupEntryLayoutTests {
     @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
+    private var previousLocale: Locale? = null
+    @Before fun lockChineseLocale() { previousLocale = Locale.getDefault(); Locale.setDefault(Locale.SIMPLIFIED_CHINESE) }
+    @After fun restoreLocale() { previousLocale?.let(Locale::setDefault) }
     private var creates=0; private var restores=0; private var exports=0
     private var content: ByteArray?=null
     private var created=false
@@ -77,7 +81,7 @@ class BackupEntryLayoutTests {
         compose.runOnIdle { state.password="fictional-data"; state.confirmation="fictional-data" }
         compose.onAllNodesWithTag("conformance:Primary button").onFirst().performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals("已交给系统文件",state.exportResult); assertTrue(state.password.isEmpty() && state.confirmation.isEmpty())
+        assertEquals("已交给系统文件",state.exportResult(compose.activity)); assertTrue(state.password.isEmpty() && state.confirmation.isEmpty())
     }
     @Test fun restorePickerCancelAndWrongMagicNeverMutateData() {
         val state=state(); show(state)
@@ -86,7 +90,7 @@ class BackupEntryLayoutTests {
         content=byteArrayOf(70,67,80,65)
         compose.onNodeWithTag("conformance:Secondary button").performClick()
         compose.waitForIdle()
-        assertEquals("这不是精练教练备份文件，当前数据未改变。",state.restoreError)
+        assertEquals("这不是精练教练备份文件，当前数据未改变。",state.restoreError(compose.activity))
         assertEquals(0,restores)
     }
     @Test fun restoreRequiresVisibleConfirmationAndCancelDoesNotWrite() {
@@ -99,7 +103,7 @@ class BackupEntryLayoutTests {
         compose.onAllNodesWithTag("conformance:Primary button").onLast().performClick()
         compose.onNodeWithTag("backup-confirm-accept-visual",useUnmergedTree=true).assertHeightIsEqualTo(FcSpacing.space8+FcSpacing.space1)
         compose.onNodeWithTag("backup-confirm-accept").assertIsDisplayed().assertHeightIsAtLeast(FcComponentMetrics.touch).assertHasClickAction().performClick()
-        compose.waitForIdle(); assertEquals(1,restores); assertEquals("恢复完成",state.restoreResult)
+        compose.waitForIdle(); assertEquals(1,restores); assertEquals("恢复完成",state.restoreResult(compose.activity))
         compose.assertFullContentWidth("conformance:Secondary button","backup-content")
         assertEquals(compose.onNodeWithTag("backup-content").getUnclippedBoundsInRoot().width,
             compose.onAllNodesWithTag("conformance:Primary button").onLast().getUnclippedBoundsInRoot().width)

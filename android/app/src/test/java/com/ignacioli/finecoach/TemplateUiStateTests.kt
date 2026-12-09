@@ -21,14 +21,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "zh-rCN")
 class TemplateUiStateTests {
+    private val previousLocale = java.util.Locale.getDefault()
     private lateinit var f: T008Fixture
     private lateinit var db: FineCoachDatabase
     private lateinit var repository: TemplateRepository
     private lateinit var state: TemplateUiState
     private lateinit var sessions: SessionRepository
     @Before fun prepare() {
+        java.util.Locale.setDefault(java.util.Locale.SIMPLIFIED_CHINESE)
         f = T008Fixture()
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, FineCoachDatabase::class.java).build()
@@ -40,7 +42,10 @@ class TemplateUiStateTests {
             state = TemplateUiState(TemplateUseCases(repository, f.clock), f.clock, f.ids)
         }
     }
-    @After fun close() { f.test { db.close() }; f.close() }
+    @After fun close() {
+        f.test { db.close() }; f.close()
+        java.util.Locale.setDefault(previousLocale)
+    }
     private suspend fun seed(): TemplateContentRecord {
         state.create("虚构模板") { }
         val template = f.ok(repository.list()).single()
@@ -74,10 +79,11 @@ class TemplateUiStateTests {
         state.list()
         assertEquals(2, state.exerciseCounts[template.templateID])
         assertEquals(0, state.exerciseCounts[empty.templateID])
-        assertEquals("未设重点 · 0 个动作", templateListMeta(empty.trainingFocus, state.exerciseCounts[empty.templateID]))
-        assertEquals("未设重点 · 2 个动作", templateListMeta(emptySet(), state.exerciseCounts[template.templateID]))
-        assertEquals("训练重点 · 胸 · 2 个动作", templateListMeta(setOf(BodyPart.chest), 2))
-        assertNull(templateListMeta(emptySet(), null))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals("未设重点 · 0 个动作", templateListMeta(context, empty.trainingFocus, state.exerciseCounts[empty.templateID]))
+        assertEquals("未设重点 · 2 个动作", templateListMeta(context, emptySet(), state.exerciseCounts[template.templateID]))
+        assertEquals("训练重点 · 胸 · 2 个动作", templateListMeta(context, setOf(BodyPart.chest), 2))
+        assertNull(templateListMeta(context, emptySet(), null))
         assertNull(state.error)
     }
     @Test fun createInvalidNameDoesNotCallSuccessOrWrite() = f.test {

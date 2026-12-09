@@ -1,22 +1,31 @@
 package com.ignacioli.finecoach.features.session
+import com.ignacioli.finecoach.core.presentation.AppLocale
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.*
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
 import com.ignacioli.finecoach.core.domain.training.*
 import com.ignacioli.finecoach.designsystem.*
 import kotlinx.coroutines.delay
 import java.time.Duration
+import java.util.Locale
 
 @Composable
 internal fun SessionHeader(student: String, content: SessionContentRecord?, clock: AppClock, back: () -> Unit) {
+    val locale = AppLocale.currentLocale()
+    val listSeparator = stringResource(R.string.common_list_separator)
+    val backDescription = stringResource(R.string.common_back)
     // S1-D40/D42: on token line boxes the title → meta gap is space.4 (P0-a2).
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
         Box(Modifier.fillMaxWidth()) {
@@ -24,18 +33,18 @@ internal fun SessionHeader(student: String, content: SessionContentRecord?, cloc
                 Box(Modifier.width(FcSpacing.space4).alignByBaseline()) {
                     FcSymbol(FcGlyph.PageBack, visualTag = "active-session-back-glyph")
                 }
-                FcText("训练中", Modifier.alignByBaseline().semantics { heading() }, style = FcTypography.style("titleEmphasis", 700), color = FcColors.textPrimary)
+                FcText(stringResource(R.string.session_title_in_progress), Modifier.alignByBaseline().semantics { heading() }, style = FcTypography.style("titleEmphasis", 700), color = FcColors.textPrimary)
             }
             // DS-PAGE-HEADER: the 44dp hit area overlays the 16dp leading slot.
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.TopStart) {
                 Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
                     .offset(x = -(FcComponentMetrics.touch - FcSpacing.space4) / 2).requiredSize(FcComponentMetrics.touch)
-                    .testTag("active-session-back").semantics { contentDescription = "返回" }
+                    .testTag("active-session-back").semantics { contentDescription = backDescription }
                     .clickable(onClick = back)) { }
             }
         }
         Row(Modifier.fillMaxWidth().padding(end = FcSpacing.space6 + FcSpacing.space1).testTag("session-meta"), verticalAlignment = Alignment.CenterVertically) {
-            val focus = content?.session?.trainingFocus.orEmpty().sortedBy { it.ordinal }.joinToString("、") { FcBodyParts[it.ordinal] }
+            val focus = content?.session?.trainingFocus.orEmpty().sortedBy { it.ordinal }.joinToString(listSeparator) { it.displayName(locale) }
             FcText(student + if (focus.isNotEmpty()) " · $focus" else "", Modifier.testTag("session-student"), style = FcTypography.headline, color = FcColors.textSecondary)
             Spacer(Modifier.weight(1f))
             content?.let {
@@ -53,6 +62,7 @@ internal fun SessionHeader(student: String, content: SessionContentRecord?, cloc
 
 @Composable
 internal fun SessionExerciseHeader(row: SessionExerciseRecord, previous: TrainingSetRecord?, previousCount: Int, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
+    val locale = AppLocale.currentLocale()
     Row(Modifier.fillMaxWidth().layout { measurable, constraints ->
         val natural = measurable.minIntrinsicHeight(constraints.maxWidth)
         val measured = measurable.measure(constraints.copy(minHeight = FcComponentMetrics.touch.roundToPx()))
@@ -66,12 +76,18 @@ internal fun SessionExerciseHeader(row: SessionExerciseRecord, previous: Trainin
             Modifier.testTag("session-icon-${row.sessionExerciseID.value}"))
         FcText(row.displayNameSnapshot, style = FcTypography.exerciseTitle, color = FcColors.textPrimary)
         Spacer(Modifier.weight(1f))
-        FcText(previous?.let { "上次 ${it.toDomain().displaySummary()} · $previousCount 组" } ?: when (row.recordModeSnapshot) {
-            com.ignacioli.finecoach.core.domain.common.RecordMode.weightReps -> "重量与次数"
-            com.ignacioli.finecoach.core.domain.common.RecordMode.reps -> "次数"
-            com.ignacioli.finecoach.core.domain.common.RecordMode.duration -> "时长"
-            com.ignacioli.finecoach.core.domain.common.RecordMode.cardio -> "有氧"
-        }, Modifier.testTag(if (previous != null) "session-previous-${row.sessionExerciseID.value}" else "session-mode-${row.sessionExerciseID.value}"),
+        val metaText = previous?.let {
+            val countLabel = pluralStringResource(R.plurals.session_last_set_count, previousCount, previousCount)
+            stringResource(R.string.session_last_reference_format, it.toDomain().displaySummary(locale = locale), countLabel)
+        } ?: stringResource(
+            when (row.recordModeSnapshot) {
+                com.ignacioli.finecoach.core.domain.common.RecordMode.weightReps -> R.string.session_record_mode_weight_reps
+                com.ignacioli.finecoach.core.domain.common.RecordMode.reps -> R.string.session_record_mode_reps
+                com.ignacioli.finecoach.core.domain.common.RecordMode.duration -> R.string.session_record_mode_duration
+                com.ignacioli.finecoach.core.domain.common.RecordMode.cardio -> R.string.session_record_mode_cardio
+            },
+        )
+        FcText(metaText, Modifier.testTag(if (previous != null) "session-previous-${row.sessionExerciseID.value}" else "session-mode-${row.sessionExerciseID.value}"),
             style = FcTypography.caption, color = FcColors.textSecondary)
     }
 }
