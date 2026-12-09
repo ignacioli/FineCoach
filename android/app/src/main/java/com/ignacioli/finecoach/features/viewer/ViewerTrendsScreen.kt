@@ -12,18 +12,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.archive.ArchiveDisplayConverter
 import com.ignacioli.finecoach.core.archive.ArchiveReadContent
+import com.ignacioli.finecoach.core.presentation.AppLocale
 import com.ignacioli.finecoach.designsystem.FcPageSecondary
 import com.ignacioli.finecoach.designsystem.FcSpacing
+import com.ignacioli.finecoach.designsystem.rememberExerciseCatalogMetadata
 import com.ignacioli.finecoach.features.trends.TrendExercisePickerSheet
 import com.ignacioli.finecoach.features.trends.TrendMetric
 import com.ignacioli.finecoach.features.trends.TrendsBodyContent
 import java.time.ZoneId
 
 /**
- * M2-15 趋势与个人最佳 (read-only): reuses S3 TrendsBodyContent, TrendExercisePickerSheet,
+ * M2-15 trends & personal best (read-only): reuses S3 TrendsBodyContent, TrendExercisePickerSheet,
  * FcTrendChart, and PersonalBestRow over archive-only sessions.
  */
 @Composable
@@ -34,17 +39,29 @@ fun ViewerTrendsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val locale = AppLocale.currentLocale()
+    val catalogMetadata = rememberExerciseCatalogMetadata()
     val entries = remember(content) { runCatching { content.trendExercises() }.getOrDefault(emptyList()) }
     var selectedKey by remember(content) { mutableStateOf(entries.firstOrNull()?.key) }
     var metric by remember { mutableStateOf(TrendMetric.weight) }
     var pickerOpen by remember { mutableStateOf(false) }
 
-    val page = remember(content, converter, selectedKey, metric, zone) {
-        ArchiveViewerPresentation.trendsContent(content, converter, selectedKey, metric, zone)
+    val page = remember(content, converter, selectedKey, metric, zone, locale, catalogMetadata) {
+        ArchiveViewerPresentation.trendsContent(
+            content = content,
+            converter = converter,
+            selectedKey = selectedKey,
+            metric = metric,
+            zone = zone,
+            locale = locale,
+            context = context,
+            catalogMetadata = catalogMetadata,
+        )
     }
 
     FcPageSecondary(
-        title = "趋势与个人最佳",
+        title = stringResource(R.string.archive_module_trends),
         onBack = onBack,
         modifier = modifier.testTag("viewer-trends-root"),
         tag = "viewer-trends",

@@ -13,9 +13,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.archive.ArchiveReadContent
+import com.ignacioli.finecoach.core.presentation.AppLocale
 import com.ignacioli.finecoach.designsystem.FcColors
 import com.ignacioli.finecoach.designsystem.FcListRow
 import com.ignacioli.finecoach.designsystem.FcListRowDivider
@@ -26,9 +31,10 @@ import com.ignacioli.finecoach.designsystem.FcSpacing
 import com.ignacioli.finecoach.designsystem.FcText
 import com.ignacioli.finecoach.designsystem.FcTypography
 import com.ignacioli.finecoach.designsystem.LocalFcCompactRows
+import com.ignacioli.finecoach.designsystem.rememberExerciseCatalogMetadata
 
 /**
- * M2-16 动作资料 (text only, no images, non-clickable rows).
+ * M2-16 exercise info (text only, no images, non-clickable rows).
  * Built-in exercises carry an equipment icon; custom and session-only exercises leave the leading slot empty.
  */
 @Composable
@@ -38,17 +44,20 @@ fun ViewerExercisesScreen(
     modifier: Modifier = Modifier,
     compact: Boolean = LocalFcCompactRows.current,
 ) {
+    val context = LocalContext.current
+    val locale = AppLocale.currentLocale()
+    val catalogMetadata = rememberExerciseCatalogMetadata()
     var query by remember { mutableStateOf("") }
     val total = remember(content) { runCatching { content.exercises().size }.getOrDefault(0) }
-    val entries = remember(content, query) {
-        runCatching { content.exercises(nameQuery = query) }.getOrDefault(emptyList())
+    val entries = remember(content, query, catalogMetadata) {
+        runCatching { content.exercises(nameQuery = query, catalogMetadata = catalogMetadata) }.getOrDefault(emptyList())
     }
 
     FcPageSecondary(
-        title = "动作资料",
+        title = stringResource(R.string.archive_module_exercise_info),
         onBack = onBack,
         modifier = modifier.testTag("viewer-exercises-root"),
-        subtitle = "本档案出现的 $total 个动作 · 只有文字，不含图片",
+        subtitle = pluralStringResource(R.plurals.viewer_exercises_subtitle, total, total),
         tag = "viewer-exercises",
     ) {
         Column(
@@ -60,14 +69,14 @@ fun ViewerExercisesScreen(
             verticalArrangement = Arrangement.spacedBy(FcSpacing.space4),
         ) {
             FcSearchField(
-                title = "搜索动作名称",
+                title = stringResource(R.string.viewer_records_search_placeholder),
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.testTag("viewer-exercises-search"),
             )
             if (entries.isEmpty()) {
                 FcText(
-                    "没有符合条件的动作",
+                    stringResource(R.string.viewer_exercises_empty),
                     Modifier.fillMaxWidth().padding(vertical = FcSpacing.space2).testTag("viewer-exercises-empty"),
                     style = FcTypography.caption,
                     color = FcColors.textSecondary,
@@ -79,9 +88,14 @@ fun ViewerExercisesScreen(
                         entries.forEachIndexed { index, entry ->
                             val icon = ArchiveViewerPresentation.exerciseIcon(entry)
                             FcListRow(
-                                title = ArchiveViewerPresentation.exerciseName(entry),
+                                title = ArchiveViewerPresentation.exerciseName(
+                                    entry = entry,
+                                    locale = locale,
+                                    context = context,
+                                    catalogMetadata = catalogMetadata,
+                                ),
                                 modifier = Modifier.testTag("viewer-exercises-row-$index"),
-                                subtitle = ArchiveViewerPresentation.exerciseMeta(entry),
+                                subtitle = ArchiveViewerPresentation.exerciseMeta(entry, locale, context),
                                 mode = FcRowMode.Informational,
                                 leading = icon?.let { painterResource(it.drawable) },
                                 reservesLeading = true,

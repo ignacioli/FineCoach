@@ -21,16 +21,9 @@ internal object HardcodedChineseScanner {
     // Phase 4 (migrated)
     val phase4Prefixes = emptyList<String>()
 
-    // Phase 5 (pending migration)
-    val phase5Prefixes = listOf(
-        "core/archive/",
-        "features/archiveexport/",
-        "features/archiveimport/",
-        "features/viewer/",
-    )
-    val phase5Files = setOf(
-        "platform/files/ArchiveExportFiles.kt",
-    )
+    // Phase 5 (migrated)
+    val phase5Prefixes = emptyList<String>()
+    val phase5Files = emptySet<String>()
 
     // Phase 2 bilingual parsing/formatting core files
     val phase2BilingualFiles = setOf(

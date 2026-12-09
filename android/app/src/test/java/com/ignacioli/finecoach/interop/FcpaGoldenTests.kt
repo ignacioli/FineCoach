@@ -90,7 +90,7 @@ class FcpaGoldenTests {
             val snapshot = requireNotNull(store.load())
             val content = ArchiveReadContent(snapshot)
             assertTrue(ArchiveViewerPresentation.homeTitle(content).isNotBlank())
-            assertTrue(ArchiveViewerPresentation.banner(content, ZoneId.of("Asia/Shanghai")).startsWith("只读档案 · 来源 "))
+            assertTrue(ArchiveViewerPresentation.banner(content, ZoneId.of("Asia/Shanghai")).startsWith("Read-Only Archive · Source "))
             assertTrue(content.hasTrainingRecords)
             assertTrue(content.sessions().isNotEmpty())
         } finally {

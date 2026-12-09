@@ -161,4 +161,54 @@
         <item quantity="one">Best %1$s rep</item>
         <item quantity="other">Best %1$s reps</item>
     </plurals>
+
+    <!-- Archive Export & Viewer -->
+    <plurals name="archive_export_measurement_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="archive_export_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="archive_export_metric_count_all">
+        <item quantity="one">%1$d metric</item>
+        <item quantity="other">%1$d metrics</item>
+    </plurals>
+    <plurals name="archive_export_metric_count_selected">
+        <item quantity="one">%1$d / %2$d metric</item>
+        <item quantity="other">%1$d / %2$d metrics</item>
+    </plurals>
+    <plurals name="archive_export_session_count">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <plurals name="archive_export_exercise_header">
+        <item quantity="one">Exercise Info · %1$d exercise</item>
+        <item quantity="other">Exercise Info · %1$d exercises</item>
+    </plurals>
+    <plurals name="archive_export_builtin_count">
+        <item quantity="one">%1$d (name, muscles, equipment)</item>
+        <item quantity="other">%1$d (name, muscles, equipment)</item>
+    </plurals>
+    <plurals name="archive_export_summaries_header">
+        <item quantity="one">Session Summaries · %1$d</item>
+        <item quantity="other">Session Summaries · %1$d</item>
+    </plurals>
+    <plurals name="archive_export_metric_preview_detail">
+        <item quantity="one">%1$d entry · %2$s</item>
+        <item quantity="other">%1$d entries · %2$s</item>
+    </plurals>
+    <plurals name="viewer_home_session_count">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <plurals name="viewer_home_metric_count">
+        <item quantity="one">%1$d metric</item>
+        <item quantity="other">%1$d metrics</item>
+    </plurals>
+    <plurals name="viewer_exercises_subtitle">
+        <item quantity="one">%1$d exercise in this archive · Text only, no images</item>
+        <item quantity="other">%1$d exercises in this archive · Text only, no images</item>
+    </plurals>
 </resources>

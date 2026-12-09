@@ -12,8 +12,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.archive.ArchiveImportSummary
 import com.ignacioli.finecoach.core.archive.ArchiveImportUseCases
@@ -21,6 +23,7 @@ import com.ignacioli.finecoach.core.archive.ArchiveReplaceCommitOutcome
 import com.ignacioli.finecoach.core.archive.ArchiveReplaceFailure
 import com.ignacioli.finecoach.core.archive.ArchiveReplacePrepareOutcome
 import com.ignacioli.finecoach.core.archive.ArchiveReplacementPreview
+import com.ignacioli.finecoach.core.presentation.AppLocale
 import com.ignacioli.finecoach.designsystem.FcButton
 import com.ignacioli.finecoach.designsystem.FcColors
 import com.ignacioli.finecoach.designsystem.FcInlineResult
@@ -146,6 +149,8 @@ fun ArchiveReplaceScreen(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val locale = AppLocale.currentLocale()
     val preview = state.preview
     if (preview != null) {
         ArchiveReplaceConfirmScreen(
@@ -159,7 +164,7 @@ fun ArchiveReplaceScreen(
         return
     }
     FcPageSecondary(
-        title = "导入较新档案",
+        title = stringResource(R.string.archive_replace_title),
         onBack = {
             if (!state.busy) {
                 state.leave()
@@ -167,7 +172,7 @@ fun ArchiveReplaceScreen(
             }
         },
         modifier = modifier.testTag("archive-replace-root"),
-        subtitle = "新档案会整体替换当前档案，不会逐条合并",
+        subtitle = stringResource(R.string.archive_replace_subtitle),
         tag = "archive-replace-header",
     ) {
         Column(
@@ -181,20 +186,20 @@ fun ArchiveReplaceScreen(
             Column(Modifier.fillMaxWidth()) {
                 FcListRowDivider()
                 FcLabelValueRow(
-                    label = "档案文件",
+                    label = stringResource(R.string.archive_import_file_label),
                     modifier = Modifier.testTag("archive-replace-file"),
                     onClick = if (!state.busy) onPickFile else null,
                 ) {
                     val file = state.selectedFile
                     if (file != null) {
                         FcText(
-                            ArchiveImportPresentation.fileDisplayName(file.displayName),
+                            ArchiveImportPresentation.fileDisplayName(file.displayName, locale, context),
                             style = FcTypography.body,
                             color = FcColors.textPrimary,
                         )
                     } else {
                         FcText(
-                            "未选择",
+                            stringResource(R.string.archive_import_file_unselected),
                             style = FcTypography.body,
                             color = FcColors.textSecondary,
                         )
@@ -203,7 +208,7 @@ fun ArchiveReplaceScreen(
                 FcListRowDivider()
             }
             FcTextField(
-                title = "输入档案密码",
+                title = stringResource(R.string.archive_import_password_label),
                 value = state.password,
                 onValueChange = { state.password = it },
                 modifier = Modifier.testTag("archive-replace-password"),
@@ -211,7 +216,7 @@ fun ArchiveReplaceScreen(
                 enabled = !state.busy,
             )
             FcButton(
-                title = "导入",
+                title = stringResource(R.string.archive_import_submit),
                 modifier = Modifier.testTag("archive-replace-submit"),
                 enabled = state.canImport,
             ) {
@@ -219,7 +224,7 @@ fun ArchiveReplaceScreen(
             }
             if (state.busy) {
                 FcText(
-                    "正在导入…",
+                    stringResource(R.string.archive_import_busy),
                     Modifier.testTag("archive-replace-progress"),
                     style = FcTypography.caption,
                     color = FcColors.textSecondary,
@@ -228,11 +233,11 @@ fun ArchiveReplaceScreen(
                 state.failure?.let { error ->
                     FcInlineResult(
                         variant = FcResultVariant.Failure,
-                        title = "无法替换",
-                        description = ArchiveImportPresentation.replaceFailureMessage(error),
+                        title = stringResource(R.string.archive_replace_failure_title),
+                        description = ArchiveImportPresentation.replaceFailureMessage(error, context),
                         icon = painterResource(R.drawable.ic_ms_priority_high),
                         modifier = Modifier.testTag("archive-replace-failure"),
-                        retryTitle = "重试",
+                        retryTitle = stringResource(R.string.common_retry),
                         onRetry = if (state.canImport) ({ scope.launch { state.submit() } }) else null,
                         tag = "archive-replace-result",
                     )
@@ -252,14 +257,14 @@ fun ArchiveReplaceConfirmScreen(
     modifier: Modifier = Modifier,
 ) {
     FcPageSecondary(
-        title = "导入较新档案",
+        title = stringResource(R.string.archive_replace_title),
         onBack = { if (!busy) onBack() },
         modifier = modifier.testTag("archive-replace-confirm-root"),
-        subtitle = "新档案会整体替换当前档案，不会逐条合并",
+        subtitle = stringResource(R.string.archive_replace_subtitle),
         tag = "archive-replace-confirm-header",
         bottom = {
             FcButton(
-                title = "替换为新档案",
+                title = stringResource(R.string.archive_replace_confirm_button),
                 modifier = Modifier.testTag("archive-replace-confirm"),
                 enabled = !busy,
                 onClick = onConfirm,
@@ -274,8 +279,8 @@ fun ArchiveReplaceConfirmScreen(
                 .testTag("archive-replace-confirm-content"),
             verticalArrangement = Arrangement.spacedBy(FcSpacing.space4),
         ) {
-            ArchiveFactsSection("当前档案", preview.current, zone)
-            ArchiveFactsSection("新档案", preview.candidate, zone, Modifier.padding(top = FcSpacing.space2))
+            ArchiveFactsSection(stringResource(R.string.archive_replace_current_section), preview.current, zone)
+            ArchiveFactsSection(stringResource(R.string.archive_replace_new_section), preview.candidate, zone, Modifier.padding(top = FcSpacing.space2))
         }
     }
 }
@@ -287,15 +292,26 @@ private fun ArchiveFactsSection(
     zone: ZoneId,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val locale = AppLocale.currentLocale()
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
         FcSectionLabel(title)
         Column(Modifier.fillMaxWidth()) {
             FcListRowDivider()
-            FcLabelValueText("来源", ArchiveImportPresentation.sourceLine(summary.sourceLabel))
+            FcLabelValueText(
+                stringResource(R.string.archive_label_source),
+                ArchiveImportPresentation.sourceLine(summary.sourceLabel, context),
+            )
             FcListRowDivider()
-            FcLabelValueText("快照时间", ArchiveImportPresentation.snapshotTime(summary.snapshotAtUTC, zone))
+            FcLabelValueText(
+                stringResource(R.string.archive_label_snapshot_time),
+                ArchiveImportPresentation.snapshotTime(summary.snapshotAtUTC, zone, locale),
+            )
             FcListRowDivider()
-            FcLabelValueText("包含内容", ArchiveImportPresentation.contentSummary(summary.modules))
+            FcLabelValueText(
+                stringResource(R.string.archive_label_contents),
+                ArchiveImportPresentation.contentSummary(summary.modules, context),
+            )
             FcListRowDivider()
         }
     }

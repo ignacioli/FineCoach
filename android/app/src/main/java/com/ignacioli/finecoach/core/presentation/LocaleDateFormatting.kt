@@ -95,4 +95,9 @@ object LocaleDateFormatting {
 
     fun hourMinute(time: LocalTime): String =
         time.format(DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT))
+
+    fun archiveFilePrefix(locale: Locale = Locale.getDefault()): String =
+        if (AppLocale.isSimplifiedChinese(locale)) "FineCoach-档案-" else "FineCoach-Archive-"
+
+    val archiveFilePrefixes: List<String> = listOf("FineCoach-档案-", "FineCoach-Archive-")
 }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.archive.ArchiveReadStore
 import com.ignacioli.finecoach.core.archive.ArchiveSnapshot
@@ -102,11 +103,11 @@ fun ViewerRoot(
                 if (state.loadFailed) {
                     FcInlineResult(
                         variant = FcResultVariant.Failure,
-                        title = "无法读取档案",
-                        description = "档案文件无法读取，没有任何内容被改动。",
+                        title = stringResource(R.string.viewer_load_error_title),
+                        description = stringResource(R.string.viewer_load_error_desc),
                         icon = painterResource(R.drawable.ic_ms_priority_high),
                         modifier = Modifier.testTag("viewer-load-error"),
-                        retryTitle = "重试",
+                        retryTitle = stringResource(R.string.common_retry),
                         onRetry = { scope.launch { state.load() } },
                         tag = "viewer-load-error",
                     )
