@@ -9,9 +9,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.archive.ArchiveReadContent
+import com.ignacioli.finecoach.core.presentation.AppLocale
 import com.ignacioli.finecoach.designsystem.FcColors
 import com.ignacioli.finecoach.designsystem.FcLabelValueText
 import com.ignacioli.finecoach.designsystem.FcLinkButton
@@ -24,7 +28,7 @@ import com.ignacioli.finecoach.designsystem.FcTypography
 import java.time.ZoneId
 
 /**
- * M2-17 关于本档案 (D-007, D-008): origin, snapshot time, included modules, and
+ * M2-17 about this archive (D-007, D-008): origin, snapshot time, included modules, and
  * summarized attribution (shown only when exercise info includes built-in exercises).
  * License link points to a fixed URL and never uses archive text as a link target.
  */
@@ -35,10 +39,12 @@ fun ViewerAboutScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val locale = AppLocale.currentLocale()
     val uriHandler = LocalUriHandler.current
     val attribution = content.snapshot.attribution
     FcPageSecondary(
-        title = "关于本档案",
+        title = stringResource(R.string.viewer_home_about),
         onBack = onBack,
         modifier = modifier.testTag("viewer-about-root"),
         tag = "viewer-about",
@@ -54,20 +60,20 @@ fun ViewerAboutScreen(
             Column(Modifier.fillMaxWidth()) {
                 FcListRowDivider()
                 FcLabelValueText(
-                    label = "来源",
-                    value = ArchiveViewerPresentation.sourceLine(content.sourceLabel),
+                    label = stringResource(R.string.archive_label_source),
+                    value = ArchiveViewerPresentation.sourceLine(content.sourceLabel, context),
                     modifier = Modifier.testTag("viewer-about-source"),
                 )
                 FcListRowDivider()
                 FcLabelValueText(
-                    label = "快照时间",
-                    value = ArchiveViewerPresentation.snapshotTime(content.manifest.snapshotAtUTC, zone),
+                    label = stringResource(R.string.archive_label_snapshot_time),
+                    value = ArchiveViewerPresentation.snapshotTime(content.manifest.snapshotAtUTC, zone, locale),
                     modifier = Modifier.testTag("viewer-about-snapshot-time"),
                 )
                 FcListRowDivider()
                 FcLabelValueText(
-                    label = "包含内容",
-                    value = ArchiveViewerPresentation.contentSummary(content.manifest.modules),
+                    label = stringResource(R.string.archive_label_contents),
+                    value = ArchiveViewerPresentation.contentSummary(content.manifest.modules, context),
                     modifier = Modifier.testTag("viewer-about-contents"),
                 )
                 FcListRowDivider()
@@ -77,11 +83,11 @@ fun ViewerAboutScreen(
                     Modifier.fillMaxWidth().testTag("viewer-about-attribution"),
                     verticalArrangement = Arrangement.spacedBy(FcSpacing.space2),
                 ) {
-                    FcSectionLabel("动作资料来源")
+                    FcSectionLabel(stringResource(R.string.viewer_about_attribution_section))
                     Column(Modifier.fillMaxWidth()) {
                         val licenses = ArchiveViewerPresentation.licenseDisplayName(attribution.licenseName)
                         FcText(
-                            "本档案中的内置动作资料来自 ${attribution.sourceName}，\n按 $licenses 许可证使用：",
+                            stringResource(R.string.viewer_about_attribution_body, attribution.sourceName, licenses),
                             style = FcTypography.caption,
                             color = FcColors.textSecondary,
                         )
@@ -95,7 +101,7 @@ fun ViewerAboutScreen(
                             }
                         }
                         FcText(
-                            "自定义动作和仅本次动作由教练填写，不在此列。",
+                            stringResource(R.string.viewer_about_attribution_custom_note),
                             style = FcTypography.caption,
                             color = FcColors.textSecondary,
                         )

@@ -10,11 +10,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.archive.ArchiveDisplayConverter
 import com.ignacioli.finecoach.core.archive.ArchiveReadContent
 import com.ignacioli.finecoach.core.archive.ArchivedBodyMetric
 import com.ignacioli.finecoach.core.archive.ArchivedBodyMetricKind
 import com.ignacioli.finecoach.core.domain.body.BuiltInBodyMetric
+import com.ignacioli.finecoach.core.presentation.AppLocale
 import com.ignacioli.finecoach.designsystem.FcColors
 import com.ignacioli.finecoach.designsystem.FcListRowDivider
 import com.ignacioli.finecoach.designsystem.FcPageSecondary
@@ -25,7 +28,7 @@ import com.ignacioli.finecoach.designsystem.FcTypography
 import com.ignacioli.finecoach.features.body.BodyMetricHistoryRow
 import com.ignacioli.finecoach.features.body.BodyMetricValueRow
 
-/** M2-14 身体数据 (read-only): reuses BodyMetricValueRow with student name and "+ 自定义指标" omitted. */
+/** M2-14 body data (read-only): reuses BodyMetricValueRow with student name and "+ Custom Metric" omitted. */
 @Composable
 fun ViewerBodyDataScreen(
     content: ArchiveReadContent,
@@ -34,17 +37,18 @@ fun ViewerBodyDataScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val locale = AppLocale.currentLocale()
     val metrics = remember(content) { runCatching { content.bodyMetrics() }.getOrDefault(emptyList()) }
     fun builtIns(order: List<BuiltInBodyMetric>): List<ArchivedBodyMetric> = order.mapNotNull { target ->
         metrics.firstOrNull { (it.kind as? ArchivedBodyMetricKind.BuiltIn)?.metric == target }
     }
     val sections = listOf(
-        "基本指标" to builtIns(listOf(BuiltInBodyMetric.weight, BuiltInBodyMetric.bodyFatPercent, BuiltInBodyMetric.height)),
-        "围度" to builtIns(listOf(BuiltInBodyMetric.chest, BuiltInBodyMetric.waist, BuiltInBodyMetric.hip, BuiltInBodyMetric.upperArm, BuiltInBodyMetric.thigh)),
-        "自定义指标" to metrics.filter { it.kind == ArchivedBodyMetricKind.Custom },
+        stringResource(R.string.body_group_basic) to builtIns(listOf(BuiltInBodyMetric.weight, BuiltInBodyMetric.bodyFatPercent, BuiltInBodyMetric.height)),
+        stringResource(R.string.body_group_measurements) to builtIns(listOf(BuiltInBodyMetric.chest, BuiltInBodyMetric.waist, BuiltInBodyMetric.hip, BuiltInBodyMetric.upperArm, BuiltInBodyMetric.thigh)),
+        stringResource(R.string.body_group_custom) to metrics.filter { it.kind == ArchivedBodyMetricKind.Custom },
     )
     FcPageSecondary(
-        title = "身体数据",
+        title = stringResource(R.string.body_data_title),
         onBack = onBack,
         modifier = modifier.testTag("viewer-body-root"),
         tag = "viewer-body",
@@ -63,7 +67,7 @@ fun ViewerBodyDataScreen(
                     items.forEach { metric ->
                         val (value, unit) = ArchiveViewerPresentation.latestMetricDisplay(metric, content, converter)
                         BodyMetricValueRow(
-                            name = ArchiveViewerPresentation.metricName(metric),
+                            name = ArchiveViewerPresentation.metricName(metric, locale),
                             value = value,
                             unit = unit,
                             idSuffix = metric.key,
@@ -75,7 +79,7 @@ fun ViewerBodyDataScreen(
                 }
             }
             FcText(
-                "单位 · ${converter.settings.weightUnit} / ${converter.settings.lengthUnit}（可在设置中切换）",
+                stringResource(R.string.viewer_body_unit_summary, converter.settings.weightUnit, converter.settings.lengthUnit),
                 Modifier.padding(top = FcSpacing.space6).testTag("viewer-body-unit-summary"),
                 style = FcTypography.style("callout", 400),
                 color = FcColors.textSecondary,
@@ -93,12 +97,13 @@ fun ViewerMetricHistoryScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val locale = AppLocale.currentLocale()
     val metric = remember(content, metricKey) { content.snapshot.bodyMetrics.firstOrNull { it.key == metricKey } }
     val measurements = remember(content, metricKey) {
         runCatching { content.measurements(metricKey) }.getOrDefault(emptyList()).reversed()
     }
     FcPageSecondary(
-        title = metric?.let(ArchiveViewerPresentation::metricName) ?: "身体数据",
+        title = metric?.let { ArchiveViewerPresentation.metricName(it, locale) } ?: stringResource(R.string.body_data_title),
         onBack = onBack,
         modifier = modifier.testTag("viewer-metric-root"),
         tag = "viewer-metric",
@@ -111,7 +116,7 @@ fun ViewerMetricHistoryScreen(
                 .testTag("viewer-metric-content"),
             verticalArrangement = Arrangement.spacedBy(FcSpacing.space4),
         ) {
-            FcSectionLabel("历史记录")
+            FcSectionLabel(stringResource(R.string.viewer_metric_history_section))
             Column(Modifier.fillMaxWidth().testTag("viewer-metric-history")) {
                 measurements.forEachIndexed { index, measurement ->
                     val display = metric?.let { ArchiveViewerPresentation.metricDisplay(measurement, it, converter) }

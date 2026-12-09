@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.designsystem.FcActionRow
 import com.ignacioli.finecoach.designsystem.FcColors
@@ -31,7 +32,7 @@ import com.ignacioli.finecoach.designsystem.FcTypography
 import kotlinx.coroutines.launch
 
 /**
- * M2-18 查看模式设置 & M2-20 删除本机档案确认.
+ * M2-18 viewer settings & M2-20 delete local archive confirmation.
  * Display settings write only display-settings.json; deletion uses visible destructive row + confirmation dialog.
  */
 @Composable
@@ -55,7 +56,7 @@ fun ViewerSettingsScreen(
     }
 
     FcPageSecondary(
-        title = "设置",
+        title = stringResource(R.string.nav_settings),
         onBack = onBack,
         modifier = modifier.testTag("viewer-settings-root"),
         tag = "viewer-settings",
@@ -67,10 +68,16 @@ fun ViewerSettingsScreen(
                 .padding(bottom = FcSpacing.space6)
                 .testTag("viewer-settings-content"),
         ) {
-            FcSectionLabel("显示", Modifier.padding(top = FcSpacing.space4, bottom = FcSpacing.space2))
+            FcSectionLabel(
+                stringResource(R.string.viewer_settings_display_section),
+                Modifier.padding(top = FcSpacing.space4, bottom = FcSpacing.space2),
+            )
             Column(Modifier.fillMaxWidth()) {
                 FcListRowDivider()
-                FcLabelValueRow("重量", Modifier.testTag("viewer-settings-weight-row")) {
+                FcLabelValueRow(
+                    stringResource(R.string.viewer_settings_weight),
+                    Modifier.testTag("viewer-settings-weight-row"),
+                ) {
                     val options = listOf("kg", "lb")
                     val index = options.indexOf(state.settings.weightUnit).coerceAtLeast(0)
                     FcSegmentedSwitch(
@@ -82,7 +89,10 @@ fun ViewerSettingsScreen(
                     )
                 }
                 FcListRowDivider()
-                FcLabelValueRow("围度与身高", Modifier.testTag("viewer-settings-length-row")) {
+                FcLabelValueRow(
+                    stringResource(R.string.viewer_settings_length),
+                    Modifier.testTag("viewer-settings-length-row"),
+                ) {
                     val options = listOf("cm", "in")
                     val index = options.indexOf(state.settings.lengthUnit).coerceAtLeast(0)
                     FcSegmentedSwitch(
@@ -94,9 +104,15 @@ fun ViewerSettingsScreen(
                     )
                 }
                 FcListRowDivider()
-                FcLabelValueRow("列表密度", Modifier.testTag("viewer-settings-density-row")) {
+                FcLabelValueRow(
+                    stringResource(R.string.viewer_settings_density),
+                    Modifier.testTag("viewer-settings-density-row"),
+                ) {
                     val values = listOf("standard", "compact")
-                    val labels = listOf("标准", "紧凑")
+                    val labels = listOf(
+                        stringResource(R.string.viewer_settings_density_standard),
+                        stringResource(R.string.viewer_settings_density_compact),
+                    )
                     val index = values.indexOf(state.settings.density).coerceAtLeast(0)
                     FcSegmentedSwitch(
                         options = labels,
@@ -109,7 +125,7 @@ fun ViewerSettingsScreen(
                 FcListRowDivider()
             }
             FcText(
-                "只改变这台设备上的显示，不改变档案内容。",
+                stringResource(R.string.viewer_settings_display_note),
                 Modifier.fillMaxWidth().padding(top = FcSpacing.space2).testTag("viewer-settings-note"),
                 style = FcTypography.caption,
                 color = FcColors.textSecondary,
@@ -117,25 +133,28 @@ fun ViewerSettingsScreen(
             if (state.settingsSaveFailed) {
                 FcInlineResult(
                     variant = FcResultVariant.Failure,
-                    title = "设置没有保存",
-                    description = "稍后再试一次。",
+                    title = stringResource(R.string.viewer_settings_save_failed_title),
+                    description = stringResource(R.string.viewer_settings_save_failed_desc),
                     icon = painterResource(R.drawable.ic_ms_priority_high),
                     modifier = Modifier.padding(top = FcSpacing.space2).testTag("viewer-settings-save-failed"),
                     tag = "viewer-settings-save-failed",
                 )
             }
-            FcSectionLabel("档案", Modifier.padding(top = FcSpacing.space6, bottom = FcSpacing.space2))
+            FcSectionLabel(
+                stringResource(R.string.viewer_settings_archive_section),
+                Modifier.padding(top = FcSpacing.space6, bottom = FcSpacing.space2),
+            )
             Column(Modifier.fillMaxWidth()) {
                 FcListRowDivider()
                 FcActionRow(
-                    title = "导入较新档案",
+                    title = stringResource(R.string.archive_replace_title),
                     modifier = Modifier.testTag("viewer-settings-import-newer"),
                     enabled = !state.isDeleting,
                     onClick = onImportNewer,
                 )
                 FcListRowDivider()
                 FcActionRow(
-                    title = "删除本机档案",
+                    title = stringResource(R.string.viewer_settings_delete_local),
                     modifier = Modifier.testTag("viewer-settings-delete"),
                     destructive = true,
                     enabled = !state.isDeleting,
@@ -147,11 +166,11 @@ fun ViewerSettingsScreen(
             if (state.deleteFailed) {
                 FcInlineResult(
                     variant = FcResultVariant.Failure,
-                    title = "删除失败",
-                    description = "本机档案没有删除完成，再试一次。",
+                    title = stringResource(R.string.viewer_settings_delete_failed_title),
+                    description = stringResource(R.string.viewer_settings_delete_failed_desc),
                     icon = painterResource(R.drawable.ic_ms_priority_high),
                     modifier = Modifier.padding(top = FcSpacing.space2).testTag("viewer-settings-delete-failed"),
-                    retryTitle = "重试",
+                    retryTitle = stringResource(R.string.common_retry),
                     onRetry = if (!state.isDeleting) ({ triggerDelete() }) else null,
                     tag = "viewer-settings-delete-result",
                 )
@@ -161,15 +180,15 @@ fun ViewerSettingsScreen(
 
     if (isConfirmingDelete) {
         FcConfirmationDialog(
-            title = "删除本机档案？",
-            message = "删除后这台设备上无法再查看档案，显示设置一并清除。不影响 Coach 的原始数据和档案文件本身。",
-            confirmTitle = "删除",
+            title = stringResource(R.string.viewer_settings_delete_confirm_title),
+            message = stringResource(R.string.viewer_settings_delete_confirm_message),
+            confirmTitle = stringResource(R.string.common_delete),
             onConfirm = {
                 isConfirmingDelete = false
                 triggerDelete()
             },
             onDismiss = { isConfirmingDelete = false },
-            cancelTitle = "取消",
+            cancelTitle = stringResource(R.string.common_cancel),
             tag = "viewer-delete-confirm",
         )
     }

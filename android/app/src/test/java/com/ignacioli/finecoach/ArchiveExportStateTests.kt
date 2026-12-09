@@ -40,13 +40,16 @@ class ArchiveExportStateTests {
             com.ignacioli.finecoach.core.interop.fcpa.FcpaCodec.encode(frames,password)
         }; s.preview(); s.continueFlow(); s.continueFlow()
         s.password="short"; s.confirmation="short"; s.generate()
-        assertEquals(ArchiveExportStep.password,s.step); assertNotNull(s.passwordIssue); assertEquals(0,calls)
+        assertEquals(ArchiveExportStep.password,s.step)
+        assertEquals(R.string.archive_export_error_password_short,s.passwordIssueRes)
+        assertEquals(0,calls)
         s.password="fictional-password"; s.confirmation="fictional-different"; s.generate()
-        assertEquals(ArchiveExportStep.password,s.step); assertNotNull(s.passwordIssue)
+        assertEquals(ArchiveExportStep.password,s.step)
+        assertEquals(R.string.archive_export_error_password_mismatch,s.passwordIssueRes)
         s.confirmation=s.password; s.generate()
         assertEquals(ArchiveExportOutcome.generated,s.outcome); assertEquals(1,calls)
         val files=File(cache,TempArchiveLease.DIRECTORY).walkTopDown().filter { it.isFile }.toList()
-        assertTrue(files.isNotEmpty()); assertTrue(files.all { it.name.matches(Regex("FineCoach-档案-[0-9]{8}-[0-9]{4}\\.fcarchive")) })
+        assertTrue(files.isNotEmpty()); assertTrue(files.all { it.name.matches(Regex("FineCoach-(?:档案|Archive)-[0-9]{8}-[0-9]{4}\\.fcarchive")) })
         assertTrue(s.password.isEmpty() && s.confirmation.isEmpty())
         s.leave(); assertTrue(files.none { it.exists() })
     }
@@ -63,7 +66,8 @@ class ArchiveExportStateTests {
             assertTrue(File(cache,TempArchiveLease.DIRECTORY).walkTopDown().none { it.isFile })
         }
         val orphan=TempArchiveLease(cache).write("FineCoach-档案-20260901-1200.fcarchive",byteArrayOf(1,2,3))
-        TempArchiveLease.cleanupOrphans(cache); assertFalse(orphan.exists()); s.leave()
+        val enOrphan=TempArchiveLease(cache).write("FineCoach-Archive-20260901-1200.fcarchive",byteArrayOf(1,2,3))
+        TempArchiveLease.cleanupOrphans(cache); assertFalse(orphan.exists()); assertFalse(enOrphan.exists()); s.leave()
     }
     @Test fun backClearsPasswordsAndPreservesSnapshotUntilSelection() = runBlocking {
         val s=archiveFixture(); s.preview(); val preview=s.previewFrames

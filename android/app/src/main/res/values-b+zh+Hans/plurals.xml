@@ -121,4 +121,42 @@
     <plurals name="insights_baseline_most_reps">
         <item quantity="other">最多 %1$s 次</item>
     </plurals>
+
+    <!-- Archive Export & Viewer -->
+    <plurals name="archive_export_measurement_count">
+        <item quantity="other">%1$d 次测量</item>
+    </plurals>
+    <plurals name="archive_export_item_count">
+        <item quantity="other">%1$d 项</item>
+    </plurals>
+    <plurals name="archive_export_metric_count_all">
+        <item quantity="other">%1$d 项指标</item>
+    </plurals>
+    <plurals name="archive_export_metric_count_selected">
+        <item quantity="other">%1$d / %2$d 项指标</item>
+    </plurals>
+    <plurals name="archive_export_session_count">
+        <item quantity="other">%1$d 次训练</item>
+    </plurals>
+    <plurals name="archive_export_exercise_header">
+        <item quantity="other">动作资料 · %1$d 个动作</item>
+    </plurals>
+    <plurals name="archive_export_builtin_count">
+        <item quantity="other">%1$d 个（名称、肌群、器材）</item>
+    </plurals>
+    <plurals name="archive_export_summaries_header">
+        <item quantity="other">学员课后总结 · %1$d 条</item>
+    </plurals>
+    <plurals name="archive_export_metric_preview_detail">
+        <item quantity="other">%1$d 次测量 · %2$s</item>
+    </plurals>
+    <plurals name="viewer_home_session_count">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <plurals name="viewer_home_metric_count">
+        <item quantity="other">%1$d 项指标</item>
+    </plurals>
+    <plurals name="viewer_exercises_subtitle">
+        <item quantity="other">本档案出现的 %1$d 个动作 · 只有文字，不含图片</item>
+    </plurals>
 </resources>

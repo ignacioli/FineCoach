@@ -1,11 +1,17 @@
 package com.ignacioli.finecoach.core.archive
 
+import android.content.Context
+import androidx.annotation.StringRes
+import com.ignacioli.finecoach.R
+import com.ignacioli.finecoach.core.domain.common.EquipmentClass
 import com.ignacioli.finecoach.core.interop.canonical.*
 import com.ignacioli.finecoach.core.interop.fcbk.InteropFrame
 import com.ignacioli.finecoach.core.interop.fcpa.FcpaCodec
+import com.ignacioli.finecoach.core.presentation.LocaleDateFormatting
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 
 // Only allowlisted values can cross this boundary. Coach identifiers are numbering inputs only.
@@ -25,8 +31,21 @@ data class ArchiveMetric(val identity: String, val kind: String, val name: Strin
 data class ArchiveSource(val student: ArchiveStudent, val sessions: List<ArchiveSession>, val bodyMetrics: List<ArchiveMetric>)
 data class ArchiveIdentity(val sourceID: UUID, val studentArchiveID: UUID)
 
-enum class ArchiveModule(val title: String) {
-    displayName("显示名"), sex("性别"), trainingRecords("训练记录"), trends("训练趋势"), summaries("训练总结"), exerciseInfo("动作资料"), bodyData("身体数据")
+enum class ArchiveModule(
+    @StringRes val titleRes: Int,
+    @StringRes val exportTitleRes: Int = titleRes,
+) {
+    displayName(R.string.archive_module_display_name, R.string.archive_export_module_display_name),
+    sex(R.string.archive_module_sex),
+    trainingRecords(R.string.archive_module_training_records),
+    trends(R.string.archive_module_trends),
+    summaries(R.string.archive_module_summaries),
+    exerciseInfo(R.string.archive_module_exercise_info),
+    bodyData(R.string.archive_module_body_data);
+
+    fun localizedTitle(context: Context): String = context.getString(titleRes)
+
+    fun localizedExportTitle(context: Context): String = context.getString(exportTitleRes)
 }
 data class ArchiveSelection(val selected: Set<ArchiveModule> = ArchiveModule.entries.toSet(), val metrics: Set<String>? = null) {
     fun effective(source: ArchiveSource): Set<ArchiveModule> = selected.filterTo(linkedSetOf()) {
@@ -77,7 +96,7 @@ object ArchiveProjection {
             add(3, obj("key" to text("e${i+1}"), "placeholderNumber" to JsonNumber.of(i+1), "kind" to text(e.kind), "isAssisted" to JsonBool(e.isAssisted),
                 "name" to text(e.name.takeIf { info }), "primaryMuscles" to if(info) array(e.catalog?.primaryMuscles.orEmpty()) else null,
                 "secondaryMuscles" to if(info) array(e.catalog?.secondaryMuscles.orEmpty()) else null,
-                "equipment" to text(if(info) e.catalog?.equipment ?: "其他" else null)))
+                "equipment" to text(if(info) e.catalog?.equipment ?: EquipmentClass.other.zhLabel else null)))
         }
         sessions.forEach { add(4,it) }
         if(ArchiveModule.summaries in modules) ordered.forEachIndexed { i,s -> s.summary?.takeIf { it.isNotBlank() }?.let {
@@ -101,5 +120,6 @@ object ArchiveProjection {
         FcpaCodec.decodePayload(FcpaCodec.plaintext(result),result.size.toLong())
         return result
     }
-    fun fileName(now: Instant, zone: ZoneId): String = "FineCoach-档案-${DateTimeFormatter.ofPattern("uuuuMMdd-HHmm").withZone(zone).format(now)}.fcarchive"
+    fun fileName(now: Instant, zone: ZoneId, locale: Locale = Locale.getDefault()): String =
+        "${LocaleDateFormatting.archiveFilePrefix(locale)}${DateTimeFormatter.ofPattern("uuuuMMdd-HHmm", Locale.ROOT).withZone(zone).format(now)}.fcarchive"
 }

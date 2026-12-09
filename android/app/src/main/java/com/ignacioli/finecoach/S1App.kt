@@ -845,9 +845,10 @@ private fun S4ArchiveExportDestination(graph: S1AppGraph, id: StudentID, onBack:
     }
     DisposableEffect(state) { val current=state; onDispose { current?.leave() } }
     val current=state
+    val locale = com.ignacioli.finecoach.core.presentation.AppLocale.currentLocale()
     if(current == null) FcPageSecondary(stringResource(R.string.student_detail_export_archive),onBack) {
         FcText(if(failed) stringResource(R.string.common_load_failed_retry) else stringResource(R.string.common_loading),style=FcTypography.body,color=FcColors.textPrimary)
     } else com.ignacioli.finecoach.features.archiveexport.ArchiveExportScreen(current,onBack,
-        { scope.launch { current.deliver(graph.context.cacheDir,files) } },
-        { scope.launch { current.deliver(graph.context.cacheDir,files,save) } })
+        { scope.launch { current.deliver(graph.context.cacheDir,files,locale=locale) } },
+        { scope.launch { current.deliver(graph.context.cacheDir,files,save,locale=locale) } })
 }

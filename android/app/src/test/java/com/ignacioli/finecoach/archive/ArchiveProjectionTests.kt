@@ -53,7 +53,8 @@ class ArchiveProjectionTests {
         assertTrue(FcpaCodec.plaintext(frames).contentEquals(FcpaCodec.plaintext(FcpaCodec.decode(bytes,"synthetic-passphrase"))))
         val decoded=FcpaCodec.decode(bytes,"synthetic-passphrase").first().value(CanonicalJsonProfile.FCPA)
         assertTrue(decoded["sourceID"] == JsonString(identity.sourceID.toString().uppercase()))
-        assertEquals("FineCoach-档案-20261009-1600.fcarchive",ArchiveProjection.fileName(now,ZoneId.of("Asia/Shanghai")))
+        assertEquals("FineCoach-档案-20261009-1600.fcarchive",ArchiveProjection.fileName(now,ZoneId.of("Asia/Shanghai"),java.util.Locale.SIMPLIFIED_CHINESE))
+        assertEquals("FineCoach-Archive-20261009-1600.fcarchive",ArchiveProjection.fileName(now,ZoneId.of("Asia/Shanghai"),java.util.Locale.US))
     }    @Test fun projectedAllSectionsHaveTheIosGoldenWireStructure() {
         val entry=com.ignacioli.finecoach.interop.GoldenSupport.entries("fcpa").first()
         val golden=com.ignacioli.finecoach.interop.GoldenSupport.expected(entry)

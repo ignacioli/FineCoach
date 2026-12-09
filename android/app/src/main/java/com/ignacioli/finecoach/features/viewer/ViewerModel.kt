@@ -1,8 +1,12 @@
 package com.ignacioli.finecoach.features.viewer
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.ignacioli.finecoach.R
+import com.ignacioli.finecoach.core.application.ExerciseCatalogMetadata
+import com.ignacioli.finecoach.core.application.LoadedExerciseCatalog
 import com.ignacioli.finecoach.core.archive.ArchiveDisplayConverter
 import com.ignacioli.finecoach.core.archive.ArchiveDisplaySettings
 import com.ignacioli.finecoach.core.archive.ArchiveExerciseEntry
@@ -19,16 +23,19 @@ import com.ignacioli.finecoach.core.archive.ArchivedExerciseKind
 import com.ignacioli.finecoach.core.archive.ArchivedSession
 import com.ignacioli.finecoach.core.archive.ArchivedSet
 import com.ignacioli.finecoach.core.domain.common.BodyPart
+import com.ignacioli.finecoach.core.domain.common.EquipmentClass
 import com.ignacioli.finecoach.core.domain.common.MeasurementUnit
 import com.ignacioli.finecoach.core.domain.common.RecordMode
-import com.ignacioli.finecoach.core.domain.common.SetRecordingState
 import com.ignacioli.finecoach.core.domain.common.SessionExerciseID
+import com.ignacioli.finecoach.core.domain.common.SetRecordingState
+import com.ignacioli.finecoach.core.domain.common.StableExerciseID
 import com.ignacioli.finecoach.core.domain.common.TrainingSetID
 import com.ignacioli.finecoach.core.domain.progress.Comparison
 import com.ignacioli.finecoach.core.domain.training.DecimalValue
 import com.ignacioli.finecoach.core.domain.training.DurationTextParser
 import com.ignacioli.finecoach.core.domain.training.TrainingSet
-import com.ignacioli.finecoach.designsystem.FcBodyParts
+import com.ignacioli.finecoach.core.presentation.AppLocale
+import com.ignacioli.finecoach.core.presentation.LocaleDateFormatting
 import com.ignacioli.finecoach.designsystem.FcEquipmentIcon
 import com.ignacioli.finecoach.designsystem.TrainedBodyPartsSummary
 import com.ignacioli.finecoach.features.body.BodyDataDisplay
@@ -48,7 +55,6 @@ import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -131,64 +137,168 @@ object ArchiveViewerPresentation {
     const val LICENSE_LINK_TEXT = "creativecommons.org/licenses/by-sa"
     const val LICENSE_LINK_URL = "https://creativecommons.org/licenses/by-sa/"
 
-    fun homeTitle(content: ArchiveReadContent): String =
-        content.studentDisplayName?.takeIf { it.isNotBlank() } ?: "我的训练档案"
+    fun homeTitle(content: ArchiveReadContent, context: Context? = null): String =
+        content.studentDisplayName?.takeIf { it.isNotBlank() }
+            ?: context?.getString(R.string.viewer_home_default_title)
+            ?: "My Training Archive"
 
-    fun monthDay(instant: Instant, zone: ZoneId): String =
-        monthDay(instant.atZone(zone).toLocalDate())
+    fun monthDay(instant: Instant, zone: ZoneId, locale: Locale = Locale.getDefault()): String =
+        monthDay(instant.atZone(zone).toLocalDate(), locale)
 
-    fun monthDay(date: LocalDate): String = "${date.monthValue}月${date.dayOfMonth}日"
+    fun monthDay(date: LocalDate, locale: Locale = Locale.getDefault()): String =
+        LocaleDateFormatting.monthDay(date, locale)
 
-    fun banner(content: ArchiveReadContent, zone: ZoneId): String =
-        "只读档案 · 来源 ${content.sourceLabel} · ${monthDay(content.manifest.snapshotAtUTC, zone)}"
+    fun banner(
+        content: ArchiveReadContent,
+        zone: ZoneId,
+        locale: Locale = Locale.getDefault(),
+        context: Context? = null,
+    ): String {
+        val day = monthDay(content.manifest.snapshotAtUTC, zone, locale)
+        return context?.getString(R.string.viewer_home_banner, content.sourceLabel, day)
+            ?: "Read-Only Archive · Source ${content.sourceLabel} · $day"
+    }
 
-    fun snapshotTime(instant: Instant, zone: ZoneId): String =
-        DateTimeFormatter.ofPattern("uuuu年M月d日 HH:mm", Locale.CHINA)
-            .withZone(zone)
-            .format(instant)
+    fun snapshotTime(instant: Instant, zone: ZoneId, locale: Locale = Locale.getDefault()): String =
+        LocaleDateFormatting.fullDateTime(instant, zone, locale)
 
-    fun sourceLine(sourceLabel: String): String = "来源 · $sourceLabel"
+    fun sourceLine(sourceLabel: String, context: Context? = null): String =
+        context?.getString(R.string.archive_source_value, sourceLabel) ?: "Source · $sourceLabel"
 
-    fun contentSummary(modules: Set<ArchiveModule>): String = buildList {
-        if (ArchiveModule.displayName in modules || ArchiveModule.sex in modules) add("基本资料")
-        if (ArchiveModule.trainingRecords in modules) add("训练记录")
-        if (ArchiveModule.bodyData in modules) add("身体数据")
-        if (ArchiveModule.trends in modules) add("趋势与个人最佳")
-        if (ArchiveModule.summaries in modules) add("学员课后总结")
-        if (ArchiveModule.exerciseInfo in modules) add("动作资料")
-    }.joinToString("、")
+    fun contentSummary(modules: Set<ArchiveModule>, context: Context? = null): String {
+        val items = buildList {
+            if (ArchiveModule.displayName in modules || ArchiveModule.sex in modules) {
+                add(context?.getString(R.string.archive_group_basic) ?: "Basic Info")
+            }
+            if (ArchiveModule.trainingRecords in modules) {
+                add(context?.getString(R.string.archive_module_training_records) ?: "Training Records")
+            }
+            if (ArchiveModule.bodyData in modules) {
+                add(context?.getString(R.string.archive_module_body_data) ?: "Body Data")
+            }
+            if (ArchiveModule.trends in modules) {
+                add(context?.getString(R.string.archive_module_trends) ?: "Trends & PRs")
+            }
+            if (ArchiveModule.summaries in modules) {
+                add(context?.getString(R.string.archive_module_summaries) ?: "Session Summaries")
+            }
+            if (ArchiveModule.exerciseInfo in modules) {
+                add(context?.getString(R.string.archive_module_exercise_info) ?: "Exercise Info")
+            }
+        }
+        val separator = context?.getString(R.string.common_list_separator) ?: ", "
+        return items.joinToString(separator)
+    }
 
-    fun day(date: LocalDate): String =
-        DateTimeFormatter.ofPattern("M月d日 EEE", Locale.SIMPLIFIED_CHINESE).format(date)
+    fun day(date: LocalDate, locale: Locale = Locale.getDefault()): String =
+        LocaleDateFormatting.monthDayWithWeekday(date, locale, bullet = false)
 
-    fun bodyPartLabel(part: BodyPart): String = FcBodyParts[part.ordinal]
+    fun bodyPartLabel(part: BodyPart, locale: Locale = Locale.getDefault()): String =
+        part.displayName(locale)
 
-    fun joinedBodyParts(parts: Collection<BodyPart>): String? =
-        BodyPart.entries.filter { it in parts }.takeIf { it.isNotEmpty() }?.joinToString("、", transform = ::bodyPartLabel)
+    fun joinedBodyParts(
+        parts: Collection<BodyPart>,
+        locale: Locale = Locale.getDefault(),
+        context: Context? = null,
+    ): String? {
+        val separator = context?.getString(R.string.common_list_separator)
+            ?: if (AppLocale.isSimplifiedChinese(locale)) "、" else ", "
+        return BodyPart.entries
+            .filter { it in parts }
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString(separator) { bodyPartLabel(it, locale) }
+    }
 
-    fun sessionMeta(session: ArchivedSession): String {
+    fun sessionMeta(
+        session: ArchivedSession,
+        locale: Locale = Locale.getDefault(),
+        context: Context? = null,
+    ): String {
         val parts = mutableListOf<String>()
-        joinedBodyParts(session.trainingFocus)?.let(parts::add)
+        joinedBodyParts(session.trainingFocus, locale, context)?.let(parts::add)
         val setCount = session.sections.sumOf { section -> section.exercises.sumOf { it.sets.size } }
-        parts += "$setCount 组"
-        parts += "${maxOf(1, session.durationMinutes)} 分钟"
+        parts += context?.resources?.getQuantityString(R.plurals.student_recent_completed_sets, setCount, setCount)
+            ?: if (setCount == 1) "1 set" else "$setCount sets"
+        val minutes = maxOf(1, session.durationMinutes)
+        parts += context?.getString(R.string.common_duration_minutes, minutes) ?: "$minutes min"
         return parts.joinToString(" · ")
     }
 
-    fun exerciseName(exercise: ArchivedExercise): String =
-        exercise.info?.name ?: "动作 ${exercise.placeholderNumber}"
+    private fun placeholderExerciseName(placeholderNumber: Int, context: Context?): String =
+        context?.getString(R.string.viewer_exercise_placeholder, placeholderNumber)
+            ?: "Exercise $placeholderNumber"
 
-    fun exerciseName(entry: ArchiveExerciseEntry): String =
-        entry.info?.name ?: "动作 ${entry.placeholderNumber}"
+    private fun resolveExerciseTitle(
+        kind: ArchivedExerciseKind,
+        placeholderNumber: Int,
+        rawName: String?,
+        locale: Locale,
+        context: Context?,
+        catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata>,
+    ): String {
+        if (rawName == null) return placeholderExerciseName(placeholderNumber, context)
+        if (kind != ArchivedExerciseKind.builtIn) return rawName
+        return ArchiveReadContent.resolveBuiltInExerciseName(rawName, catalogMetadata, locale)
+    }
 
-    fun exerciseMeta(entry: ArchiveExerciseEntry): String? = when (entry.kind) {
-        ArchivedExerciseKind.custom -> "自定义动作"
-        ArchivedExerciseKind.oneOff -> "仅本次动作"
+    fun exerciseName(
+        exercise: ArchivedExercise,
+        locale: Locale = Locale.getDefault(),
+        context: Context? = null,
+        catalog: LoadedExerciseCatalog? = null,
+        catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata> = catalog?.metadata.orEmpty(),
+    ): String = resolveExerciseTitle(
+        kind = exercise.kind,
+        placeholderNumber = exercise.placeholderNumber,
+        rawName = exercise.info?.name,
+        locale = locale,
+        context = context,
+        catalogMetadata = catalogMetadata,
+    )
+
+    fun exerciseName(
+        entry: ArchiveExerciseEntry,
+        locale: Locale = Locale.getDefault(),
+        context: Context? = null,
+        catalog: LoadedExerciseCatalog? = null,
+        catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata> = catalog?.metadata.orEmpty(),
+    ): String = resolveExerciseTitle(
+        kind = entry.kind,
+        placeholderNumber = entry.placeholderNumber,
+        rawName = entry.info?.name,
+        locale = locale,
+        context = context,
+        catalogMetadata = catalogMetadata,
+    )
+
+    fun exerciseMeta(
+        entry: ArchiveExerciseEntry,
+        locale: Locale = Locale.getDefault(),
+        context: Context? = null,
+    ): String? = when (entry.kind) {
+        ArchivedExerciseKind.custom ->
+            context?.getString(R.string.archive_export_preview_custom_exercise) ?: "Custom Exercise"
+        ArchivedExerciseKind.oneOff ->
+            context?.getString(R.string.archive_export_preview_oneoff_exercise) ?: "Session-Only"
         ArchivedExerciseKind.builtIn -> entry.info?.let { info ->
+            val separator = context?.getString(R.string.common_list_separator)
+                ?: if (AppLocale.isSimplifiedChinese(locale)) "、" else ", "
             buildList {
-                if (info.primaryMuscles.isNotEmpty()) add("主：${info.primaryMuscles.joinToString("、")}")
-                if (info.secondaryMuscles.isNotEmpty()) add("次：${info.secondaryMuscles.joinToString("、")}")
-                if (info.equipment.isNotEmpty()) add(info.equipment)
+                if (info.primaryMuscles.isNotEmpty()) {
+                    val primary = info.primaryMuscles
+                        .map { raw -> BodyPart.fromLabel(raw)?.displayName(locale) ?: raw }
+                        .joinToString(separator)
+                    add(context?.getString(R.string.viewer_exercise_primary_muscles, primary) ?: "Primary: $primary")
+                }
+                if (info.secondaryMuscles.isNotEmpty()) {
+                    val secondary = info.secondaryMuscles
+                        .map { raw -> BodyPart.fromLabel(raw)?.displayName(locale) ?: raw }
+                        .joinToString(separator)
+                    add(context?.getString(R.string.viewer_exercise_secondary_muscles, secondary) ?: "Secondary: $secondary")
+                }
+                if (info.equipment.isNotEmpty()) {
+                    add(EquipmentClass.fromLabel(info.equipment)?.displayName(locale) ?: info.equipment)
+                }
             }.takeIf { it.isNotEmpty() }?.joinToString(" · ")
         }
     }
@@ -220,10 +330,11 @@ object ArchiveViewerPresentation {
     fun showsLicenseLink(attribution: ArchivedAttribution): Boolean =
         attribution.licenseName.uppercase(Locale.ROOT).contains("BY-SA")
 
-    fun metricName(metric: ArchivedBodyMetric): String = when (val kind = metric.kind) {
-        is ArchivedBodyMetricKind.BuiltIn -> kind.metric.displayName
-        ArchivedBodyMetricKind.Custom -> metric.name.orEmpty()
-    }
+    fun metricName(metric: ArchivedBodyMetric, locale: Locale = Locale.getDefault()): String =
+        when (val kind = metric.kind) {
+            is ArchivedBodyMetricKind.BuiltIn -> kind.metric.displayName(locale)
+            ArchivedBodyMetricKind.Custom -> metric.name.orEmpty()
+        }
 
     fun metricDisplay(
         measurement: ArchivedBodyMeasurement,
@@ -249,6 +360,10 @@ object ArchiveViewerPresentation {
         session: ArchivedSession,
         content: ArchiveReadContent,
         converter: ArchiveDisplayConverter,
+        locale: Locale = Locale.getDefault(),
+        context: Context? = null,
+        catalog: LoadedExerciseCatalog? = null,
+        catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata> = catalog?.metadata.orEmpty(),
     ): SessionRecordDisplayModel {
         val flatExercises = session.sections.flatMap { it.exercises }
         val totalSets = flatExercises.sumOf { it.sets.size }
@@ -257,10 +372,15 @@ object ArchiveViewerPresentation {
             .fold(BigDecimal.ZERO, BigDecimal::add)
         val stats = buildList {
             if (flatExercises.isNotEmpty()) {
-                add(totalSets.toString() to "总组数")
-                if (totalReps > BigDecimal.ZERO) add(groupedNumber(totalReps) to "总次数")
+                add(totalSets.toString() to (context?.getString(R.string.history_stat_total_sets) ?: "Total Sets"))
+                if (totalReps > BigDecimal.ZERO) {
+                    add(groupedNumber(totalReps, locale) to (context?.getString(R.string.history_stat_total_reps) ?: "Total Reps"))
+                }
             }
-            add(maxOf(1, session.durationMinutes).toString() to "分钟")
+            add(
+                maxOf(1, session.durationMinutes).toString() to
+                    (context?.getString(R.string.history_stat_minutes) ?: "Minutes"),
+            )
         }
         val primaryParts = linkedSetOf<BodyPart>()
         val secondaryParts = linkedSetOf<BodyPart>()
@@ -268,22 +388,22 @@ object ArchiveViewerPresentation {
             val archived = content.exercise(entry.exerciseKey)
             val info = archived?.info
             if (content.hasExerciseInfo && info != null) {
-                val p = info.primaryMuscles.firstOrNull()?.let(::bodyPartFromLabel)
-                if (p != null) primaryParts += p
-                info.secondaryMuscles.mapNotNullTo(secondaryParts, ::bodyPartFromLabel)
+                info.primaryMuscles.firstOrNull()?.let(BodyPart::fromLabel)?.let(primaryParts::add)
+                info.secondaryMuscles.mapNotNullTo(secondaryParts, BodyPart::fromLabel)
             }
             val icon = if (content.hasExerciseInfo && archived?.kind == ArchivedExerciseKind.builtIn && info != null) {
                 FcEquipmentIcon.icon(info.equipment, info.primaryMuscles.firstOrNull())
             } else null
             SessionRecordDisplayExercise(
                 id = "${session.key}-$entryIndex-${entry.exerciseKey}",
-                name = archived?.let(::exerciseName) ?: "动作 0",
+                name = archived?.let { exerciseName(it, locale, context, catalog, catalogMetadata) }
+                    ?: placeholderExerciseName(0, context),
                 showEquipmentSlot = false,
                 equipmentIcon = icon,
                 sets = entry.sets.mapIndexed { setIndex, set ->
                     SessionRecordDisplaySet(
                         id = "${session.key}-$entryIndex-$setIndex",
-                        summary = setSummary(set, entry.recordMode, converter),
+                        summary = setSummary(set, entry.recordMode, converter, locale),
                     )
                 },
             )
@@ -294,9 +414,12 @@ object ArchiveViewerPresentation {
         val summaryText = if (content.hasSummaries) {
             content.summaries(session.key).map { it.text }.filter { it.isNotBlank() }.joinToString("\n").takeIf { it.isNotEmpty() }
         } else null
+        val titleText = joinedBodyParts(session.trainingFocus, locale, context)?.let { focus ->
+            context?.getString(R.string.history_report_focus_title, focus) ?: "$focus Session"
+        } ?: (context?.getString(R.string.history_report_default_title) ?: "Workout Report")
         return SessionRecordDisplayModel(
-            dateText = day(session.localDate),
-            titleText = joinedBodyParts(session.trainingFocus)?.let { "${it}训练" } ?: "训练报告",
+            dateText = day(session.localDate, locale),
+            titleText = titleText,
             studentName = "",
             stats = stats,
             bodyParts = bodySummary,
@@ -311,13 +434,17 @@ object ArchiveViewerPresentation {
         selectedKey: String?,
         metric: TrendMetric,
         zone: ZoneId,
+        locale: Locale = Locale.getDefault(),
+        context: Context? = null,
+        catalog: LoadedExerciseCatalog? = null,
+        catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata> = catalog?.metadata.orEmpty(),
     ): TrendsContent {
         val entries = content.trendExercises()
         val options = entries.map { entry ->
             val modes = content.recordModes(entry.key)
             TrendExerciseOption(
                 id = ArchiveReadContent.exerciseId(entry.key),
-                name = exerciseName(entry),
+                name = exerciseName(entry, locale, context, catalog, catalogMetadata),
                 mode = modes.firstOrNull() ?: RecordMode.weightReps,
                 assisted = entry.isAssisted,
             )
@@ -333,7 +460,8 @@ object ArchiveViewerPresentation {
         val points = if (selectedEntry == null) emptyList() else content.trend(selectedEntry.key, mode)
         val density = Comparison.TrendSampleDensity.classify(points)
         val weightUnit = converter.settings.weightUnit
-        val unitLabel = if (resolvedMetric == TrendMetric.reps) "次" else weightUnit
+        val repsUnitLabel = context?.getString(R.string.trends_unit_reps) ?: "reps"
+        val unitLabel = if (resolvedMetric == TrendMetric.reps) repsUnitLabel else weightUnit
         val plotted = if (!weightMode) emptyList() else points.mapNotNull { point ->
             val raw = when (resolvedMetric) {
                 TrendMetric.weight, TrendMetric.estimatedOneRepMax -> point.maxWeight
@@ -343,13 +471,16 @@ object ArchiveViewerPresentation {
             val shown = if (resolvedMetric == TrendMetric.reps) raw else converter.weight(raw, MeasurementUnit.kilograms).value
             point.completedAtUTC to shown
         }
+        val highestWeightLabel = context?.getString(R.string.trends_best_highest_weight) ?: "Highest Weight"
+        val longestDurationLabel = context?.getString(R.string.trends_best_longest_duration) ?: "Longest Duration"
+        val longestDistanceLabel = context?.getString(R.string.trends_best_longest_distance) ?: "Longest Distance"
         val bests = buildList {
             entries.forEach { entry ->
-                val name = exerciseName(entry)
+                val name = exerciseName(entry, locale, context, catalog, catalogMetadata)
                 content.recordModes(entry.key).forEach { entryMode ->
                     val records = content.personalRecords(entry.key, entryMode)
                     val dayOf: (com.ignacioli.finecoach.core.domain.common.SessionID) -> String? = { sid ->
-                        content.sessionKey(sid)?.let(content::session)?.let { monthDay(it.localDate) }
+                        content.sessionKey(sid)?.let(content::session)?.let { monthDay(it.localDate, locale) }
                     }
                     val reps = records.mostRepsAtWeight
                     val weight = records.highestWeight
@@ -361,7 +492,7 @@ object ArchiveViewerPresentation {
                             add(
                                 TrendBestRow(
                                     name = name,
-                                    kind = "最高重量",
+                                    kind = highestWeightLabel,
                                     value = formatWeight(converted.value, converted.unit),
                                     day = dayOf(reps.sessionID),
                                     detail = "${converted.value.canonicalString} ${converted.unit} × ${reps.reps.canonicalString}",
@@ -373,7 +504,7 @@ object ArchiveViewerPresentation {
                             add(
                                 TrendBestRow(
                                     name = name,
-                                    kind = "最高重量",
+                                    kind = highestWeightLabel,
                                     value = formatWeight(converted.value, converted.unit),
                                     day = dayOf(weight.sessionID),
                                     detail = null,
@@ -383,8 +514,8 @@ object ArchiveViewerPresentation {
                         duration != null -> add(
                             TrendBestRow(
                                 name = name,
-                                kind = "最长时长",
-                                value = DurationTextParser.formatForEditing(duration.value.canonicalString),
+                                kind = longestDurationLabel,
+                                value = DurationTextParser.formatForEditing(duration.value.canonicalString, locale),
                                 day = dayOf(duration.sessionID),
                                 detail = null,
                             ),
@@ -392,7 +523,7 @@ object ArchiveViewerPresentation {
                         distance != null -> add(
                             TrendBestRow(
                                 name = name,
-                                kind = "最远距离",
+                                kind = longestDistanceLabel,
                                 value = "${distance.value.canonicalString} km",
                                 day = dayOf(distance.sessionID),
                                 detail = null,
@@ -402,42 +533,59 @@ object ArchiveViewerPresentation {
                 }
             }
         }
-        val firstDay = points.firstOrNull()?.let { content.sessionKey(it.sessionID)?.let(content::session)?.let { s -> monthDay(s.localDate) } ?: TrendsPresentation.day(it.completedAtUTC, zone) }
-        val lastDay = points.lastOrNull()?.let { content.sessionKey(it.sessionID)?.let(content::session)?.let { s -> monthDay(s.localDate) } ?: TrendsPresentation.day(it.completedAtUTC, zone) }
+        val firstDay = points.firstOrNull()?.let {
+            content.sessionKey(it.sessionID)?.let(content::session)?.let { s -> monthDay(s.localDate, locale) }
+                ?: TrendsPresentation.day(it.completedAtUTC, zone, locale)
+        }
+        val lastDay = points.lastOrNull()?.let {
+            content.sessionKey(it.sessionID)?.let(content::session)?.let { s -> monthDay(s.localDate, locale) }
+                ?: TrendsPresentation.day(it.completedAtUTC, zone, locale)
+        }
         return TrendsContent(
             exerciseName = selectedOption?.name.orEmpty(),
             options = options,
             selected = selectedOption,
             metrics = metrics,
             metric = resolvedMetric,
-            caption = if (weightMode && resolvedMetric == TrendMetric.volume) "训练容量 = 重量 × 次数" else null,
+            caption = if (weightMode && resolvedMetric == TrendMetric.volume) {
+                context?.getString(R.string.trends_volume_caption) ?: TrendsPresentation.VOLUME_CAPTION
+            } else null,
             density = density,
             dashed = points.size == 2,
             values = plotted.map { it.second.decimal.toFloat() },
             chartX = dateFractions(plotted.map { it.first }),
-            maxLabel = plotted.maxOfOrNull { it.second }?.let { formatQuantity(it, unitLabel) },
+            maxLabel = plotted.maxOfOrNull { it.second }?.let { formatQuantity(it, unitLabel, resolvedMetric == TrendMetric.reps, context) },
             firstDate = firstDay,
             lastDate = lastDay,
-            singleValue = if (weightMode) plotted.singleOrNull()?.second?.let { formatQuantity(it, unitLabel) }
-            else points.singleOrNull()?.let { nonWeightTrendText(it, converter) },
+            singleValue = if (weightMode) plotted.singleOrNull()?.second?.let {
+                formatQuantity(it, unitLabel, resolvedMetric == TrendMetric.reps, context)
+            } else points.singleOrNull()?.let { nonWeightTrendText(it, converter, locale, context) },
             singleDate = lastDay,
-            emptyText = if (points.isEmpty()) "练过这个动作后，这里会显示它的变化" else null,
+            emptyText = if (points.isEmpty()) {
+                context?.getString(R.string.trends_empty_hint) ?: TrendsPresentation.EMPTY
+            } else null,
             rows = if (weightMode || points.size < 2) emptyList() else points.map { point ->
-                val d = content.sessionKey(point.sessionID)?.let(content::session)?.let { monthDay(it.localDate) }
-                    ?: TrendsPresentation.day(point.completedAtUTC, zone)
-                d to nonWeightTrendText(point, converter)
+                val d = content.sessionKey(point.sessionID)?.let(content::session)?.let { monthDay(it.localDate, locale) }
+                    ?: TrendsPresentation.day(point.completedAtUTC, zone, locale)
+                d to nonWeightTrendText(point, converter, locale, context)
             },
             bests = bests,
             assisted = selectedOption?.assisted == true,
             chartSamples = plotted.map { (instant, value) ->
                 val d = points.firstOrNull { it.completedAtUTC == instant }?.sessionID?.let(content::sessionKey)
-                    ?.let(content::session)?.let { monthDay(it.localDate) } ?: TrendsPresentation.day(instant, zone)
+                    ?.let(content::session)?.let { monthDay(it.localDate, locale) }
+                    ?: TrendsPresentation.day(instant, zone, locale)
                 TrendChartSample(d, value.decimal, unitLabel)
             },
         )
     }
 
-    private fun setSummary(set: ArchivedSet, mode: RecordMode, converter: ArchiveDisplayConverter): String {
+    private fun setSummary(
+        set: ArchivedSet,
+        mode: RecordMode,
+        converter: ArchiveDisplayConverter,
+        locale: Locale,
+    ): String {
         val domainSet = TrainingSet(
             trainingSetID = TrainingSetID.fromUUID(deterministicUuid("set")),
             sessionExerciseID = SessionExerciseID.fromUUID(deterministicUuid("entry")),
@@ -458,33 +606,43 @@ object ArchiveViewerPresentation {
             updatedAtUTC = Instant.EPOCH,
             completedAtUTC = Instant.EPOCH,
         )
-        return domainSet.displaySummary(weightUnit = converter.settings.weightUnit)
+        return domainSet.displaySummary(weightUnit = converter.settings.weightUnit, locale = locale)
     }
 
-    private fun nonWeightTrendText(point: Comparison.SetTrendPoint, converter: ArchiveDisplayConverter): String = when (point.recordMode) {
+    private fun nonWeightTrendText(
+        point: Comparison.SetTrendPoint,
+        converter: ArchiveDisplayConverter,
+        locale: Locale,
+        context: Context?,
+    ): String = when (point.recordMode) {
         RecordMode.weightReps -> point.maxWeight?.let {
             val c = converter.weight(it, MeasurementUnit.kilograms)
             formatWeight(c.value, c.unit)
         } ?: "-"
-        RecordMode.reps -> point.bestReps?.let { "${it.canonicalString} 次" } ?: "-"
-        RecordMode.duration -> point.bestDurationSeconds?.let { DurationTextParser.formatForEditing(it.canonicalString) } ?: "-"
+        RecordMode.reps -> point.bestReps?.let { repsValue(it, context) } ?: "-"
+        RecordMode.duration -> point.bestDurationSeconds?.let { DurationTextParser.formatForEditing(it.canonicalString, locale) } ?: "-"
         RecordMode.cardio -> buildList {
-            point.bestDurationSeconds?.let { add(DurationTextParser.formatForEditing(it.canonicalString)) }
+            point.bestDurationSeconds?.let { add(DurationTextParser.formatForEditing(it.canonicalString, locale)) }
             point.bestDistance?.let { add("${it.canonicalString} km") }
         }.ifEmpty { listOf("-") }.joinToString(" · ")
     }
 
+    private fun repsValue(value: DecimalValue, context: Context?): String =
+        context?.resources?.getQuantityString(R.plurals.trends_reps_value, value.decimal.toInt(), value.canonicalString)
+            ?: if (value.canonicalString == "1") "1 rep" else "${value.canonicalString} reps"
+
     private fun formatWeight(value: DecimalValue, unit: String): String =
         "${BodyDataDisplay.format(value.decimal, unit)} $unit"
 
-    private fun formatQuantity(value: DecimalValue, unit: String): String =
-        if (unit == "次") "${value.canonicalString} 次" else formatWeight(value, unit)
+    private fun formatQuantity(
+        value: DecimalValue,
+        unit: String,
+        isReps: Boolean,
+        context: Context?,
+    ): String = if (isReps) repsValue(value, context) else formatWeight(value, unit)
 
-    private fun bodyPartFromLabel(label: String): BodyPart? =
-        FcBodyParts.indexOf(label).takeIf { it >= 0 }?.let { BodyPart.entries[it] }
-
-    private fun groupedNumber(value: BigDecimal): String =
-        NumberFormat.getNumberInstance(Locale.SIMPLIFIED_CHINESE).apply { maximumFractionDigits = 1 }.format(value)
+    private fun groupedNumber(value: BigDecimal, locale: Locale): String =
+        NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(value)
 
     private fun dateFractions(instants: List<Instant>): List<Float> {
         if (instants.size < 2) return emptyList()

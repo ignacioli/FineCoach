@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -53,14 +54,14 @@ fun FirstLaunchChoiceScreen(
                 Modifier.size(FcComponentMetrics.illustration).testTag("first-launch-mascot"),
             )
             FcText(
-                "打算怎样使用精练教练？",
+                stringResource(R.string.first_launch_title),
                 Modifier.padding(top = FcSpacing.space6).semantics { heading() },
                 style = FcTypography.headline,
                 color = FcColors.actionPrimary,
                 textAlign = TextAlign.Center,
             )
             FcText(
-                "两种方式互斥，之后不能直接切换。",
+                stringResource(R.string.first_launch_subtitle),
                 style = FcTypography.caption,
                 color = FcColors.textSecondary,
                 textAlign = TextAlign.Center,
@@ -68,18 +69,18 @@ fun FirstLaunchChoiceScreen(
             Column(Modifier.fillMaxWidth().padding(top = FcSpacing.space4)) {
                 FcListRowDivider()
                 FcHubRow(
-                    title = "Coach 使用",
+                    title = stringResource(R.string.first_launch_coach_title),
                     icon = painterResource(R.drawable.ic_ms_person),
                     modifier = Modifier.testTag("first-launch-coach"),
-                    subtitle = "管理学员，记录训练",
+                    subtitle = stringResource(R.string.first_launch_coach_subtitle),
                     mode = FcRowMode.Action(onChooseCoach),
                 )
                 FcListRowDivider()
                 FcHubRow(
-                    title = "导入个人训练档案",
+                    title = stringResource(R.string.first_launch_import_title),
                     icon = painterResource(R.drawable.ic_ms_download),
                     modifier = Modifier.testTag("first-launch-import"),
-                    subtitle = "只读查看教练交付的档案",
+                    subtitle = stringResource(R.string.first_launch_import_subtitle),
                     mode = FcRowMode.Action(onChooseImport),
                 )
                 FcListRowDivider()
