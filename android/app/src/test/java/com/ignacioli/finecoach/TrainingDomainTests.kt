@@ -29,7 +29,9 @@ import com.ignacioli.finecoach.core.domain.training.SetValueStepping
 import com.ignacioli.finecoach.core.domain.training.TrainingSet
 import com.ignacioli.finecoach.core.domain.training.TrainingSetInput
 import java.time.Instant
+import java.util.Locale
 import java.util.UUID
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -37,14 +39,25 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "zh-rCN")
 class TrainingDomainTests {
+    private var previousLocale: Locale? = null
+
+    @Before fun lockChineseLocale() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After fun restoreLocale() {
+        previousLocale?.let(Locale::setDefault)
+    }
     private val now: Instant = Instant.ofEpochSecond(1_700_000_000)
 
     private val studentID: StudentID = student("11111111-1111-4111-8111-111111111111")

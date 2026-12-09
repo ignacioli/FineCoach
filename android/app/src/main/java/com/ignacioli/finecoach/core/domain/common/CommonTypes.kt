@@ -55,6 +55,28 @@ private fun canonicalText(raw: String): String {
     return Normalizer.normalize(trimUnicodeWhitespace(raw), Normalizer.Form.NFC)
 }
 
+/** Returns true for Simplified Chinese (`zh-Hans`, `zh-CN`, `zh-SG`, `zh`), false for Traditional Chinese (`zh-Hant`/`TW`/`HK`/`MO`) and all other locales. */
+fun isSimplifiedChineseLocale(locale: Locale = Locale.getDefault()): Boolean {
+    if (!locale.language.equals("zh", ignoreCase = true)) return false
+    if (locale.script.equals("Hant", ignoreCase = true)) return false
+    if (locale.script.equals("Hans", ignoreCase = true)) return true
+    return locale.country.uppercase(Locale.ROOT) !in setOf("TW", "HK", "MO")
+}
+
+internal inline fun <reified T : Enum<T>> findEnumByLabel(
+    raw: String?,
+    crossinline wireValue: (T) -> String,
+    crossinline zhLabel: (T) -> String,
+    crossinline enLabel: (T) -> String,
+): T? {
+    val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return enumValues<T>().firstOrNull { entry ->
+        trimmed == zhLabel(entry) ||
+            trimmed.equals(enLabel(entry), ignoreCase = true) ||
+            trimmed.equals(wireValue(entry), ignoreCase = true)
+    }
+}
+
 @JvmInline
 value class StudentID private constructor(val value: String) {
     companion object {
@@ -207,15 +229,25 @@ value class SourceEventKey private constructor(val value: String) {
     }
 }
 
-enum class StudentSex(val wireValue: String) {
-    male("male"),
-    female("female"),
-    other("other"),
-    undisclosed("undisclosed");
+enum class StudentSex(
+    val wireValue: String,
+    val zhLabel: String,
+    val enLabel: String,
+) {
+    male("male", "男", "Male"),
+    female("female", "女", "Female"),
+    other("other", "其他", "Other"),
+    undisclosed("undisclosed", "不填", "Not set");
+
+    fun displayName(locale: Locale = Locale.getDefault()): String =
+        if (isSimplifiedChineseLocale(locale)) zhLabel else enLabel
 
     companion object {
         fun parse(raw: String): StudentSex =
             entries.firstOrNull { it.wireValue == raw } ?: throw IllegalArgumentException("Unknown StudentSex: $raw")
+
+        fun fromLabel(raw: String?): StudentSex? =
+            findEnumByLabel(raw, { it.wireValue }, { it.zhLabel }, { it.enLabel })
     }
 }
 
@@ -229,13 +261,23 @@ enum class StudentLifecycle(val wireValue: String) {
     }
 }
 
-enum class CoursePackageStatus(val wireValue: String) {
-    active("active"),
-    ended("ended");
+enum class CoursePackageStatus(
+    val wireValue: String,
+    val zhLabel: String,
+    val enLabel: String,
+) {
+    active("active", "有效", "Active"),
+    ended("ended", "已结束", "Ended");
+
+    fun displayName(locale: Locale = Locale.getDefault()): String =
+        if (isSimplifiedChineseLocale(locale)) zhLabel else enLabel
 
     companion object {
         fun parse(raw: String): CoursePackageStatus =
             entries.firstOrNull { it.wireValue == raw } ?: throw IllegalArgumentException("Unknown CoursePackageStatus: $raw")
+
+        fun fromLabel(raw: String?): CoursePackageStatus? =
+            findEnumByLabel(raw, { it.wireValue }, { it.zhLabel }, { it.enLabel })
     }
 }
 
@@ -249,16 +291,26 @@ enum class CreditDirection(val wireValue: String) {
     }
 }
 
-enum class CreditReasonKind(val wireValue: String) {
-    sessionComplete("sessionComplete"),
-    appointmentAbsent("appointmentAbsent"),
-    adhocSession("adhocSession"),
-    manualCorrection("manualCorrection"),
-    sessionReopen("sessionReopen");
+enum class CreditReasonKind(
+    val wireValue: String,
+    val zhLabel: String,
+    val enLabel: String,
+) {
+    sessionComplete("sessionComplete", "完成训练", "Session completed"),
+    appointmentAbsent("appointmentAbsent", "学员缺席", "Missed appointment"),
+    adhocSession("adhocSession", "临时加课", "Ad-hoc session"),
+    manualCorrection("manualCorrection", "人工调整", "Manual adjustment"),
+    sessionReopen("sessionReopen", "重新打开训练", "Session reopened");
+
+    fun displayName(locale: Locale = Locale.getDefault()): String =
+        if (isSimplifiedChineseLocale(locale)) zhLabel else enLabel
 
     companion object {
         fun parse(raw: String): CreditReasonKind =
             entries.firstOrNull { it.wireValue == raw } ?: throw IllegalArgumentException("Unknown CreditReasonKind: $raw")
+
+        fun fromLabel(raw: String?): CreditReasonKind? =
+            findEnumByLabel(raw, { it.wireValue }, { it.zhLabel }, { it.enLabel })
     }
 }
 
@@ -314,15 +366,25 @@ enum class ExerciseClaimScope(val wireValue: String) {
     }
 }
 
-enum class RecordMode(val wireValue: String) {
-    weightReps("weightReps"),
-    reps("reps"),
-    duration("duration"),
-    cardio("cardio");
+enum class RecordMode(
+    val wireValue: String,
+    val zhLabel: String,
+    val enLabel: String,
+) {
+    weightReps("weightReps", "重量 × 次数", "Weight × Reps"),
+    reps("reps", "次数", "Reps"),
+    duration("duration", "时长", "Duration"),
+    cardio("cardio", "有氧", "Cardio");
+
+    fun displayName(locale: Locale = Locale.getDefault()): String =
+        if (isSimplifiedChineseLocale(locale)) zhLabel else enLabel
 
     companion object {
         fun parse(raw: String): RecordMode =
             entries.firstOrNull { it.wireValue == raw } ?: throw IllegalArgumentException("Unknown RecordMode: $raw")
+
+        fun fromLabel(raw: String?): RecordMode? =
+            findEnumByLabel(raw, { it.wireValue }, { it.zhLabel }, { it.enLabel })
     }
 }
 
@@ -372,19 +434,61 @@ enum class SessionSectionOwnerKind(val wireValue: String) {
     }
 }
 
-enum class BodyPart(val wireValue: String) {
-    chest("chest"),
-    shoulders("shoulders"),
-    back("back"),
-    thighs("thighs"),
-    calves("calves"),
-    arms("arms"),
-    glutes("glutes"),
-    core("core");
+enum class BodyPart(
+    val wireValue: String,
+    val zhLabel: String,
+    val enLabel: String,
+) {
+    chest("chest", "胸", "Chest"),
+    shoulders("shoulders", "肩", "Shoulders"),
+    back("back", "背", "Back"),
+    thighs("thighs", "大腿", "Thighs"),
+    calves("calves", "小腿", "Calves"),
+    arms("arms", "臂", "Arms"),
+    glutes("glutes", "臀", "Glutes"),
+    core("core", "核心", "Core");
+
+    fun displayName(locale: Locale = Locale.getDefault()): String =
+        if (isSimplifiedChineseLocale(locale)) zhLabel else enLabel
 
     companion object {
         fun parse(raw: String): BodyPart =
             entries.firstOrNull { it.wireValue == raw } ?: throw IllegalArgumentException("Unknown BodyPart: $raw")
+
+        fun fromLabel(raw: String?): BodyPart? =
+            findEnumByLabel(raw, { it.wireValue }, { it.zhLabel }, { it.enLabel })
+    }
+}
+
+enum class EquipmentClass(
+    val wireValue: String,
+    val zhLabel: String,
+    val enLabel: String,
+) {
+    barbell("barbell", "杠铃", "Barbell"),
+    dumbbell("dumbbell", "哑铃", "Dumbbell"),
+    machine("machine", "固定器械", "Machine"),
+    smithMachine("smithMachine", "史密斯机", "Smith Machine"),
+    cable("cable", "绳索", "Cable"),
+    hackSquat("hackSquat", "哈克机", "Hack Squat"),
+    kettlebell("kettlebell", "壶铃", "Kettlebell"),
+    bodyweight("bodyweight", "徒手", "Bodyweight"),
+    plateLoaded("plateLoaded", "悍马机", "Plate-Loaded"),
+    resistanceBand("resistanceBand", "弹力带", "Resistance Band"),
+    suspension("suspension", "悬挂带", "Suspension"),
+    pullUpBar("pullUpBar", "单杠", "Pull-Up Bar"),
+    other("other", "其他", "Other");
+
+    fun displayName(locale: Locale = Locale.getDefault()): String =
+        if (isSimplifiedChineseLocale(locale)) zhLabel else enLabel
+
+    companion object {
+        fun parse(raw: String): EquipmentClass =
+            entries.firstOrNull { it.wireValue == raw }
+                ?: throw IllegalArgumentException("Unknown EquipmentClass: $raw")
+
+        fun fromLabel(raw: String?): EquipmentClass? =
+            findEnumByLabel(raw, { it.wireValue }, { it.zhLabel }, { it.enLabel })
     }
 }
 

@@ -6,15 +6,28 @@ import com.ignacioli.finecoach.core.domain.common.StudentID
 import java.io.File
 import java.security.MessageDigest
 import java.time.*
+import java.util.Locale
 import java.util.UUID
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "zh-rCN")
 class S2VectorRunnerTests {
+    private var previousLocale: Locale? = null
+
+    @Before fun lockChineseLocale() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After fun restoreLocale() {
+        previousLocale?.let(Locale::setDefault)
+    }
     @Test fun count() = run("s2-recurrence-count")
     @Test fun endDate() = run("s2-recurrence-end-date")
     @Test fun limit() = run("s2-recurrence-limit")
