@@ -12,7 +12,10 @@ class ProgressUseCases(private val history: HistoryRepositoryPort, private val s
     private val assisted: suspend () -> ApplicationResult<Set<StableExerciseID>> = { ApplicationResult.Success(emptySet()) }) {
     data class Snapshot(val completed: List<CompletedSession>, val last: LastExercisePerformanceLookup,
         val assisted: Set<StableExerciseID> = emptySet())
-    suspend fun load(studentID: StudentID, displayName: NormalizedName = NormalizedName.parse("学员")): ApplicationResult<Snapshot> = withContext(Dispatchers.IO) {
+    suspend fun load(
+        studentID: StudentID,
+        displayName: NormalizedName = defaultStudentDisplayName(),
+    ): ApplicationResult<Snapshot> = withContext(Dispatchers.IO) {
         val rows = when (val result = history.list(HistoryQuery(studentID = studentID))) {
             is ApplicationResult.Failure -> return@withContext result
             is ApplicationResult.Success -> result.value
@@ -38,4 +41,9 @@ class ProgressUseCases(private val history: HistoryRepositoryPort, private val s
     }
     fun gains(current: Session, snapshot: Snapshot, zone: ZoneId, assisted: Set<StableExerciseID> = snapshot.assisted) =
         SessionGains.evaluate(current, snapshot.completed, zone, assisted)
+
+    companion object {
+        private fun defaultStudentDisplayName(): NormalizedName =
+            NormalizedName.parse("Student")
+    }
 }

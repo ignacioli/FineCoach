@@ -25,6 +25,12 @@ class ExerciseRepository(
     private val dao get() = database.t006bExerciseDao()
     private val base get() = database.s1Dao()
     private val pinyin = ConcurrentHashMap<String, Pair<String, String>>()
+    private val foldedTexts = ConcurrentHashMap<String, String>()
+    private val hanLatin by lazy { Transliterator.getInstance("Han-Latin") }
+    private val fixedPolyphonicPinyin = mapOf(
+        Char(0x5F39) to " tan ",
+        Char(0x5730) to " di ",
+    )
 
     /** Launch preparation is separate from Room construction and never blocks app availability on failure. */
     var catalogUnavailable: Boolean = false
@@ -43,6 +49,7 @@ class ExerciseRepository(
 
     private data class BrowseMetadataSnapshot(
         val entries: Map<StableExerciseID, ExerciseCatalogMetadata> = emptyMap(),
+        val retiredBuiltInIDs: Set<StableExerciseID> = emptySet(),
         val unavailable: Boolean = false,
     )
     @Volatile private var browseSnapshot = BrowseMetadataSnapshot()
@@ -50,7 +57,13 @@ class ExerciseRepository(
     val browseMetadataUnavailable: Boolean get() = browseSnapshot.unavailable
 
     private fun loadCatalog(): LoadedExerciseCatalog = try {
-        readCatalog().also { browseSnapshot = BrowseMetadataSnapshot(it.metadata.toMap()) }
+        readCatalog().also {
+            browseSnapshot = BrowseMetadataSnapshot(
+                entries = it.metadata.toMap(),
+                retiredBuiltInIDs = it.records.filter { record -> record.isRetired }
+                    .mapTo(mutableSetOf()) { record -> record.exerciseID },
+            )
+        }
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Exception) {
@@ -81,19 +94,21 @@ class ExerciseRepository(
         }
         val preferences = dao.preferences().associateBy { it.exerciseID }
         val occupied = dao.claims().filter { it.ownerKind != ExerciseSourceKind.builtIn }.map { it.normalizedName }.toSet()
-        val normalizedQuery = fold(query.trim())
+        val normalizedQuery = foldExerciseSearchText(query).trim()
         val pinyinQuery = compact(normalizedQuery)
         val entries = dao.catalog().filter { item ->
             val preference = preferences[item.id]
-            val facet = metadata[StableExerciseID.parse(item.id)]
+            val facet = if (item.kind == ExerciseKind.builtIn) metadata[StableExerciseID.parse(item.id)] else null
             // Keep the existing library path to restore archived custom exercises.
             (item.lifecycle == ExerciseLifecycle.active || (includeHidden && item.kind == ExerciseKind.custom)) &&
                 !item.isRetired && (includeHidden || preference?.isHidden != true) &&
-
                 !(item.kind == ExerciseKind.builtIn && item.normalizedName in occupied) &&
-                (normalizedQuery.isEmpty() || listOfNotNull(item.canonicalName, preference?.alias,
-                    facet?.primaryMuscleGroup, facet?.equipmentClass).any { fold(it).contains(normalizedQuery) } ||
-                    listOfNotNull(item.canonicalName, preference?.alias).any { pinyinMatches(it, pinyinQuery) })
+                (normalizedQuery.isEmpty() ||
+                    foldCached(item.canonicalName).contains(normalizedQuery) ||
+                    (preference?.alias?.let { foldCached(it).contains(normalizedQuery) } == true) ||
+                    (facet?.searchTerms?.any { it.contains(normalizedQuery) } == true) ||
+                    pinyinMatches(item.canonicalName, pinyinQuery) ||
+                    (preference?.alias?.let { pinyinMatches(it, pinyinQuery) } == true))
         }.map { it.record() }
         SearchSnapshot(entries, entries.mapNotNull { item ->
             preferences[item.exerciseID.value]?.record()?.let { item.exerciseID to it }
@@ -142,6 +157,7 @@ class ExerciseRepository(
         val updated = record.copy(canonicalName = name, metadataVersion = current?.metadataVersion ?: "custom.1",
             createdAtUTC = current?.createdAtUTC ?: clock.now(), updatedAtUTC = clock.now())
         if (updated.lifecycle == ExerciseLifecycle.active) {
+            rejectIfBuiltInEnglishConflict(name)
             acquire(ExerciseNameClaimEntity(name, ExerciseSourceKind.custom, record.exerciseID.value, ExerciseClaimScope.activeCatalog))
         }
         // Acquire first: a conflicting rename leaves both the old row and claim unchanged.
@@ -174,6 +190,7 @@ class ExerciseRepository(
             }
         }
         val claim = ExerciseNameClaimEntity(name, kind, exerciseID.value, scope)
+        rejectIfBuiltInEnglishConflict(name, excludeExerciseID = if (current?.kind == ExerciseKind.builtIn) exerciseID else null)
         acquire(claim)
         dao.release(exerciseID.value, scope)
         acquire(claim)
@@ -195,6 +212,13 @@ class ExerciseRepository(
         if (base.findExerciseCatalog(command.exerciseID.value) == null) reject(ApplicationErrorCode.notFound)
         // The frozen Android command supplies a complete preference; null alias clears it.
         val alias = command.alias?.takeIf { it.isNotBlank() }?.let { parseDomainName(it, "alias").value }
+        if (alias != null) {
+            val existingClaim = base.findExerciseNameClaim(alias)
+            if (existingClaim != null && existingClaim.ownerID != command.exerciseID.value) {
+                reject(ApplicationErrorCode.conflict)
+            }
+            rejectIfBuiltInEnglishConflict(alias, excludeExerciseID = command.exerciseID)
+        }
         val row = ExercisePreferenceEntity(command.exerciseID.value, alias, command.isFavorite, command.isHidden,
             command.isAssisted, command.isUnilateral)
         dao.save(row)
@@ -253,13 +277,43 @@ class ExerciseRepository(
     private fun ExercisePreferenceEntity.record() = ExercisePreferenceRecord(StableExerciseID.parse(exerciseID), alias,
         isFavorite, isHidden, isAssisted, isUnilateral)
 
-    private fun fold(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
-        .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
+    private fun rejectIfBuiltInEnglishConflict(
+        normalizedName: String,
+        excludeExerciseID: StableExerciseID? = null,
+    ) {
+        if (browseSnapshot.entries.isEmpty()) {
+            try {
+                loadCatalog()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep custom writes usable if catalog assets fail to load.
+            }
+        }
+        val entries = browseSnapshot.entries
+        if (entries.isEmpty()) return
+        val targetKey = Normalizer.normalize(normalizedName.trim(), Normalizer.Form.NFC).lowercase(Locale.ROOT)
+        val dbRetiredByID = dao.catalog()
+            .filter { it.kind == ExerciseKind.builtIn }
+            .associate { it.id to it.isRetired }
+        val collides = entries.any { (id, meta) ->
+            if (id == excludeExerciseID) return@any false
+            val isRetired = dbRetiredByID[id.value] ?: (id in browseSnapshot.retiredBuiltInIDs)
+            !isRetired && meta.normalizedEnglishConflictKey.isNotEmpty() && meta.normalizedEnglishConflictKey == targetKey
+        }
+        if (collides) reject(ApplicationErrorCode.conflict)
+    }
+
+    private fun foldCached(value: String): String =
+        foldedTexts.getOrPut(value) { foldExerciseSearchText(value) }
     private fun compact(value: String) = value.filter { it.isLetterOrDigit() }
     private fun pinyinMatches(value: String, query: String): Boolean {
         if (query.isEmpty()) return false
         val tokens = pinyin.getOrPut(value) {
-            val syllables = fold(Transliterator.getInstance("Han-Latin").transliterate(value))
+            val input = buildString(value.length * 2) {
+                for (ch in value) append(fixedPolyphonicPinyin[ch] ?: ch)
+            }
+            val syllables = foldExerciseSearchText(hanLatin.transliterate(input))
                 .split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
             syllables.joinToString("") to syllables.map { it.first() }.joinToString("")
         }

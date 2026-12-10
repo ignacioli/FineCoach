@@ -11,6 +11,7 @@ import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.appointment.*
 import com.ignacioli.finecoach.storage.*
 import java.time.*
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,7 +40,7 @@ class AppointmentReminders(
     }
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val manager = context.getSystemService(NotificationManager::class.java)
-    init { manager.createNotificationChannel(NotificationChannel(CHANNEL, "课程提醒", NotificationManager.IMPORTANCE_DEFAULT)) }
+    init { manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notification_channel_appointment), NotificationManager.IMPORTANCE_DEFAULT)) }
     fun enabled() = (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
         manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
     fun clickIntent(id: UUID) = Intent(context, MainActivity::class.java).setAction(ACTION)
@@ -130,9 +131,10 @@ class AppointmentReminders(
         if (!enabled()) return@withLock
         val click = PendingIntent.getActivity(context, 0, clickIntent(id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         try {
+            val locale = context.resources.configuration.locales.get(0) ?: Locale.getDefault()
             manager.notify("appointment-reminder:$id", 0, Notification.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_ms_check_circle).setContentTitle(AppointmentNotificationContentBuilder.title())
-                .setContentText(AppointmentNotificationContentBuilder.body(row.startInstant(zone()), zone()))
+                .setSmallIcon(R.drawable.ic_ms_check_circle).setContentTitle(AppointmentNotificationContentBuilder.title(locale))
+                .setContentText(AppointmentNotificationContentBuilder.body(row.startInstant(zone()), zone(), locale))
                 .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(click).setAutoCancel(true).build())
         } catch (_: SecurityException) { /* Notification access may be revoked; saved data is unaffected. */ }
     } }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.designsystem.*
 import kotlinx.coroutines.CoroutineScope
@@ -15,38 +16,38 @@ import kotlinx.coroutines.launch
 @Composable
 fun BackupScreen(state: BackupState, onBack: () -> Unit, operationScope: CoroutineScope = rememberCoroutineScope()) {
     DisposableEffect(state) { onDispose { if(!state.busy) state.leave() } }
-    FcPageSecondary("备份与恢复", { if(!state.busy) { state.leave(); onBack() } }, tag = "backup") {
+    FcPageSecondary(stringResource(R.string.settings_backup_restore), { if(!state.busy) { state.leave(); onBack() } }, tag = "backup") {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(top=FcSpacing.space2).testTag("backup-content"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
-            FcText("本地加密备份，完整替换恢复", style=FcTypography.style("callout",400), color=FcColors.textSecondary)
+            FcText(stringResource(R.string.backup_subtitle), style=FcTypography.style("callout",400), color=FcColors.textSecondary)
             Column(Modifier.fillMaxWidth(), verticalArrangement=Arrangement.spacedBy(FcSpacing.space2)) {
-                FcSectionLabel("导出")
+                FcSectionLabel(stringResource(R.string.backup_section_export))
                 Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(FcSpacing.space3)) {
-                FcText("包含课程安排、课包、模板、身体数据等全部数据", style=FcTypography.caption,color=FcColors.textSecondary)
-                FcTextField("设置口令",state.password,{ state.password=it },Modifier.testTag("backup-password"),secure=true,enabled=!state.busy,visualModifier=Modifier.testTag("conformance:Input"))
-                FcTextField("再次输入口令",state.confirmation,{ state.confirmation=it },Modifier.testTag("backup-confirmation"),secure=true,enabled=!state.busy,visualModifier=Modifier.testTag("conformance:Input"))
-                FcText("口令不可恢复，也无法找回。自行妥善保存，应用不会记住口令。",style=FcTypography.caption,color=FcColors.textSecondary)
-                FcButton("导出完整备份",Modifier.testTag("conformance:Primary button"),enabled=!state.busy) { operationScope.launch { state.export() } }
-                state.exportError?.let { FcInlineResult(FcResultVariant.Failure,"备份失败",it,painterResource(R.drawable.ic_ms_priority_high),onRetry={ operationScope.launch { state.export() } }) }
-                state.exportResult?.let { FcInlineResult(FcResultVariant.Success,it,"请自行妥善保存备份文件。",painterResource(R.drawable.ic_ms_check_circle)) }
+                FcText(stringResource(R.string.backup_export_hint), style=FcTypography.caption,color=FcColors.textSecondary)
+                FcTextField(stringResource(R.string.backup_passphrase_label),state.password,{ state.password=it },Modifier.testTag("backup-password"),secure=true,enabled=!state.busy,visualModifier=Modifier.testTag("conformance:Input"))
+                FcTextField(stringResource(R.string.backup_passphrase_confirm_label),state.confirmation,{ state.confirmation=it },Modifier.testTag("backup-confirmation"),secure=true,enabled=!state.busy,visualModifier=Modifier.testTag("conformance:Input"))
+                FcText(stringResource(R.string.backup_passphrase_warning),style=FcTypography.caption,color=FcColors.textSecondary)
+                FcButton(stringResource(R.string.backup_export_button),Modifier.testTag("conformance:Primary button"),enabled=!state.busy) { operationScope.launch { state.export() } }
+                state.exportErrorRes?.let { FcInlineResult(FcResultVariant.Failure,stringResource(R.string.backup_export_failed_title),stringResource(it),painterResource(R.drawable.ic_ms_priority_high),onRetry={ operationScope.launch { state.export() } }) }
+                state.exportResultRes?.let { FcInlineResult(FcResultVariant.Success,stringResource(it),stringResource(R.string.backup_export_success_detail),painterResource(R.drawable.ic_ms_check_circle)) }
             }
             }
             FcListRowDivider(Modifier.testTag("conformance:Divider"))
             Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(FcSpacing.space2)) {
-                FcSectionLabel("恢复")
+                FcSectionLabel(stringResource(R.string.backup_section_restore))
                 Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(FcSpacing.space3)) {
                 Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(FcSpacing.space1)) {
-                FcText("从备份文件完整替换当前数据",style=FcTypography.caption,color=FcColors.textSecondary)
-                FcText("建议先备份当前数据。",style=FcTypography.caption,color=FcColors.textSecondary)
+                FcText(stringResource(R.string.backup_restore_hint),style=FcTypography.caption,color=FcColors.textSecondary)
+                FcText(stringResource(R.string.backup_restore_advice),style=FcTypography.caption,color=FcColors.textSecondary)
                 }
-                FcSecondaryButton("选择备份文件",Modifier.testTag("conformance:Secondary button"),enabled=!state.busy) { operationScope.launch { state.pick() } }
-                FcTextField("输入备份口令",state.restorePassword,{ state.restorePassword=it },Modifier.testTag("backup-restore-password"),secure=true,enabled=!state.busy,visualModifier=Modifier.testTag("conformance:Input"),textVisualTag="backup-restore-password-text")
-                FcButton("恢复",Modifier.testTag("conformance:Primary button"),enabled=!state.busy,onClick=state::requestRestore)
+                FcSecondaryButton(stringResource(R.string.backup_pick_file),Modifier.testTag("conformance:Secondary button"),enabled=!state.busy) { operationScope.launch { state.pick() } }
+                FcTextField(stringResource(R.string.backup_enter_passphrase),state.restorePassword,{ state.restorePassword=it },Modifier.testTag("backup-restore-password"),secure=true,enabled=!state.busy,visualModifier=Modifier.testTag("conformance:Input"),textVisualTag="backup-restore-password-text")
+                FcButton(stringResource(R.string.backup_restore_action),Modifier.testTag("conformance:Primary button"),enabled=!state.busy,onClick=state::requestRestore)
             }
             }
-            state.restoreError?.let { FcInlineResult(FcResultVariant.Failure,"恢复失败",it,painterResource(R.drawable.ic_ms_priority_high),Modifier.padding(top=FcSpacing.space4),onRetry=state::requestRestore,tag="backup-result",visualTagPrefix="conformance") }
-            state.restoreResult?.let { FcInlineResult(FcResultVariant.Success,it,"本机数据已替换为备份中的版本。到学员、课包、模板等页面检查数据是否正确。",painterResource(R.drawable.ic_ms_check_circle),tag="backup-result",visualTagPrefix="conformance") }
+            state.restoreErrorRes?.let { FcInlineResult(FcResultVariant.Failure,stringResource(R.string.backup_restore_failed_title),stringResource(it),painterResource(R.drawable.ic_ms_priority_high),Modifier.padding(top=FcSpacing.space4),onRetry=state::requestRestore,tag="backup-result",visualTagPrefix="conformance") }
+            state.restoreResultRes?.let { FcInlineResult(FcResultVariant.Success,stringResource(it),stringResource(R.string.backup_restore_success_detail),painterResource(R.drawable.ic_ms_check_circle),tag="backup-result",visualTagPrefix="conformance") }
             Spacer(Modifier.height(FcSpacing.space6))
         }
     }
-    if(state.confirming) FcConfirmationDialog("用备份替换当前数据？","当前所有学员和训练记录会被备份里的内容替换，无法撤销","替换",{ operationScope.launch { state.confirmRestore() } },state::cancelRestore,tag="backup-confirm")
+    if(state.confirming) FcConfirmationDialog(stringResource(R.string.backup_confirm_title),stringResource(R.string.backup_confirm_message),stringResource(R.string.backup_confirm_button),{ operationScope.launch { state.confirmRestore() } },state::cancelRestore,cancelTitle=stringResource(R.string.common_cancel),tag="backup-confirm")
 }

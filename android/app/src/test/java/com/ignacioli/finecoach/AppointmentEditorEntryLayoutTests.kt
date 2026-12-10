@@ -17,17 +17,20 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.*
+import java.util.Locale
 import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "zh-rCN-w390dp-h844dp-notnight-xhdpi")
 class AppointmentEditorEntryLayoutTests {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private var previousLocale: Locale? = null
     private var fixture: S2ScreenFixture? = null
     private fun fixture() = S2ScreenFixture(LocalDate.of(2026, 9, 1), false).also { fixture = it }
     private fun node(tag: String) = compose.onNodeWithTag(tag)
     private fun await(condition: () -> Boolean) = compose.waitUntil(15_000) { compose.waitForIdle(); condition() }
-    @After fun close() { compose.runOnUiThread { compose.activity.setContent {} }; compose.waitForIdle(); fixture?.close() }
+    @Before fun lockChineseLocale() { previousLocale = Locale.getDefault(); Locale.setDefault(Locale.SIMPLIFIED_CHINESE) }
+    @After fun close() { compose.runOnUiThread { compose.activity.setContent {} }; compose.waitForIdle(); fixture?.close(); previousLocale?.let(Locale::setDefault) }
     @Test fun visibleFieldsPersistSelectedStudentFocusDurationAndReminderTier() {
         val f = fixture(); val state = AppointmentEditorState(f.appointments, f.students, f.room.clock, f.zone, f.date.plusDays(1))
         var saved = false
@@ -84,7 +87,8 @@ class AppointmentEditorEntryLayoutTests {
         val f = fixture(); val state = AppointmentEditorState(f.appointments, f.students, f.room.clock, f.zone, LocalDate.of(2025, 9, 27))
         f.room.test {
             state.load(); state.interval = RecurrenceInterval.everyTwoDays; state.endDate = LocalDate.of(2025, 10, 31)
-            assertEquals("将创建 12 节课（9月27日 – 10月30日，每 3 天一次）", state.preview)
+            val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            assertEquals("将创建 12 节课（9月27日 – 10月30日，每 3 天一次）", state.preview(context))
             val before = f.room.count("appointments")
             state.endByCount = true; state.count = 367; state.save()
             assertFalse(state.saved); assertNotNull(state.error); assertEquals(before, f.room.count("appointments"))
@@ -125,17 +129,17 @@ class AppointmentEditorEntryLayoutTests {
         compose.runOnIdle { state.endDate = state.date.minusDays(1) }
         node("appointment-preview").performScrollTo().assertTextEquals("当前状态不允许此操作。")
         node("appointment-save").performClick(); await { state.error != null }
-        assertEquals("当前状态不允许此操作。",state.error)
+        assertEquals("当前状态不允许此操作。", state.error(compose.activity))
         compose.runOnIdle { state.endDate = state.date.plusDays(367) }
         node("appointment-preview").performScrollTo().assertTextEquals("周期安排超过可物化上限（最多 366 次）。")
-        node("appointment-save").performClick(); await { state.error == "周期安排超过可物化上限（最多 366 次）。" }
+        node("appointment-save").performClick(); await { state.error(compose.activity) == "周期安排超过可物化上限（最多 366 次）。" }
         node("appointment-end-count-mode").performScrollTo().performClick()
         node("appointment-count").performScrollTo().performTextReplacement("1")
         node("appointment-preview").performScrollTo().assertTextEquals("不是有效数字。")
-        node("appointment-save").performClick(); await { state.error == "不是有效数字。" }
+        node("appointment-save").performClick(); await { state.error(compose.activity) == "不是有效数字。" }
         assertFalse(state.saved)
         node("appointment-count").performScrollTo().performTextReplacement("2")
-        assertTrue(state.validBound); assertTrue(state.preview!!.startsWith("将创建 2 节课"))
+        assertTrue(state.validBound); assertTrue(state.preview(compose.activity)!!.startsWith("将创建 2 节课"))
         f.room.test { assertEquals(9L,f.room.count("appointments")) }
     }
     @Test fun endDatePickerDisablesDayBeforeStart() {

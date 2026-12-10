@@ -8,16 +8,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import com.ignacioli.finecoach.R
 
 /** DS-CALENDAR-DAY: the marker slot is reserved even when there is no appointment. */
 @Composable
 fun FcCalendarDayCell(day: Int, selected: Boolean, hasAppointments: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val dayDesc = stringResource(R.string.ds_calendar_day_accessibility, day)
+    val appointmentStateDesc = stringResource(
+        if (hasAppointments) R.string.ds_calendar_has_appointments else R.string.ds_calendar_no_appointments,
+    )
     Column(modifier.fillMaxWidth().heightIn(min = FcComponentMetrics.touch)
         .semantics(mergeDescendants = true) {
             this.selected = selected
-            contentDescription = "${day}日"
-            stateDescription = if (hasAppointments) "有课程安排" else "无课程安排"
+            contentDescription = dayDesc
+            stateDescription = appointmentStateDesc
         }.clickable(role = Role.Button, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(FcSpacing.space6 + FcSpacing.space1)
             .then(if (selected) Modifier.background(FcColors.actionPrimary, CircleShape).testTag("conformance:DS-CALENDAR-DAY · selected") else Modifier),
@@ -32,7 +38,8 @@ fun FcCalendarDayCell(day: Int, selected: Boolean, hasAppointments: Boolean, mod
 
 @Composable
 fun FcCalendarMonthButton(previous: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.size(FcComponentMetrics.touch).semantics { contentDescription = if (previous) "上个月" else "下个月" }
+    val label = stringResource(if (previous) R.string.ds_calendar_previous_month else R.string.ds_calendar_next_month)
+    Box(modifier.size(FcComponentMetrics.touch).semantics { contentDescription = label }
         .clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         FcSymbol(if (previous) FcGlyph.Back else FcGlyph.Forward)
     }

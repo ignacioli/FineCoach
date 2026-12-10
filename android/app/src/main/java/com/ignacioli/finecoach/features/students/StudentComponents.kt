@@ -18,9 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.designsystem.FcAvatar
 import com.ignacioli.finecoach.designsystem.FcColors
 import com.ignacioli.finecoach.designsystem.FcComponentMetrics
@@ -122,11 +124,12 @@ internal fun StudentArchivedRow(
             }
             Spacer(modifier = Modifier.width(FcSpacing.space2))
         }
+        val restoreDescription = stringResource(R.string.student_restore_accessibility, displayName)
         FcLinkButton(
-            title = "恢复",
+            title = stringResource(R.string.student_restore_short),
             modifier = Modifier
                 .testTag(restoreTag)
-                .semantics { contentDescription = "恢复 $displayName" },
+                .semantics { contentDescription = restoreDescription },
             enabled = restoreEnabled,
             onClick = onRestore,
         )

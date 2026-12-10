@@ -21,8 +21,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "zh-rCN")
 class ActiveSessionUiStateCommandTests {
+    private val previousLocale = java.util.Locale.getDefault()
     private lateinit var db: FineCoachDatabase
     private lateinit var graph: S1AppGraph
     private lateinit var state: ActiveSessionUiState
@@ -45,6 +46,7 @@ class ActiveSessionUiStateCommandTests {
     private suspend fun persisted() = ok(graph.sessions.loadContent(content.session.sessionID))!!
 
     @Before fun prepare() = runBlocking {
+        java.util.Locale.setDefault(java.util.Locale.SIMPLIFIED_CHINESE)
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, FineCoachDatabase::class.java).allowMainThreadQueries().build()
         val generation = UUID.randomUUID()
@@ -57,7 +59,10 @@ class ActiveSessionUiStateCommandTests {
         state.load(ok(graph.sessions.startOrOpen(StartOrOpenSessionCommand(student, nowUTC = now))).sessionID)
         ok(state.addExercise(ExerciseSelection("虚构动作", RecordMode.weightReps, ExerciseSourceKind.sessionOnly, null)))
     }
-    @After fun close() { db.close() }
+    @After fun close() {
+        db.close()
+        java.util.Locale.setDefault(previousLocale)
+    }
 
     @Test fun confirmSetPersistsAndStartsRestOnlyAfterSuccess() = runBlocking {
         val id = ids.newTrainingSetID()
@@ -148,7 +153,8 @@ class ActiveSessionUiStateCommandTests {
             override suspend fun find(studentID: StudentID): ApplicationResult<StudentRecord?> =
                 ApplicationResult.Failure(ApplicationError(ApplicationErrorCode.persistenceFailed))
         }
-        assertEquals("学员信息暂不可用", state.studentDisplayName(failedRepository, student))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals("学员信息暂不可用", state.studentDisplayName(failedRepository, student, context.getString(R.string.session_student_unavailable)))
     }
     @Test fun saveSetEntryAssemblesBilateralWeightAndRejectsInvalidInput() = runBlocking {
         ok(state.saveSetEntry(exercise, null, null, true, true,

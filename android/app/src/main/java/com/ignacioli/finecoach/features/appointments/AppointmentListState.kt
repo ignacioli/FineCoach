@@ -1,13 +1,17 @@
 package com.ignacioli.finecoach.features.appointments
+import com.ignacioli.finecoach.core.presentation.AppLocale
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.appointment.*
 import com.ignacioli.finecoach.core.domain.common.*
-import com.ignacioli.finecoach.designsystem.FcBodyParts
+import com.ignacioli.finecoach.core.presentation.LocaleDateFormatting
 import java.time.*
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class AppointmentListState(val appointments: AppointmentUseCases, private val students: StudentUseCases,
@@ -48,16 +52,30 @@ class AppointmentListState(val appointments: AppointmentUseCases, private val st
             }
         }
     }
-    fun title(row: Appointment) = listOfNotNull(names[row.studentID], focus(row).takeIf { it.isNotBlank() }).joinToString(" · ")
-    fun focus(row: Appointment) = BodyPart.entries.filter { it in row.trainingFocus }.joinToString("、") { FcBodyParts[it.ordinal] }
-    fun status(row: Appointment, overdue: Boolean = false) = when (row.status) {
-        AppointmentStatus.scheduled -> if (overdue) "逾期待处理" else "待上课"
-        AppointmentStatus.inProgress -> "进行中"
-        AppointmentStatus.completed -> "已完成"
-        AppointmentStatus.cancelled -> "已取消"
-        AppointmentStatus.absent -> "缺席"
+    @Composable
+    fun title(row: Appointment): String {
+        val locale = AppLocale.currentLocale()
+        val separator = stringResource(R.string.common_list_separator)
+        return title(row, locale, separator)
     }
+
+    fun title(row: Appointment, locale: Locale = Locale.getDefault(), separator: String = ", ") =
+        listOfNotNull(names[row.studentID], focus(row, locale, separator).takeIf { it.isNotBlank() }).joinToString(" · ")
+
+    fun focus(row: Appointment, locale: Locale = Locale.getDefault(), separator: String = ", "): String =
+        BodyPart.entries.filter { it in row.trainingFocus }.joinToString(separator) { it.displayName(locale) }
+
+    @StringRes
+    fun statusRes(row: Appointment, overdue: Boolean = false): Int = when (row.status) {
+        AppointmentStatus.scheduled -> if (overdue) R.string.appointment_status_overdue else R.string.appointment_status_upcoming
+        AppointmentStatus.inProgress -> R.string.appointment_status_in_progress
+        AppointmentStatus.completed -> R.string.appointment_status_completed
+        AppointmentStatus.cancelled -> R.string.appointment_status_cancelled
+        AppointmentStatus.absent -> R.string.appointment_status_absent
+    }
+
+    @Composable
+    fun status(row: Appointment, overdue: Boolean = false): String = stringResource(statusRes(row, overdue))
 }
 
-internal fun LocalDate.chineseDay(): String = format(DateTimeFormatter.ofPattern("M月d日 · EEE", Locale.SIMPLIFIED_CHINESE))
-internal fun LocalTime.hourMinute(): String = format(DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT))
+internal fun LocalTime.hourMinute(): String = LocaleDateFormatting.hourMinute(this)

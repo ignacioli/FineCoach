@@ -61,7 +61,7 @@ class ArchiveExportEntryLayoutTests {
         node("archive-password").performTextInput("fictional-password")
         node("archive-confirmation").performTextInput("fictional-different")
         node("archive-generate").assertIsDisplayed().performClick()
-        compose.waitUntil { state.passwordIssue != null }
+        compose.waitUntil { state.passwordIssueRes != null }
         compose.onNodeWithText("两次输入的密码不一致",true).assertIsDisplayed()
         compose.runOnIdle { assertEquals(ArchiveExportStep.password,state.step) }
     }

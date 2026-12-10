@@ -6,13 +6,26 @@ import com.ignacioli.finecoach.core.systementry.WidgetTodayProjection
 import com.ignacioli.finecoach.core.domain.appointment.*
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import java.time.*
+import java.util.Locale
 import java.util.UUID
 import java.io.File
 import java.security.MessageDigest
 import java.time.Instant
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
 class S5VectorRunnerTests {
+    private var previousLocale: Locale? = null
+
+    @Before fun lockChineseLocale() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After fun restoreLocale() {
+        previousLocale?.let(Locale::setDefault)
+    }
     @Test @Suppress("UNCHECKED_CAST") fun activity() {
         val manifestFile = File(VectorFiles.root, "s5-manifest.json")
         val manifest = VectorJSON(manifestFile.readText()).parse() as Map<String, Any?>

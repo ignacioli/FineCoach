@@ -17,13 +17,14 @@ import org.robolectric.annotation.Config
 import org.w3c.dom.Element
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31])
+@Config(sdk = [31], qualifiers = "zh-rCN")
 class LauncherShortcutsTests {
     private val app = File(requireNotNull(System.getProperty("finecoach.storageProjectDirectory")))
     private val ns = "http://schemas.android.com/apk/res/android"
     private val pages = listOf("today", "startTraining", "continueTraining")
     private val resources = listOf("today", "start_training", "continue_training")
     private val labels = listOf("今日", "开始训练", "继续训练")
+    private val enLabels = listOf("Today", "Start Session", "Resume Session")
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val first = SessionID.parse("abcde000-0000-4000-8000-000000000001")
     private val second = SessionID.parse("abcde000-0000-4000-8000-000000000002")
@@ -44,6 +45,8 @@ class LauncherShortcutsTests {
 
     @Test fun exactlyThreeOrderedStaticShortcutsHaveApprovedLabelsIconsAndOnlyPageExtras() {
         val strings = xml("res/values/strings.xml").children().associate { it.getAttribute("name") to it.textContent }
+        val zhStrings = xml("res/values-zh-rCN/strings.xml").children().associate { it.getAttribute("name") to it.textContent }
+        val zhHansStrings = xml("res/values-b+zh+Hans/strings.xml").children().associate { it.getAttribute("name") to it.textContent }
         val entries = shortcuts()
         assertEquals(pages, entries.map { it.attr("shortcutId") })
         entries.forEachIndexed { index, entry ->
@@ -52,7 +55,10 @@ class LauncherShortcutsTests {
             assertEquals("true", entry.attr("enabled"))
             assertEquals("@string/$key", entry.attr("shortcutShortLabel"))
             assertEquals("@string/$key", entry.attr("shortcutLongLabel"))
-            assertEquals(labels[index], strings[key])
+            assertEquals(enLabels[index], strings[key])
+            assertEquals(labels[index], zhStrings[key])
+            assertEquals(labels[index], zhHansStrings[key])
+            assertEquals(labels[index], context.getString(context.resources.getIdentifier(key, "string", context.packageName)))
             assertEquals("@drawable/ic_shortcut_${resources[index]}", entry.attr("icon"))
             val launch = entry.children().single()
             assertEquals("intent", launch.tagName)

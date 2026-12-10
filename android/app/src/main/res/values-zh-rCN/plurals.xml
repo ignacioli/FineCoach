@@ -1,0 +1,165 @@
+<resources>
+    <plurals name="student_package_remaining_credits">
+        <item quantity="other">课包剩余 %1$d 课时</item>
+    </plurals>
+    <plurals name="student_package_total_credits">
+        <item quantity="other">/ 共 %1$d 课时</item>
+    </plurals>
+    <plurals name="student_recent_completed_sets">
+        <item quantity="other">%1$d 组</item>
+    </plurals>
+    <plurals name="student_delete_appointments">
+        <item quantity="other">• %1$d 个课程安排（所属周期系列和对应提醒一并删除）</item>
+    </plurals>
+    <plurals name="student_delete_completed_sessions">
+        <item quantity="other">• %1$d 条已完成训练记录</item>
+    </plurals>
+    <plurals name="package_balance_accessibility">
+        <item quantity="other">剩余 %1$d 课时</item>
+    </plurals>
+    <plurals name="package_total_credits">
+        <item quantity="other">共 %1$d 课时</item>
+    </plurals>
+    <plurals name="package_adjustment_deducted">
+        <item quantity="other">扣减 %1$d 课时</item>
+    </plurals>
+    <plurals name="package_adjustment_added">
+        <item quantity="other">返还 %1$d 课时</item>
+    </plurals>
+    <plurals name="package_balance_note">
+        <item quantity="other">剩余 %1$d / 共 %2$d 课时</item>
+    </plurals>
+    <plurals name="package_replacement_warning">
+        <item quantity="other">该学员已有有效课包「%1$s」，剩余 %2$d 课时。新建将结束当前课包。</item>
+    </plurals>
+    <plurals name="package_replacement_confirm_message">
+        <item quantity="other">该学员已有有效课包「%1$s」，剩余 %2$d 课时。新建将结束当前课包，历史记录会保留。确认继续？</item>
+    </plurals>
+
+    <!-- Batch 3B -->
+    <plurals name="appointment_recurrence_preview">
+        <item quantity="other">将创建 %1$d 节课（%2$s – %3$s，每 %4$d 天一次）</item>
+    </plurals>
+    <plurals name="appointment_conflict_count">
+        <item quantity="other">有 %1$d 节课存在时间冲突。</item>
+    </plurals>
+    <plurals name="appointment_series_repeat_count">
+        <item quantity="other">重复 %1$d 次</item>
+    </plurals>
+    <plurals name="appointment_scope_future_detail">
+        <item quantity="other">%1$s起的 %2$d 节一起改</item>
+    </plurals>
+    <plurals name="history_session_count">
+        <item quantity="other">%1$d 次训练</item>
+    </plurals>
+    <plurals name="session_gains_streak_title">
+        <item quantity="other">连续 %1$d 周</item>
+    </plurals>
+    <plurals name="template_planned_set_count">
+        <item quantity="other">%1$d 个计划组</item>
+    </plurals>
+    <plurals name="session_last_set_count">
+        <item quantity="other">%1$d 组</item>
+    </plurals>
+    <plurals name="session_delete_section_message">
+        <item quantity="other">分区里的 %1$d 个动作会移到「无分区」</item>
+    </plurals>
+    <plurals name="finish_credit_dialog_message_with_summary">
+        <item quantity="other">当前课包剩余 %1$d 课时。结束后进入训练总结，不能再继续记录。</item>
+    </plurals>
+    <plurals name="finish_confirm_message">
+        <item quantity="other">已完成 %1$d 组。结束后进入训练总结，不能再继续记录。</item>
+    </plurals>
+    <plurals name="finish_adhoc_credit_message">
+        <item quantity="other">当前课包剩余 %1$d 课时。</item>
+    </plurals>
+    <plurals name="summary_completed_sets">
+        <item quantity="other">已完成 %1$d 组</item>
+    </plurals>
+    <plurals name="resources_templates_summary">
+        <item quantity="other">%1$d 个模板</item>
+    </plurals>
+    <plurals name="share_bests_count">
+        <item quantity="other">本次刷新 %1$d 项</item>
+    </plurals>
+    <plurals name="widget_today_remaining">
+        <item quantity="other">今天还有 %1$d 节</item>
+    </plurals>
+    <plurals name="template_meta_exercise_count">
+        <item quantity="other">%1$d 个动作</item>
+    </plurals>
+    <plurals name="share_gains_new_records">
+        <item quantity="other">%1$d 项新纪录</item>
+    </plurals>
+    <plurals name="share_gains_streak">
+        <item quantity="other">连续 %1$d 周</item>
+    </plurals>
+    <plurals name="share_gains_progress">
+        <item quantity="other">%1$d 项进步</item>
+    </plurals>
+    <plurals name="trends_reps_value">
+        <item quantity="other">%1$s 次</item>
+    </plurals>
+    <plurals name="insights_package_balance_left_subtitle">
+        <item quantity="other">余额 %1$d 节</item>
+    </plurals>
+    <plurals name="insights_package_remaining_credits">
+        <item quantity="other">课包剩 %1$d 节</item>
+    </plurals>
+    <plurals name="insights_package_short_remaining_credits">
+        <item quantity="other">剩 %1$d 节</item>
+    </plurals>
+    <plurals name="insights_package_expires_in_days">
+        <item quantity="other">课包 %1$d 天后到期</item>
+    </plurals>
+    <plurals name="insights_inactive_never_trained">
+        <item quantity="other">建档 %1$d 天还没上过课</item>
+    </plurals>
+    <plurals name="insights_inactive_days">
+        <item quantity="other">%1$d 天没来</item>
+    </plurals>
+    <plurals name="insights_baseline_most_reps">
+        <item quantity="other">最多 %1$s 次</item>
+    </plurals>
+
+    <!-- Archive Export & Viewer -->
+    <plurals name="archive_export_measurement_count">
+        <item quantity="other">%1$d 次测量</item>
+    </plurals>
+    <plurals name="archive_export_item_count">
+        <item quantity="other">%1$d 项</item>
+    </plurals>
+    <plurals name="archive_export_metric_count_all">
+        <item quantity="other">%1$d 项指标</item>
+    </plurals>
+    <plurals name="archive_export_metric_count_selected">
+        <item quantity="other">%1$d / %2$d 项指标</item>
+    </plurals>
+    <plurals name="archive_export_session_count">
+        <item quantity="other">%1$d 次训练</item>
+    </plurals>
+    <plurals name="archive_export_exercise_header">
+        <item quantity="other">动作资料 · %1$d 个动作</item>
+    </plurals>
+    <plurals name="archive_export_builtin_count">
+        <item quantity="other">%1$d 个（名称、肌群、器材）</item>
+    </plurals>
+    <plurals name="archive_export_summaries_header">
+        <item quantity="other">学员课后总结 · %1$d 条</item>
+    </plurals>
+    <plurals name="archive_export_metric_preview_detail">
+        <item quantity="other">%1$d 次测量 · %2$s</item>
+    </plurals>
+    <plurals name="viewer_home_session_count">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <plurals name="viewer_home_metric_count">
+        <item quantity="other">%1$d 项指标</item>
+    </plurals>
+    <plurals name="viewer_exercises_subtitle">
+        <item quantity="other">本档案出现的 %1$d 个动作 · 只有文字，不含图片</item>
+    </plurals>
+    <plurals name="about_source_format">
+        <item quantity="other">%1$s · %2$d 条 · %3$s</item>
+    </plurals>
+</resources>

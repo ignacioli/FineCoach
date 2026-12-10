@@ -34,6 +34,8 @@ internal object FictionalDataPolicy {
     private val exerciseAssets = mapOf(
         "provenance.json" to ("ios/FineCoachApp/Resources/ExerciseCatalog/provenance.json" to
             "ce7a408d0fd1e7b0a65a97df003e830022fca41350a21a4d91c7116a59a98920"),
+        "exercise-localizations.json" to ("ios/FineCoachApp/Resources/ExerciseCatalog/exercise-localizations.json" to
+            "4bc4c3c1b7707aabe896e44b20298c023333681005507c48b3ed375e4d705da9"),
         "licenses/SOURCES.md" to ("design/catalog-expansion/source/2026-10-17/out/SOURCES.md" to
             "aebb9761c68e81bad01907e99cec15688fa6fe1118d05cfc5af8ab2f96973eb9"),
     )

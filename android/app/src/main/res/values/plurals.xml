@@ -1,0 +1,218 @@
+<resources>
+    <plurals name="student_package_remaining_credits">
+        <item quantity="one">%1$d credit left</item>
+        <item quantity="other">%1$d credits left</item>
+    </plurals>
+    <plurals name="student_package_total_credits">
+        <item quantity="one">/ %1$d credit total</item>
+        <item quantity="other">/ %1$d credits total</item>
+    </plurals>
+    <plurals name="student_recent_completed_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="student_delete_appointments">
+        <item quantity="one">• %1$d appointment (and its recurring series and reminders)</item>
+        <item quantity="other">• %1$d appointments (and their recurring series and reminders)</item>
+    </plurals>
+    <plurals name="student_delete_completed_sessions">
+        <item quantity="one">• %1$d completed session</item>
+        <item quantity="other">• %1$d completed sessions</item>
+    </plurals>
+    <plurals name="package_balance_accessibility">
+        <item quantity="one">%1$d credit left</item>
+        <item quantity="other">%1$d credits left</item>
+    </plurals>
+    <plurals name="package_total_credits">
+        <item quantity="one">%1$d credit total</item>
+        <item quantity="other">%1$d credits total</item>
+    </plurals>
+    <plurals name="package_adjustment_deducted">
+        <item quantity="one">Deducted %1$d credit</item>
+        <item quantity="other">Deducted %1$d credits</item>
+    </plurals>
+    <plurals name="package_adjustment_added">
+        <item quantity="one">Added %1$d credit</item>
+        <item quantity="other">Added %1$d credits</item>
+    </plurals>
+    <plurals name="package_balance_note">
+        <item quantity="one">%1$d / %2$d credit left</item>
+        <item quantity="other">%1$d / %2$d credits left</item>
+    </plurals>
+    <plurals name="package_replacement_warning">
+        <item quantity="one">This student already has an active package \"%1$s\" with %2$d credit left. Creating a new one will end it.</item>
+        <item quantity="other">This student already has an active package \"%1$s\" with %2$d credits left. Creating a new one will end it.</item>
+    </plurals>
+    <plurals name="package_replacement_confirm_message">
+        <item quantity="one">This student already has an active package \"%1$s\" with %2$d credit left. Creating a new one will end it, while keeping its history. Continue?</item>
+        <item quantity="other">This student already has an active package \"%1$s\" with %2$d credits left. Creating a new one will end it, while keeping its history. Continue?</item>
+    </plurals>
+
+    <!-- Batch 3B -->
+    <plurals name="appointment_recurrence_preview">
+        <item quantity="one">Will create %1$d session (%2$s – %3$s, every %4$d days)</item>
+        <item quantity="other">Will create %1$d sessions (%2$s – %3$s, every %4$d days)</item>
+    </plurals>
+    <plurals name="appointment_conflict_count">
+        <item quantity="one">%1$d session has a time conflict.</item>
+        <item quantity="other">%1$d sessions have a time conflict.</item>
+    </plurals>
+    <plurals name="appointment_series_repeat_count">
+        <item quantity="one">Repeats %1$d time</item>
+        <item quantity="other">Repeats %1$d times</item>
+    </plurals>
+    <plurals name="appointment_scope_future_detail">
+        <item quantity="one">Update %2$d session from %1$s</item>
+        <item quantity="other">Update %2$d sessions from %1$s</item>
+    </plurals>
+    <plurals name="history_session_count">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <plurals name="session_gains_streak_title">
+        <item quantity="one">%1$d-week streak</item>
+        <item quantity="other">%1$d-week streak</item>
+    </plurals>
+    <plurals name="template_planned_set_count">
+        <item quantity="one">%1$d planned set</item>
+        <item quantity="other">%1$d planned sets</item>
+    </plurals>
+    <plurals name="session_last_set_count">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="session_delete_section_message">
+        <item quantity="one">%1$d exercise will move to Unsectioned.</item>
+        <item quantity="other">%1$d exercises will move to Unsectioned.</item>
+    </plurals>
+    <plurals name="finish_credit_dialog_message_with_summary">
+        <item quantity="one">%1$d credit left in the active package. After finishing, you\'ll go to Session Summary and can\'t add more sets.</item>
+        <item quantity="other">%1$d credits left in the active package. After finishing, you\'ll go to Session Summary and can\'t add more sets.</item>
+    </plurals>
+    <plurals name="finish_confirm_message">
+        <item quantity="one">%1$d set completed. After finishing, you\'ll go to Session Summary and can\'t add more sets.</item>
+        <item quantity="other">%1$d sets completed. After finishing, you\'ll go to Session Summary and can\'t add more sets.</item>
+    </plurals>
+    <plurals name="finish_adhoc_credit_message">
+        <item quantity="one">%1$d credit left in the active package.</item>
+        <item quantity="other">%1$d credits left in the active package.</item>
+    </plurals>
+    <plurals name="summary_completed_sets">
+        <item quantity="one">%1$d set completed</item>
+        <item quantity="other">%1$d sets completed</item>
+    </plurals>
+    <plurals name="resources_templates_summary">
+        <item quantity="one">%1$d template</item>
+        <item quantity="other">%1$d templates</item>
+    </plurals>
+    <plurals name="share_bests_count">
+        <item quantity="one">%1$d new in this session</item>
+        <item quantity="other">%1$d new in this session</item>
+    </plurals>
+    <plurals name="widget_today_remaining">
+        <item quantity="one">%1$d left today</item>
+        <item quantity="other">%1$d left today</item>
+    </plurals>
+    <plurals name="template_meta_exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="share_gains_new_records">
+        <item quantity="one">%1$d new record</item>
+        <item quantity="other">%1$d new records</item>
+    </plurals>
+    <plurals name="share_gains_streak">
+        <item quantity="one">%1$d-week streak</item>
+        <item quantity="other">%1$d-week streak</item>
+    </plurals>
+    <plurals name="share_gains_progress">
+        <item quantity="one">%1$d gain</item>
+        <item quantity="other">%1$d gains</item>
+    </plurals>
+    <plurals name="trends_reps_value">
+        <item quantity="one">%1$s rep</item>
+        <item quantity="other">%1$s reps</item>
+    </plurals>
+    <plurals name="insights_package_balance_left_subtitle">
+        <item quantity="one">%1$d credit left</item>
+        <item quantity="other">%1$d credits left</item>
+    </plurals>
+    <plurals name="insights_package_remaining_credits">
+        <item quantity="one">%1$d credit left</item>
+        <item quantity="other">%1$d credits left</item>
+    </plurals>
+    <plurals name="insights_package_short_remaining_credits">
+        <item quantity="one">%1$d credit left</item>
+        <item quantity="other">%1$d credits left</item>
+    </plurals>
+    <plurals name="insights_package_expires_in_days">
+        <item quantity="one">Package expires in %1$d day</item>
+        <item quantity="other">Package expires in %1$d days</item>
+    </plurals>
+    <plurals name="insights_inactive_never_trained">
+        <item quantity="one">Added %1$d day ago, no sessions yet</item>
+        <item quantity="other">Added %1$d days ago, no sessions yet</item>
+    </plurals>
+    <plurals name="insights_inactive_days">
+        <item quantity="one">%1$d day since last session</item>
+        <item quantity="other">%1$d days since last session</item>
+    </plurals>
+    <plurals name="insights_baseline_most_reps">
+        <item quantity="one">Best %1$s rep</item>
+        <item quantity="other">Best %1$s reps</item>
+    </plurals>
+
+    <!-- Archive Export & Viewer -->
+    <plurals name="archive_export_measurement_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="archive_export_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="archive_export_metric_count_all">
+        <item quantity="one">%1$d metric</item>
+        <item quantity="other">%1$d metrics</item>
+    </plurals>
+    <plurals name="archive_export_metric_count_selected">
+        <item quantity="one">%1$d / %2$d metric</item>
+        <item quantity="other">%1$d / %2$d metrics</item>
+    </plurals>
+    <plurals name="archive_export_session_count">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <plurals name="archive_export_exercise_header">
+        <item quantity="one">Exercise Info · %1$d exercise</item>
+        <item quantity="other">Exercise Info · %1$d exercises</item>
+    </plurals>
+    <plurals name="archive_export_builtin_count">
+        <item quantity="one">%1$d (name, muscles, equipment)</item>
+        <item quantity="other">%1$d (name, muscles, equipment)</item>
+    </plurals>
+    <plurals name="archive_export_summaries_header">
+        <item quantity="one">Session Summaries · %1$d</item>
+        <item quantity="other">Session Summaries · %1$d</item>
+    </plurals>
+    <plurals name="archive_export_metric_preview_detail">
+        <item quantity="one">%1$d entry · %2$s</item>
+        <item quantity="other">%1$d entries · %2$s</item>
+    </plurals>
+    <plurals name="viewer_home_session_count">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <plurals name="viewer_home_metric_count">
+        <item quantity="one">%1$d metric</item>
+        <item quantity="other">%1$d metrics</item>
+    </plurals>
+    <plurals name="viewer_exercises_subtitle">
+        <item quantity="one">%1$d exercise in this archive · Text only, no images</item>
+        <item quantity="other">%1$d exercises in this archive · Text only, no images</item>
+    </plurals>
+    <plurals name="about_source_format">
+        <item quantity="one">%1$s · %2$d exercise · %3$s</item>
+        <item quantity="other">%1$s · %2$d exercises · %3$s</item>
+    </plurals>
+</resources>

@@ -1,4 +1,5 @@
 package com.ignacioli.finecoach.designsystem
+import com.ignacioli.finecoach.core.presentation.AppLocale
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,38 +10,49 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Constraints
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.domain.common.BodyPart
+import java.util.Locale
 
 /** Already aggregated catalog-derived presentation; primary wins over secondary. */
 data class TrainedBodyPartsSummary(val primary: Set<BodyPart>, val secondary: Set<BodyPart>) {
     val isEmpty get() = primary.isEmpty() && secondary.isEmpty()
 }
-private val bodyPartLabels = listOf("胸", "肩", "背", "大腿", "小腿", "臂", "臀", "核心")
-private fun partNames(parts: Set<BodyPart>) = BodyPart.entries.filter { it in parts }.joinToString("、") { bodyPartLabels[it.ordinal] }
+
+private fun partNames(parts: Set<BodyPart>, locale: Locale, separator: String): String =
+    BodyPart.entries.filter { it in parts }.joinToString(separator) { it.displayName(locale) }
 
 /** DS-BODY-DIAGRAM: pure presentation, no session/catalog lookup or scoring. */
 @Composable
 fun FcBodyDiagram(summary: TrainedBodyPartsSummary, modifier: Modifier = Modifier, tag: String = "body-diagram") {
     if (summary.isEmpty) return
+    val locale = AppLocale.currentLocale()
+    val listSeparator = stringResource(R.string.common_list_separator)
     val secondary = summary.secondary - summary.primary
-    val primaryText = "主练 · ${partNames(summary.primary)}"
-    val secondaryText = "次要 · ${partNames(secondary)}"
+    val primaryText = stringResource(R.string.ds_body_diagram_primary, partNames(summary.primary, locale, listSeparator))
+    val secondaryText = stringResource(R.string.ds_body_diagram_secondary, partNames(secondary, locale, listSeparator))
+    val descSeparator = stringResource(R.string.ds_body_diagram_desc_separator)
+    val frontLabel = stringResource(R.string.ds_body_diagram_front)
+    val backLabel = stringResource(R.string.ds_body_diagram_back)
     Column(modifier.fillMaxWidth().testTag(tag).semantics(mergeDescendants = true) {
-        contentDescription = listOfNotNull(primaryText.takeIf { summary.primary.isNotEmpty() }, secondaryText.takeIf { secondary.isNotEmpty() }).joinToString("，")
+        contentDescription = listOfNotNull(primaryText.takeIf { summary.primary.isNotEmpty() }, secondaryText.takeIf { secondary.isNotEmpty() }).joinToString(descSeparator)
     }, verticalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = FcSpacing.space8), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space8)) {
             listOf(false, true).forEach { back ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
                     BodyFigure(summary, back, "$tag-${if (back) "back" else "front"}")
-                    FcText(if (back) "背面" else "正面", Modifier.testTag("$tag-${if (back) "back" else "front"}-label"), style = FcTypography.caption, color = FcColors.textSecondary)
+                    FcText(if (back) backLabel else frontLabel, Modifier.testTag("$tag-${if (back) "back" else "front"}-label"), style = FcTypography.caption, color = FcColors.textSecondary)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space6)) {
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space6), verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
             if (summary.primary.isNotEmpty()) Legend(primaryText, FcColors.actionPrimary, Modifier, "$tag-primary")
             if (secondary.isNotEmpty()) Legend(secondaryText, FcColors.textDisabled, Modifier, "$tag-secondary")
         }
@@ -77,7 +89,7 @@ private fun BodyFigure(summary: TrainedBodyPartsSummary, back: Boolean, tag: Str
     Layout(modifier = Modifier.width(FcSpacing.space8 * 3 + FcSpacing.space2).aspectRatio(104f / 280f), content = {
         blocks.forEachIndexed { index, block ->
             val shape = RoundedCornerShape(block.radius * 100 / minOf(block.w,block.h))
-            Box(Modifier.background(bodyFill(summary,block.part),shape).border(FcComponentMetrics.hairline, FcColors.borderControl,shape).testTag(if (back && index in listOf(2,8,10)) "$tag-right-${when(index) { 2 -> "shoulder"; 8 -> "thigh"; else -> "calf" }}" else "conformance:" + when { index == 0 -> "Head"; block.part == null -> "Pelvis"; else -> "Part / ${bodyPartLabels[block.part.ordinal]}" }))
+            Box(Modifier.background(bodyFill(summary,block.part),shape).border(FcComponentMetrics.hairline, FcColors.borderControl,shape).testTag(if (back && index in listOf(2,8,10)) "$tag-right-${when(index) { 2 -> "shoulder"; 8 -> "thigh"; else -> "calf" }}" else "conformance:" + when { index == 0 -> "Head"; block.part == null -> "Pelvis"; else -> "Part / ${block.part.zhLabel}" }))
         }
     }) { measurables, constraints ->
         val scale = constraints.maxWidth / 104f

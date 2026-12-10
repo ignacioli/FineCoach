@@ -4,11 +4,17 @@ package com.ignacioli.finecoach
 import com.ignacioli.finecoach.core.domain.appointment.*
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import java.time.*
+import java.util.Locale
 import java.util.UUID
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 
 class AppointmentDomainTests {
+    private var previousLocale: Locale? = null
+    @Before fun lockChineseLocale() { previousLocale = Locale.getDefault(); Locale.setDefault(Locale.SIMPLIFIED_CHINESE) }
+    @After fun restoreLocale() { previousLocale?.let(Locale::setDefault) }
     private val now = Instant.parse("2026-03-08T10:00:00Z")
     private val zone = ZoneId.of("America/Los_Angeles")
     private fun row(time: String = "01:00") = Appointment(UUID(0, 1), StudentID.fromUUID(UUID(0, 2)), date = LocalDate.parse("2026-03-08"), startTime = LocalTime.parse(time), createdAtUTC = now, updatedAtUTC = now)

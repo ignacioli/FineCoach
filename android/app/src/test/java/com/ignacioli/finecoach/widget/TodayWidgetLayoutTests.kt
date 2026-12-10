@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 import org.w3c.dom.Element
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 36])
+@Config(sdk = [31, 36], qualifiers = "zh-rCN")
 class TodayWidgetLayoutTests {
     private val resources = File(System.getProperty("finecoach.storageProjectDirectory"), "src/main/res")
     private val android = "http://schemas.android.com/apk/res/android"

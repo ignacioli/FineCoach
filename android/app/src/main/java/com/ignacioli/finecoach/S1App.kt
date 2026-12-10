@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.stateDescription
@@ -114,6 +116,7 @@ fun S1Root(activity: MainActivity) {
         }
     }
 
+    val onboardingSaveError = stringResource(R.string.student_error_generic)
     fun completeOnboarding(route: String) {
         val currentGraph = graph ?: return
         if (onboardingBusy) return
@@ -128,7 +131,7 @@ fun S1Root(activity: MainActivity) {
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                onboardingError = "没有完成，再试一次。"
+                onboardingError = onboardingSaveError
             } finally {
                 onboardingBusy = false
             }
@@ -161,9 +164,9 @@ fun S1Root(activity: MainActivity) {
     Box(Modifier.fillMaxSize()) {
         when (installState) {
             null -> if (!failed) FcLaunch(Modifier.testTag("s1-loading")) else FcPlatformShell({}, Modifier.testTag("s1-loading")) {
-                FcText("没有完成，再试一次。", Modifier.testTag("s1-load-error"),
+                FcText(stringResource(R.string.student_error_generic), Modifier.testTag("s1-load-error"),
                     style = FcTypography.caption, color = FcColors.statusDestructive)
-                FcButton("重试", Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
+                FcButton(stringResource(R.string.common_retry), Modifier.testTag("s1-load-retry")) { failed = false; attempt++ }
             }
             InstallState.VIEWER -> if (viewerReplaceRequested) {
                 val useCases = remember(archiveStore, graph, archiveFiles) { makeUseCases() }
@@ -386,6 +389,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     val backupFiles = com.ignacioli.finecoach.platform.files.rememberBackupFiles(graph.context)
     val backupScope = rememberCoroutineScope()
     var showBackup by rememberSaveable { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     var reminderEpoch by remember { mutableIntStateOf(0) }
     var reminderJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val backup = remember {
@@ -459,6 +463,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 is ApplicationResult.Failure -> Unit // Leave the current page intact on an unavailable store.
                 is ApplicationResult.Success -> systemEntry.destination(InstallState.COACH, result.value.map { it.sessionID }.toSet())?.let {
                     showBackup = false
+                    showAbout = false
                     navigator.open(it)
                 }
             }
@@ -471,6 +476,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 is ApplicationResult.Failure -> notificationMissing = true
                 is ApplicationResult.Success -> if (result.value?.state == SessionState.inProgress) {
                     showBackup = false
+                    showAbout = false
                     navigator.open(S1Routes.activeSession(notificationSession))
                 } else notificationMissing = true
             }
@@ -480,9 +486,9 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     if (!recovered) {
         FcPlatformShell({}, Modifier.testTag("s1-recovery-state")) {
             if (recoveryError) {
-                FcText("恢复失败", Modifier.testTag("s1-recovery-error"),
+                FcText(stringResource(R.string.s1_recovery_failed), Modifier.testTag("s1-recovery-error"),
                     style = FcTypography.caption, color = FcColors.statusDestructive)
-                FcButton("重试", Modifier.testTag("s1-recovery-retry")) { recoveryError = false; recoveryAttempt++ }
+                FcButton(stringResource(R.string.common_retry), Modifier.testTag("s1-recovery-retry")) { recoveryError = false; recoveryAttempt++ }
             }
         }; return
     }
@@ -490,6 +496,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     LaunchedEffect(appointmentNotificationRevision, backup.busy) {
         if (appointmentNotificationRevision > 0 && !backup.busy) {
             showBackup = false
+            showAbout = false
             nav.navigate(S1Routes.TODAY) { popUpTo(S1Routes.TODAY) { inclusive = true }; launchSingleTop = true }
         }
     }
@@ -504,7 +511,11 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 is ApplicationResult.Success -> ApplicationResult.Success(found.value.preferences.values.filter { it.isAssisted }.map { it.exerciseID }.toSet())
             }
         }, insightStore::activeKeys, insightStore::snooze, insightStore::unsnooze, insightStore::firstNudgePlayed, insightStore::markFirstNudgePlayed),
-            graph.students, { graph.exerciseRepository.listCatalog() }, graph.clock, graph.zone)
+            graph.students, { graph.exerciseRepository.listCatalog() }, graph.clock, graph.zone,
+            exerciseMetadata = { graph.exerciseRepository.browseMetadata },
+            exercisePreferences = {
+                (graph.exerciseRepository.searchWithPreferences("", includeHidden = true) as? ApplicationResult.Success)?.value?.preferences.orEmpty()
+            })
     }
     var appointmentRevision by remember { mutableIntStateOf(0) }
     var savedReminderDenied by rememberSaveable { mutableStateOf(false) }
@@ -599,7 +610,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
         composable(S1Routes.INSIGHT_TREND) { entry ->
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
             val exerciseID = StableExerciseID.parse(requireNotNull(entry.arguments?.getString("exerciseID")))
-            val trends = remember(id, exerciseID) { TrendsState(id, sessionProgress(graph), graph.zone).also { it.selectExercise(exerciseID) } }
+            val trends = remember(id, exerciseID) { TrendsState(id, sessionProgress(graph), graph.zone, graph.exerciseRepository).also { it.selectExercise(exerciseID) } }
             OnResume { trends.load() }
             TrendsScreen(trends, back)
         }
@@ -612,7 +623,18 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 }
             } }
             OnResume { state.refresh() }
-            SettingsBackupContent(showBackup,backup,state,back,{ showBackup=true },{ showBackup=false },backupScope) { openNotificationSettings(graph.context) }
+            SettingsBackupContent(
+                showBackup = showBackup,
+                backup = backup,
+                settings = state,
+                onBack = back,
+                onOpenBackup = { showAbout = false; showBackup = true },
+                onCloseBackup = { showBackup = false },
+                operationScope = backupScope,
+                showAbout = showAbout,
+                onOpenAbout = { showBackup = false; showAbout = true },
+                onCloseAbout = { showAbout = false },
+            ) { openNotificationSettings(graph.context) }
         }
         composable(S2Routes.CALENDAR) {
             val appointments = remember { AppointmentListState(graph.appointments, graph.students, graph.clock, graph.zone) }
@@ -675,7 +697,7 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
         }
         composable(S1Routes.STUDENT_TRENDS) { entry ->
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
-            val trends = remember(id) { TrendsState(id, sessionProgress(graph), graph.zone) }
+            val trends = remember(id) { TrendsState(id, sessionProgress(graph), graph.zone, graph.exerciseRepository) }
             OnResume { trends.load() }
             TrendsScreen(trends, back)
         }
@@ -688,13 +710,13 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
         }
         composable(S1Routes.STUDENT_HISTORY) { entry ->
             val id = StudentID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_STUDENT_ID)))
-            val state = remember(id) { HistoryUiState(graph.history, id, graph.students) }
+            val state = remember(id) { HistoryUiState(graph.history, id, graph.students, exercises = graph.exerciseRepository) }
             OnResume { state.list() }
             HistoryListScreen(state, graph.zone, navigator::open, back, sessionProgress(graph))
         }
         composable(S1Routes.HISTORY_DETAIL) { entry ->
             val id = SessionID.parse(requireNotNull(entry.arguments?.getString(S1Routes.ARG_SESSION_ID)))
-            val state = remember(id) { HistoryUiState(graph.history, null, graph.students, sessionProgress(graph), graph.zone) }
+            val state = remember(id) { HistoryUiState(graph.history, null, graph.students, sessionProgress(graph), graph.zone, graph.exerciseRepository) }
             val templates = remember(id) { HistoryTemplateState(graph.templates, graph.clock, graph.ids) }
             HistoryDetailScreen(state, id, graph.zone, back, templates, onShare = { reportSessionID=id })
         }
@@ -729,9 +751,9 @@ AppointmentEditorScreen(editor, back) { onAppointmentSaved(editor) }
             { sessionID -> selectedAppointment = null; navigator.open(S1Routes.activeSession(sessionID)) })
     }
     SavedReminderReadError(savedReminderStatus) { scope.launch { refreshSavedReminder() } }
-    if (savedReminderDenied) FcConfirmationDialog("课程安排已保存", "通知权限已拒绝，提醒未开启。可前往系统设置开启。", "前往设置",
-        { savedReminderDenied=false; nav.navigate(S2Routes.SETTINGS) }, { savedReminderDenied=false }, cancelTitle="完成",tag="saved-reminder-denied")
-    if (notificationMissing) FcConfirmationDialog("训练无法打开", "该训练已结束或不存在。", "知道了", { notificationMissing = false }, { notificationMissing = false }, tag = "notification-unavailable")
+    if (savedReminderDenied) FcConfirmationDialog(stringResource(R.string.settings_saved_appointment_title), stringResource(R.string.s1_saved_reminder_denied_message), stringResource(R.string.settings_open_system_settings),
+        { savedReminderDenied=false; nav.navigate(S2Routes.SETTINGS) }, { savedReminderDenied=false }, cancelTitle=stringResource(R.string.common_done),tag="saved-reminder-denied")
+    if (notificationMissing) FcConfirmationDialog(stringResource(R.string.s1_notification_unavailable_title), stringResource(R.string.s1_notification_unavailable_message), stringResource(R.string.onboarding_sheet_close), { notificationMissing = false }, { notificationMissing = false }, tag = "notification-unavailable")
 }
 
 @Composable
@@ -739,7 +761,7 @@ private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> 
     val active = remember(id) { ActiveSessionUiState(graph.active, graph.clock, graph.ids, graph.sessions, graph.historyRepository, graph.exercises, graph.rests, sessionProgress(graph), graph.zone) }
     val exercises = remember { ExerciseUiState(graph.exercises, graph.exerciseRepository, graph.historyRepository, graph.sessions) }
     val templates = remember { TemplateUiState(graph.templates, graph.clock, graph.ids) }
-    val summary = remember(id) { SessionSummaryUiState(graph.history, graph.clock, sessionProgress(graph), graph.zone) }
+    val summary = remember(id) { SessionSummaryUiState(graph.history, graph.clock, sessionProgress(graph), graph.zone, graph.exerciseRepository) }
     val summaryTemplates = remember(id) { HistoryTemplateState(graph.templates, graph.clock, graph.ids) }
     var finishing by remember { mutableStateOf(false) }
     var summarizing by remember { mutableStateOf(false) }
@@ -754,7 +776,8 @@ private fun S1ActiveDestination(graph: S1AppGraph, id: SessionID, onBack: () -> 
         active.resume(id)
         if (active.error == null && active.content?.session?.state == SessionState.completed) summarizing = true
     }
-    Box(Modifier.fillMaxSize().testTag("active-destination-${id.value}").semantics { stateDescription = if (active.busy) "正在加载" else "已加载" }) {
+    val destinationStateDesc = if (active.busy) stringResource(R.string.common_loading) else stringResource(R.string.s1_state_loaded)
+    Box(Modifier.fillMaxSize().testTag("active-destination-${id.value}").semantics { stateDescription = destinationStateDesc }) {
     when {
         summarizing -> SessionSummaryScreen(summary, id, onToday, onToday, onShare = onShare) { summary.detail?.let { HistoryTemplateEntry(summaryTemplates, it.content) } }
         finishing -> {
@@ -778,8 +801,8 @@ private fun S1PackageTrail(graph: S1AppGraph, id: CoursePackageID, onBack: () ->
         }
     }
     owner?.let { CreditAdjustmentTrailScreen(it, id, graph.credits, graph.zone, onBack) } ?: FcPlatformShell(onBack) {
-        FcPageHeader("课时流水", onBack = onBack, tag = "package-trail-loading")
-        FcListRow(if (failed) "课包无法打开，请返回重试" else "正在加载")
+        FcPageHeader(stringResource(R.string.package_trail_title), onBack = onBack, tag = "package-trail-loading")
+        FcListRow(if (failed) stringResource(R.string.package_trail_unavailable) else stringResource(R.string.common_loading))
     }
 }
 
@@ -793,7 +816,7 @@ private fun sessionProgress(graph: S1AppGraph) = ProgressUseCases(graph.historyR
 /** Both visible entries load the same durable session and S3 gains before opening settings. */
 @Composable
 private fun S4ShareDestination(graph: S1AppGraph, id: SessionID, onBack: () -> Unit, onDone: () -> Unit) {
-    val loaded = remember(graph,id) { HistoryUiState(graph.history,null,graph.students,sessionProgress(graph),graph.zone) }
+    val loaded = remember(graph,id) { HistoryUiState(graph.history,null,graph.students,sessionProgress(graph),graph.zone,graph.exerciseRepository) }
     var report by remember(graph,id) { mutableStateOf<com.ignacioli.finecoach.features.share.ShareReportState?>(null) }
     val context = LocalContext.current
     val files = com.ignacioli.finecoach.platform.files.rememberShareReportFiles(context)
@@ -805,17 +828,18 @@ private fun S4ShareDestination(graph: S1AppGraph, id: SessionID, onBack: () -> U
         if (loaded.error == null && loaded.studentName.isNotBlank()) loaded.detail?.let { detail ->
             report = com.ignacioli.finecoach.features.share.ShareReportState(
                 com.ignacioli.finecoach.core.domain.training.CompletedSession.make(detail.content.toDomain().session,NormalizedName.parse(loaded.studentName)),
-                loaded.gains,graph.exerciseRepository.browseMetadata)
+                loaded.gains,loaded.exerciseMetadata.ifEmpty { graph.exerciseRepository.browseMetadata },loaded.exercisePreferences)
         }
     }
     val state=report
     if (state == null) {
-        com.ignacioli.finecoach.designsystem.FcPageSecondary("分享报告",onBack) {
-            com.ignacioli.finecoach.designsystem.FcText(if (loaded.error == null) "正在加载" else "加载失败，请返回重试",style=com.ignacioli.finecoach.designsystem.FcTypography.body,color=com.ignacioli.finecoach.designsystem.FcColors.textPrimary)
+        com.ignacioli.finecoach.designsystem.FcPageSecondary(stringResource(R.string.share_settings_title),onBack) {
+            com.ignacioli.finecoach.designsystem.FcText(if (loaded.error == null) stringResource(R.string.common_loading) else stringResource(R.string.common_load_failed_retry),style=com.ignacioli.finecoach.designsystem.FcTypography.body,color=com.ignacioli.finecoach.designsystem.FcColors.textPrimary)
         }
     } else if (state.preview) {
-        com.ignacioli.finecoach.features.share.ShareReportPreviewScreen(state.dto,graph.zone,{ if (!state.busy) state.preview=false },
-            { scope.launch { state.share(context.cacheDir,renderer,files) } },onDone,state.busy,state.outcome)
+        val locale = com.ignacioli.finecoach.core.presentation.AppLocale.currentLocale()
+        com.ignacioli.finecoach.features.share.ShareReportPreviewScreen(state.dto(locale),graph.zone,{ if (!state.busy) state.preview=false },
+            { scope.launch { state.share(context.cacheDir,renderer,files,locale) } },onDone,state.busy,state.outcome,state.outcomeRes)
     } else com.ignacioli.finecoach.features.share.ShareReportSettingsScreen(state,graph.zone,onBack,{ state.preview=true })
 }
 
@@ -836,9 +860,10 @@ private fun S4ArchiveExportDestination(graph: S1AppGraph, id: StudentID, onBack:
     }
     DisposableEffect(state) { val current=state; onDispose { current?.leave() } }
     val current=state
-    if(current == null) FcPageSecondary("导出个人训练档案",onBack) {
-        FcText(if(failed) "加载失败，请返回重试" else "正在加载",style=FcTypography.body,color=FcColors.textPrimary)
+    val locale = com.ignacioli.finecoach.core.presentation.AppLocale.currentLocale()
+    if(current == null) FcPageSecondary(stringResource(R.string.student_detail_export_archive),onBack) {
+        FcText(if(failed) stringResource(R.string.common_load_failed_retry) else stringResource(R.string.common_loading),style=FcTypography.body,color=FcColors.textPrimary)
     } else com.ignacioli.finecoach.features.archiveexport.ArchiveExportScreen(current,onBack,
-        { scope.launch { current.deliver(graph.context.cacheDir,files) } },
-        { scope.launch { current.deliver(graph.context.cacheDir,files,save) } })
+        { scope.launch { current.deliver(graph.context.cacheDir,files,locale=locale) } },
+        { scope.launch { current.deliver(graph.context.cacheDir,files,save,locale=locale) } })
 }

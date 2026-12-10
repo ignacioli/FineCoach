@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.ignacioli.finecoach.core.domain.progress.SessionGains
 import java.time.ZoneId
+import java.util.Locale
 
 class ActiveSessionUiState(
     val useCases: ActiveSessionUseCases, val clock: AppClock, val ids: StableIDGenerator,
@@ -258,10 +259,14 @@ class ActiveSessionUiState(
         return error?.let { ApplicationResult.Failure(it) } ?: ApplicationResult.Success(Unit)
     }
 
-    suspend fun studentDisplayName(students: StudentRepositoryPort?, studentID: StudentID): String? =
+    suspend fun studentDisplayName(
+        students: StudentRepositoryPort?,
+        studentID: StudentID,
+        unavailableText: String = "Student unavailable",
+    ): String? =
         when (val result = students?.find(studentID)) {
             is ApplicationResult.Success -> result.value?.displayName.orEmpty()
-            is ApplicationResult.Failure -> "学员信息暂不可用"
+            is ApplicationResult.Failure -> unavailableText
             null -> null
         }
 

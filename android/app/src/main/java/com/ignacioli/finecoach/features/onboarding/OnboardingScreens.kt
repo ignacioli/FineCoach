@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.ignacioli.finecoach.R
@@ -78,7 +79,7 @@ fun OnboardingWelcomeScreen(
                     .testTag("onboarding-mascot"),
             )
             FcText(
-                "欢迎使用精练教练",
+                stringResource(R.string.onboarding_title),
                 Modifier.padding(top = FcSpacing.space6)
                     .semantics { heading() }
                     .testTag("onboarding-title"),
@@ -86,7 +87,7 @@ fun OnboardingWelcomeScreen(
                 color = FcColors.actionPrimary,
             )
             FcText(
-                "为私教准备的课堂记录本",
+                stringResource(R.string.onboarding_lead),
                 Modifier.padding(top = FcSpacing.space2).testTag("onboarding-lead"),
                 style = FcTypography.style("callout", 400),
                 color = FcColors.textSecondary,
@@ -96,23 +97,23 @@ fun OnboardingWelcomeScreen(
                 verticalArrangement = Arrangement.spacedBy(FcSpacing.space3),
             ) {
                 WelcomePointRow(
-                    title = "没网也能记",
+                    title = stringResource(R.string.onboarding_point_offline),
                     icon = painterResource(R.drawable.ic_ms_description),
                     modifier = Modifier.testTag("onboarding-point-offline"),
                 )
                 WelcomePointRow(
-                    title = "资料只在这台手机",
+                    title = stringResource(R.string.onboarding_point_local),
                     icon = painterResource(R.drawable.ic_ms_smartphone),
                     modifier = Modifier.testTag("onboarding-point-local"),
                 )
                 WelcomePointRow(
-                    title = "私人信息不会分享出去",
+                    title = stringResource(R.string.onboarding_point_private),
                     icon = painterResource(R.drawable.ic_ms_lock),
                     modifier = Modifier.testTag("onboarding-point-private"),
                 )
             }
             FcLinkButton(
-                title = "了解数据怎样保存和分享",
+                title = stringResource(R.string.onboarding_data_link),
                 modifier = Modifier.padding(top = FcSpacing.space6).testTag("onboarding-data-link"),
                 contentAlignment = Alignment.CenterStart,
                 onClick = { showDataSheet = true },
@@ -133,13 +134,13 @@ fun OnboardingWelcomeScreen(
                 )
             }
             FcButton(
-                title = "添加第一位学员",
+                title = stringResource(R.string.onboarding_start),
                 modifier = Modifier.testTag("onboarding-start"),
                 enabled = !busy,
                 onClick = onAddFirstStudent,
             )
             FcLinkButton(
-                title = "稍后再添加",
+                title = stringResource(R.string.onboarding_skip),
                 modifier = Modifier.fillMaxWidth().testTag("onboarding-skip"),
                 enabled = !busy,
                 onClick = onSkip,
@@ -179,10 +180,10 @@ fun OnboardingDataSheet(
     modifier: Modifier = Modifier,
 ) {
     FcBottomSheet(
-        title = "数据怎样保存",
+        title = stringResource(R.string.onboarding_sheet_title),
         onDismiss = onDismiss,
         modifier = modifier.testTag("onboarding-sheet"),
-        subtitle = "精练教练不需要账号，也没有服务器。",
+        subtitle = stringResource(R.string.onboarding_sheet_subtitle),
         skipPartiallyExpanded = true,
         titleStyle = FcTypography.title,
     ) {
@@ -193,47 +194,47 @@ fun OnboardingDataSheet(
                 .testTag("onboarding-sheet-rows"),
         ) {
             FcHubRow(
-                title = "没网也能记",
+                title = stringResource(R.string.onboarding_point_offline),
                 icon = painterResource(R.drawable.ic_ms_description),
                 modifier = Modifier.testTag("onboarding-sheet-offline"),
-                subtitle = "训练中每一组都随手记下，没有网络也能完整保存。",
+                subtitle = stringResource(R.string.onboarding_sheet_offline_body),
                 mode = FcRowMode.Informational,
             )
             FcListRowDivider()
             FcHubRow(
-                title = "资料只在这台手机",
+                title = stringResource(R.string.onboarding_point_local),
                 icon = painterResource(R.drawable.ic_ms_smartphone),
                 modifier = Modifier.testTag("onboarding-sheet-local"),
-                subtitle = "不用注册登录，学员资料和训练记录默认只存在本机，不会上传。卸载 App 或丢失手机时会一起丢失，可在「设置 → 备份与恢复」手动备份。",
+                subtitle = stringResource(R.string.onboarding_sheet_local_body),
                 mode = FcRowMode.Informational,
             )
             FcListRowDivider()
             FcHubRow(
-                title = "私人信息不会分享出去",
+                title = stringResource(R.string.onboarding_point_private),
                 icon = painterResource(R.drawable.ic_ms_lock),
                 modifier = Modifier.testTag("onboarding-sheet-private"),
-                subtitle = "给学员发训练报告时，由你挑选包含哪些内容。性别、身体数据、伤病、电话、微信和你的私人备注永远不会进入报告。",
+                subtitle = stringResource(R.string.onboarding_sheet_private_body),
                 mode = FcRowMode.Informational,
             )
             FcListRowDivider()
             FcHubRow(
-                title = "只有你在使用",
+                title = stringResource(R.string.onboarding_sheet_operator_title),
                 icon = painterResource(R.drawable.ic_ms_person),
                 modifier = Modifier.testTag("onboarding-sheet-operator"),
-                subtitle = "学员不需要注册登录，也不在这台手机上操作。",
+                subtitle = stringResource(R.string.onboarding_sheet_operator_body),
                 mode = FcRowMode.Informational,
             )
             FcListRowDivider()
             FcHubRow(
-                title = "现在不会询问权限",
+                title = stringResource(R.string.onboarding_sheet_permission_title),
                 icon = painterResource(R.drawable.ic_ms_notifications),
                 modifier = Modifier.testTag("onboarding-sheet-permission"),
-                subtitle = "不会弹出通知、通讯录等系统权限。只有为课程打开提醒时，才会询问通知权限。",
+                subtitle = stringResource(R.string.onboarding_sheet_permission_body),
                 mode = FcRowMode.Informational,
             )
         }
         FcLinkButton(
-            title = "知道了",
+            title = stringResource(R.string.onboarding_sheet_close),
             modifier = Modifier.fillMaxWidth().testTag("onboarding-sheet-close"),
             onClick = onDismiss,
         )

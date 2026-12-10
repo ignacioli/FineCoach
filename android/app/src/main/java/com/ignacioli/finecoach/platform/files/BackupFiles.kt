@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
+import com.ignacioli.finecoach.R
 import kotlinx.coroutines.*
 import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
@@ -49,7 +50,8 @@ internal fun archiveDocumentDisplayName(context: Context, uriString: String): St
             }
         }
     }
-    return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "个人训练档案.fcarchive"
+    return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+        ?: context.getString(R.string.archive_default_filename)
 }
 
 internal fun readArchiveDocumentBytes(context: Context, uriString: String): ByteArray {

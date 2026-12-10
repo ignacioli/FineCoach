@@ -10,6 +10,9 @@ import com.ignacioli.finecoach.core.domain.common.SessionID
 import com.ignacioli.finecoach.notifications.*
 import com.ignacioli.finecoach.navigation.RestNotificationRoute
 import java.time.Instant
+import java.util.Locale
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.Assert.*
 import org.junit.runner.RunWith
@@ -18,8 +21,18 @@ import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [32])
+@Config(sdk = [32], qualifiers = "zh-rCN")
 class RestNotificationTests {
+    private var previousLocale: Locale? = null
+
+    @Before fun lockChineseLocale() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After fun restoreLocale() {
+        previousLocale?.let(Locale::setDefault)
+    }
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val a = SessionID.parse("abcdef00-0000-4000-8000-000000000001")
     private val b = SessionID.parse("abcdef00-0000-4000-8000-000000000002")
@@ -58,9 +71,9 @@ class RestNotificationTests {
         val intent = Intent().setAction(RestNotificationRoute.ACTION).putExtra(RestNotificationRoute.SESSION, a.value).putExtra("restDeadline", 1L)
         adapter.cancel(a); adapter.receive(intent)
         assertEquals(0, shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.size)
-        assertEquals("休息结束", RestNotifications.TITLE); assertEquals("可以开始下一组了", RestNotifications.BODY)
+        assertEquals("休息结束", adapter.title()); assertEquals("可以开始下一组了", adapter.body())
     }
-    @Test @Config(sdk = [33]) fun api33DeniedPermissionDoesNotScheduleAndNeedsExplicitRequest() {
+    @Test @Config(sdk = [33], qualifiers = "zh-rCN") fun api33DeniedPermissionDoesNotScheduleAndNeedsExplicitRequest() {
         shadowOf(context as android.app.Application).denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         val adapter = RestNotifications(context)
         assertTrue(adapter.needsRuntimePermission()); assertFalse(adapter.enabled())

@@ -514,15 +514,17 @@ class ComponentContractTests {
     }
 
     @Test fun status() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         show { FcStatus.entries.forEach { FcStatusLabel(it, icon, Modifier.testTag(it.name)) } }
         assertEquals(5, FcStatus.entries.size)
-        FcStatus.entries.forEach { assertTrue(it.text.isNotBlank() && it.glyph.isNotBlank()); node(it.name).assertContentDescriptionEquals(it.text) }
+        FcStatus.entries.forEach { assertTrue(it.text.isNotBlank() && it.glyph.isNotBlank()); node(it.name).assertContentDescriptionEquals(context.getString(it.labelRes)) }
     }
 
     @Test fun saveStatus() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         show { FcSaveState.entries.forEach { FcSaveStatusView(it, icon, Modifier.testTag(it.name)) } }
         assertEquals(3, FcSaveState.entries.size)
-        FcSaveState.entries.forEach { node(it.name).assertContentDescriptionEquals(it.text).assertHeightIsAtLeast(44.dp) }
+        FcSaveState.entries.forEach { node(it.name).assertContentDescriptionEquals(context.getString(it.labelRes)).assertHeightIsAtLeast(44.dp) }
     }
 
     @Test fun avatar() {

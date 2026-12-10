@@ -44,18 +44,21 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "zh-rCN")
 class S5SeedFixtureTests {
+    private val previousLocale = java.util.Locale.getDefault()
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
     private val worker = Executors.newSingleThreadExecutor()
 
     @Before fun prepare() {
+        java.util.Locale.setDefault(java.util.Locale.SIMPLIFIED_CHINESE)
         context.deleteDatabase(FineCoachDatabaseFactory.DATABASE_NAME)
         context.getSharedPreferences("rest-notification-deadlines", Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("dismissed-session-activities", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @After fun cleanUp() {
+        java.util.Locale.setDefault(previousLocale)
         worker.shutdownNow()
         context.deleteDatabase(FineCoachDatabaseFactory.DATABASE_NAME)
         context.getSharedPreferences("rest-notification-deadlines", Context.MODE_PRIVATE).edit().clear().commit()

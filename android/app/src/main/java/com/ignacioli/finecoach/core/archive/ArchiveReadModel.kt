@@ -1,5 +1,10 @@
 package com.ignacioli.finecoach.core.archive
 
+import android.content.Context
+import androidx.annotation.StringRes
+import com.ignacioli.finecoach.R
+import com.ignacioli.finecoach.core.application.ExerciseCatalogMetadata
+import com.ignacioli.finecoach.core.application.LoadedExerciseCatalog
 import com.ignacioli.finecoach.core.domain.body.BodyMetricUnitRuleKind
 import com.ignacioli.finecoach.core.domain.body.BuiltInUnitConversion
 import com.ignacioli.finecoach.core.domain.common.BodyPart
@@ -13,6 +18,7 @@ import com.ignacioli.finecoach.core.domain.common.SetRecordingState
 import com.ignacioli.finecoach.core.domain.common.StableExerciseID
 import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.common.TrainingSetID
+import com.ignacioli.finecoach.core.domain.common.isSimplifiedChineseLocale
 import com.ignacioli.finecoach.core.domain.progress.Comparison
 import com.ignacioli.finecoach.core.domain.training.CompletedSession
 import com.ignacioli.finecoach.core.domain.training.DecimalValue
@@ -23,20 +29,25 @@ import com.ignacioli.finecoach.core.domain.training.TrainingSet
 import java.math.RoundingMode
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.text.Normalizer
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import java.util.UUID
 
 enum class ArchiveModuleError { MODULE_NOT_INCLUDED }
 
 class ArchiveModuleException(val error: ArchiveModuleError) : Exception(error.name)
 
-enum class ViewerDateRangePreset(val days: Int) {
-    LAST_7(7),
-    LAST_30(30),
-    LAST_90(90);
+enum class ViewerDateRangePreset(
+    val days: Int,
+    @StringRes val titleRes: Int,
+) {
+    LAST_7(7, R.string.viewer_date_preset_last_7),
+    LAST_30(30, R.string.viewer_date_preset_last_30),
+    LAST_90(90, R.string.viewer_date_preset_last_90);
 
-    val title: String get() = "近 $days 天"
+    fun localizedTitle(context: Context): String = context.getString(titleRes)
 
     fun range(endingAt: LocalDate): ClosedRange<LocalDate> = endingAt.minusDays((days - 1).toLong())..endingAt
 }
@@ -134,7 +145,10 @@ class ArchiveSnapshotStoreReadAdapter(
  */
 class ArchiveReadContent(
     val snapshot: ArchiveSnapshot,
+    private val catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata> = emptyMap(),
 ) {
+    constructor(snapshot: ArchiveSnapshot, catalog: LoadedExerciseCatalog) : this(snapshot, catalog.metadata)
+
     private val exercisesByKey = snapshot.exercises.associateBy { it.key }
     private val sessionsByKey = snapshot.sessions.associateBy { it.key }
     private val sessionKeysById = snapshot.sessions.associate { sessionId(it.key) to it.key }
@@ -153,7 +167,10 @@ class ArchiveReadContent(
 
     fun referenceDay(zone: ZoneId): LocalDate = manifest.snapshotAtUTC.atZone(zone).toLocalDate()
 
-    fun sessions(filter: ArchiveSessionFilter = ArchiveSessionFilter()): List<ArchivedSession> {
+    fun sessions(
+        filter: ArchiveSessionFilter = ArchiveSessionFilter(),
+        catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata> = this.catalogMetadata,
+    ): List<ArchivedSession> {
         if (!hasTrainingRecords) throw ArchiveModuleException(ArchiveModuleError.MODULE_NOT_INCLUDED)
         val query = filter.normalizedQuery
         if (query != null && !isNameSearchAvailable) {
@@ -161,7 +178,7 @@ class ArchiveReadContent(
         }
         val matchingKeys = query?.let { needle ->
             snapshot.exercises.mapNotNull { ex ->
-                ex.info?.name?.contains(needle, ignoreCase = true)?.let { if (it) ex.key else null }
+                if (matchesExerciseQuery(ex, needle, catalogMetadata)) ex.key else null
             }.toSet()
         }
         return snapshot.sessions.filter { session ->
@@ -181,7 +198,10 @@ class ArchiveReadContent(
         return snapshot.summaries.filter { it.sessionKey == forSessionKey }
     }
 
-    fun exercises(nameQuery: String? = null): List<ArchiveExerciseEntry> {
+    fun exercises(
+        nameQuery: String? = null,
+        catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata> = this.catalogMetadata,
+    ): List<ArchiveExerciseEntry> {
         if (!hasTrainingRecords) throw ArchiveModuleException(ArchiveModuleError.MODULE_NOT_INCLUDED)
         val query = ArchiveSessionFilter(exerciseNameQuery = nameQuery).normalizedQuery
         if (query != null && !isNameSearchAvailable) {
@@ -195,7 +215,7 @@ class ArchiveReadContent(
         return snapshot.exercises
             .asSequence()
             .filter { it.key in used }
-            .filter { query == null || it.info?.name?.contains(query, ignoreCase = true) == true }
+            .filter { query == null || matchesExerciseQuery(it, query, catalogMetadata) }
             .sortedBy { it.placeholderNumber }
             .map { ArchiveExerciseEntry(it.key, it.placeholderNumber, it.kind, it.isAssisted, it.info) }
             .toList()
@@ -325,6 +345,48 @@ class ArchiveReadContent(
     companion object {
         fun exerciseId(key: String): StableExerciseID = StableExerciseID.parse("archive.exercise.$key")
         fun sessionId(key: String): SessionID = SessionID.fromUUID(derivedUuid("session/$key"))
+
+        private fun normalizeExerciseKey(raw: String): String =
+            Normalizer.normalize(raw.trim(), Normalizer.Form.NFC).lowercase(Locale.ROOT)
+
+        fun findCatalogMetadata(
+            rawName: String,
+            catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata>,
+        ): ExerciseCatalogMetadata? {
+            if (catalogMetadata.isEmpty()) return null
+            val target = normalizeExerciseKey(rawName)
+            if (target.isEmpty()) return null
+            return catalogMetadata.values.firstOrNull { meta ->
+                normalizeExerciseKey(meta.canonicalName) == target ||
+                    (meta.englishName.isNotBlank() && normalizeExerciseKey(meta.englishName) == target)
+            }
+        }
+
+        fun resolveBuiltInExerciseName(
+            rawName: String,
+            catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata>,
+            locale: Locale = Locale.getDefault(),
+        ): String {
+            val matched = findCatalogMetadata(rawName, catalogMetadata) ?: return rawName
+            return if (isSimplifiedChineseLocale(locale) || matched.englishName.isBlank()) {
+                matched.canonicalName.ifBlank { rawName }
+            } else {
+                matched.englishName
+            }
+        }
+
+        private fun matchesExerciseQuery(
+            exercise: ArchivedExercise,
+            needle: String,
+            catalogMetadata: Map<StableExerciseID, ExerciseCatalogMetadata>,
+        ): Boolean {
+            val info = exercise.info ?: return false
+            if (info.name.contains(needle, ignoreCase = true)) return true
+            if (exercise.kind != ArchivedExerciseKind.builtIn) return false
+            val matched = findCatalogMetadata(info.name, catalogMetadata) ?: return false
+            return matched.canonicalName.contains(needle, ignoreCase = true) ||
+                (matched.englishName.isNotBlank() && matched.englishName.contains(needle, ignoreCase = true))
+        }
 
         private fun derivedUuid(seed: String): UUID {
             val digest = MessageDigest.getInstance("SHA-256").digest("fcpa.v1/$seed".toByteArray(Charsets.UTF_8))

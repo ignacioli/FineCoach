@@ -16,12 +16,15 @@ import com.ignacioli.finecoach.core.domain.credit.CreditAdjustment
 import com.ignacioli.finecoach.core.domain.credit.CreditLedger
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -33,6 +36,9 @@ import org.junit.Test
  * idempotency (T007/T009 prove that against real Room).
  */
 class CreditLedgerDomainTests {
+    private var previousLocale: Locale? = null
+    @Before fun lockChineseLocale() { previousLocale = Locale.getDefault(); Locale.setDefault(Locale.SIMPLIFIED_CHINESE) }
+    @After fun restoreLocale() { previousLocale?.let(Locale::setDefault) }
     private val packageID = CoursePackageID.parse("11111111-1111-4111-8111-111111111111")
     private val studentID = StudentID.parse("22222222-2222-4222-8222-222222222222")
     private val sessionID = SessionID.parse("aaaaaaaa-1111-4111-8111-111111111111")

@@ -12,13 +12,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.archive.ArchiveImportFailure
 import com.ignacioli.finecoach.core.archive.ArchiveImportOutcome
 import com.ignacioli.finecoach.core.archive.ArchiveImportSummary
 import com.ignacioli.finecoach.core.archive.ArchiveImportUseCases
+import com.ignacioli.finecoach.core.presentation.AppLocale
 import com.ignacioli.finecoach.designsystem.FcButton
 import com.ignacioli.finecoach.designsystem.FcColors
 import com.ignacioli.finecoach.designsystem.FcInlineResult
@@ -127,6 +130,8 @@ fun ArchiveImportScreen(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val locale = AppLocale.currentLocale()
     val summary = state.summary
     if (summary != null) {
         ArchiveImportSummaryScreen(
@@ -138,7 +143,7 @@ fun ArchiveImportScreen(
         return
     }
     FcPageSecondary(
-        title = "导入个人训练档案",
+        title = stringResource(R.string.archive_import_title),
         onBack = {
             if (!state.busy) {
                 state.leave()
@@ -146,7 +151,7 @@ fun ArchiveImportScreen(
             }
         },
         modifier = modifier.testTag("archive-import-root"),
-        subtitle = "档案只读，导入后不能编辑",
+        subtitle = stringResource(R.string.archive_import_subtitle),
         tag = "archive-import-header",
     ) {
         Column(
@@ -160,20 +165,20 @@ fun ArchiveImportScreen(
             Column(Modifier.fillMaxWidth()) {
                 FcListRowDivider()
                 FcLabelValueRow(
-                    label = "档案文件",
+                    label = stringResource(R.string.archive_import_file_label),
                     modifier = Modifier.testTag("archive-import-file"),
                     onClick = if (!state.busy) onPickFile else null,
                 ) {
                     val file = state.selectedFile
                     if (file != null) {
                         FcText(
-                            ArchiveImportPresentation.fileDisplayName(file.displayName),
+                            ArchiveImportPresentation.fileDisplayName(file.displayName, locale, context),
                             style = FcTypography.body,
                             color = FcColors.textPrimary,
                         )
                     } else {
                         FcText(
-                            "未选择",
+                            stringResource(R.string.archive_import_file_unselected),
                             style = FcTypography.body,
                             color = FcColors.textSecondary,
                         )
@@ -182,7 +187,7 @@ fun ArchiveImportScreen(
                 FcListRowDivider()
             }
             FcTextField(
-                title = "输入档案密码",
+                title = stringResource(R.string.archive_import_password_label),
                 value = state.password,
                 onValueChange = { state.password = it },
                 modifier = Modifier.testTag("archive-import-password"),
@@ -190,7 +195,7 @@ fun ArchiveImportScreen(
                 enabled = !state.busy,
             )
             FcButton(
-                title = "导入",
+                title = stringResource(R.string.archive_import_submit),
                 modifier = Modifier.testTag("archive-import-submit"),
                 enabled = state.canImport,
             ) {
@@ -198,7 +203,7 @@ fun ArchiveImportScreen(
             }
             if (state.busy) {
                 FcText(
-                    "正在导入…",
+                    stringResource(R.string.archive_import_busy),
                     Modifier.testTag("archive-import-progress"),
                     style = FcTypography.caption,
                     color = FcColors.textSecondary,
@@ -207,11 +212,11 @@ fun ArchiveImportScreen(
                 state.failure?.let { error ->
                     FcInlineResult(
                         variant = FcResultVariant.Failure,
-                        title = "导入失败",
-                        description = ArchiveImportPresentation.failureMessage(error),
+                        title = stringResource(R.string.archive_import_failure_title),
+                        description = ArchiveImportPresentation.failureMessage(error, context),
                         icon = painterResource(R.drawable.ic_ms_priority_high),
                         modifier = Modifier.testTag("archive-import-failure"),
-                        retryTitle = "重试",
+                        retryTitle = stringResource(R.string.common_retry),
                         onRetry = if (state.canImport) ({ scope.launch { state.submit() } }) else null,
                         tag = "archive-import-result",
                     )
@@ -228,15 +233,17 @@ fun ArchiveImportSummaryScreen(
     onStart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val locale = AppLocale.currentLocale()
     FcPageSecondary(
-        title = "档案已导入",
+        title = stringResource(R.string.archive_import_summary_title),
         onBack = onStart,
         modifier = modifier.testTag("archive-summary-root"),
-        subtitle = "先确认档案信息",
+        subtitle = stringResource(R.string.archive_import_summary_subtitle),
         tag = "archive-summary-header",
         bottom = {
             FcButton(
-                title = "开始查看",
+                title = stringResource(R.string.archive_import_summary_start),
                 modifier = Modifier.testTag("archive-summary-start"),
                 onClick = onStart,
             )
@@ -252,15 +259,24 @@ fun ArchiveImportSummaryScreen(
         ) {
             Column(Modifier.fillMaxWidth()) {
                 FcListRowDivider()
-                FcLabelValueText("来源", ArchiveImportPresentation.sourceLine(summary.sourceLabel))
+                FcLabelValueText(
+                    stringResource(R.string.archive_label_source),
+                    ArchiveImportPresentation.sourceLine(summary.sourceLabel, context),
+                )
                 FcListRowDivider()
-                FcLabelValueText("快照时间", ArchiveImportPresentation.snapshotTime(summary.snapshotAtUTC, zone))
+                FcLabelValueText(
+                    stringResource(R.string.archive_label_snapshot_time),
+                    ArchiveImportPresentation.snapshotTime(summary.snapshotAtUTC, zone, locale),
+                )
                 FcListRowDivider()
-                FcLabelValueText("包含内容", ArchiveImportPresentation.contentSummary(summary.modules))
+                FcLabelValueText(
+                    stringResource(R.string.archive_label_contents),
+                    ArchiveImportPresentation.contentSummary(summary.modules, context),
+                )
                 FcListRowDivider()
             }
             FcStatusLabel(
-                text = "这是只读档案：不能编辑、添加训练或分享。",
+                text = stringResource(R.string.archive_import_summary_readonly),
                 glyph = "i",
                 color = FcColors.actionPrimary,
                 icon = painterResource(R.drawable.ic_ms_info_i),

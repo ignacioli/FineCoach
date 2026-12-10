@@ -17,10 +17,15 @@ object Comparison {
         val totalRepCountA: DecimalValue?, val totalRepCountB: DecimalValue?,
         val totalDurationSecondsA: DecimalValue, val totalDurationSecondsB: DecimalValue,
         val trainingVolumeA: DecimalValue?, val trainingVolumeB: DecimalValue?)
-    fun compareSessions(a: CompletedSession, b: CompletedSession): SessionComparisonResult {
+    fun compareSessions(
+        a: CompletedSession,
+        b: CompletedSession,
+        resolveExerciseName: (SessionExercise) -> String = { it.displayNameSnapshot.value },
+    ): SessionComparisonResult {
         if (a.studentID != b.studentID) return SessionComparisonResult.DifferentStudent
         if (a.trainingFocus != b.trainingFocus) return SessionComparisonResult.IncompatibleTrainingFocus
-        val namesA = a.exercises.map { it.displayNameSnapshot.value }.toSet(); val namesB = b.exercises.map { it.displayNameSnapshot.value }.toSet()
+        val namesA = a.exercises.map(resolveExerciseName).toSet()
+        val namesB = b.exercises.map(resolveExerciseName).toSet()
         fun sets(s: CompletedSession) = s.exercises.flatMap { it.sets }.filter { it.contributesToStatistics }
         val sa = sets(a); val sb = sets(b)
         return SessionComparisonResult.Compatible(SessionComparisonDetail(a.sessionID, b.sessionID,

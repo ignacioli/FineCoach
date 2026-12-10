@@ -5,6 +5,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.designsystem.*
 
 val LocalRestPermissionRequest = staticCompositionLocalOf<() -> Unit> { {} }
@@ -17,10 +19,10 @@ fun RestPermissionEntry() {
     val request = LocalRestPermissionRequest.current
     LocalRestPermissionRevision.current
     if (!adapter.enabled() && !dismissed) Column(Modifier.fillMaxWidth().testTag("rest-permission-content")) {
-        FcListRow("休息提醒未开启；不影响记录与前台计时", Modifier.testTag("rest-permission-state"))
-        if (adapter.needsRuntimePermission()) FcButton("开启休息提醒", Modifier.testTag("rest-permission-request")) { request() }
-        else FcListRow("通知已被系统关闭，可在系统设置中开启")
-        FcSecondaryButton("暂不开启", Modifier.testTag("rest-permission-cancel")) { dismissed = true }
+        FcListRow(stringResource(R.string.rest_permission_off_state), Modifier.testTag("rest-permission-state"))
+        if (adapter.needsRuntimePermission()) FcButton(stringResource(R.string.rest_permission_enable), Modifier.testTag("rest-permission-request")) { request() }
+        else FcListRow(stringResource(R.string.rest_permission_system_disabled))
+        FcSecondaryButton(stringResource(R.string.rest_permission_skip), Modifier.testTag("rest-permission-cancel")) { dismissed = true }
     }
 }
 

@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "zh-rCN-w320dp-h640dp-notnight-mdpi")
@@ -24,6 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 class HistoryEntryLayoutTests {
     // Queue IO resumptions on the test UI scheduler instead of resuming on IO workers.
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private var previousLocale: Locale? = null
     private lateinit var f: T009Fixture
     private lateinit var state: HistoryUiState
     private var back = 0
@@ -36,8 +38,8 @@ class HistoryEntryLayoutTests {
         n.assertIsDisplayed().assertHasClickAction().performClick(); compose.waitForIdle()
         compose.waitUntil(15_000) { !state.busy }
     }
-    @Before fun prepare() { f = T009Fixture(); f.test { state = HistoryUiState(f.historyCases, f.studentID, studentCases()) } }
-    @After fun close() { compose.runOnUiThread { compose.activity.setContent { } }; compose.waitForIdle(); f.test { f.db.runInTransaction { } }; f.close() }
+    @Before fun prepare() { previousLocale = Locale.getDefault(); Locale.setDefault(Locale.SIMPLIFIED_CHINESE); f = T009Fixture(); f.test { state = HistoryUiState(f.historyCases, f.studentID, studentCases()) } }
+    @After fun close() { compose.runOnUiThread { compose.activity.setContent { } }; compose.waitForIdle(); f.test { f.db.runInTransaction { } }; f.close(); previousLocale?.let(Locale::setDefault) }
     private fun studentCases() = StudentUseCases(com.ignacioli.finecoach.storage.repository.StudentRepository(f.db, f.clock), f.clock, f.ids)
     private fun completed(): SessionContentRecord {
         lateinit var content: SessionContentRecord
@@ -164,8 +166,8 @@ class HistoryEntryLayoutTests {
         node("history-record-summary").onChildren().filter(hasText("虚构课后总结")).assertCountEquals(1)
         assertEquals(node("history-detail-content").getUnclippedBoundsInRoot().width, node("history-record-card").getUnclippedBoundsInRoot().width)
         assertEquals(node("history-detail-content").getUnclippedBoundsInRoot().width, node("history-edit-focus-entry").getUnclippedBoundsInRoot().width)
-        assertEquals("1 分钟", historyDuration("0")); assertEquals("1 分钟", historyDuration("89"))
-        assertEquals("2 分钟", historyDuration("90")); assertEquals("61 分钟", historyDuration("3630"))
+        assertEquals("1 分钟", historyDuration(compose.activity, "0")); assertEquals("1 分钟", historyDuration(compose.activity, "89"))
+        assertEquals("2 分钟", historyDuration(compose.activity, "90")); assertEquals("61 分钟", historyDuration(compose.activity, "3630"))
         click("history-detail-back")
     }
     @Test fun exerciseFilterUsesCompletedSnapshotIDsAndCancelLeavesQueryUnchanged() {

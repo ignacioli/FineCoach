@@ -21,12 +21,16 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.security.MessageDigest
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[36],qualifiers="zh-rCN-w390dp-h844dp-notnight-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ShareReportEntryLayoutTests {
     @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
+    private var previousLocale: Locale? = null
+    @Before fun lockChineseLocale() { previousLocale = Locale.getDefault(); Locale.setDefault(Locale.SIMPLIFIED_CHINESE) }
+    @After fun restoreLocale() { previousLocale?.let(Locale::setDefault) }
     private fun node(tag: String)=compose.onNodeWithTag(tag,true)
     @Test fun settingsChecksAndTogglesUpdateTheProjectionAndGeneratePreview() {
         val f=ShareReportFixture(); val state=f.state()
@@ -65,12 +69,12 @@ class ShareReportEntryLayoutTests {
                 override suspend fun share(files: List<File>): ShareReportHandoff { used=files; assertTrue(files.all { it.isFile }); return handoff }
             }) }
             assertTrue(state.preview); assertTrue(used.none { it.exists() }); assertFalse(state.busy)
-            assertEquals(if(handoff==ShareReportHandoff.selected) "已交给系统分享" else "未发送 · 重试",state.outcome)
+            assertEquals(if(handoff==ShareReportHandoff.selected) "已交给系统分享" else "未发送 · 重试",state.outcome(compose.activity))
         }
     }
     @Test fun retryIsVisibleAfterCancellation() {
         val f=ShareReportFixture(); var retried=false
-        compose.setContent { FineCoachTheme { ShareReportPreviewScreen(f.dto(),f.zone,{}, {retried=true},{},outcome="未发送 · 重试") } }
+        compose.setContent { FineCoachTheme { ShareReportPreviewScreen(f.dto(),f.zone,{}, {retried=true},{},outcome=compose.activity.getString(R.string.share_outcome_not_sent)) } }
         node("share-result-retry").performScrollTo().assertIsDisplayed().assertHasClickAction().performClick()
         compose.runOnIdle { assertTrue(retried) }
     }

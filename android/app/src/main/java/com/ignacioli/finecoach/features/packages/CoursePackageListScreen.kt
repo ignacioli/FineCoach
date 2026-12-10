@@ -15,10 +15,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.application.ApplicationResult
 import com.ignacioli.finecoach.core.application.CoursePackageRecord
@@ -56,7 +58,7 @@ private class CoursePackageListState(
     var studentName by mutableStateOf<String?>(null)
     var ready by mutableStateOf(false)
     var loadError by mutableStateOf(false)
-    var actionError by mutableStateOf<String?>(null)
+    @get:StringRes var actionErrorRes by mutableStateOf<Int?>(null)
     var confirmingEnd by mutableStateOf(false)
     var busy by mutableStateOf(false)
 
@@ -127,12 +129,12 @@ private class CoursePackageListState(
         when (val result = withContext(Dispatchers.IO) { useCases.endPackage(id) }) {
             is ApplicationResult.Success -> {
                 confirmingEnd = false
-                actionError = null
+                actionErrorRes = null
                 reload()
             }
             is ApplicationResult.Failure -> {
                 confirmingEnd = false
-                actionError = packageLoadErrorTitle
+                actionErrorRes = R.string.package_load_error_title
             }
         }
     }
@@ -168,12 +170,12 @@ fun CoursePackageListScreen(
     LaunchedEffect(studentID) { state.reload() }
     FcPlatformShell(onBack = onBack, modifier = modifier.testTag("package-list-root")) {
         FcScrollBody(Modifier.testTag("package-list-body"), scroll) {
-            FcPageHeader("课包详情", onBack = onBack, tag = "package-list")
+            FcPageHeader(stringResource(R.string.package_detail_title), onBack = onBack, tag = "package-list")
             if (state.loadError) {
                 FcInlineResult(
                     FcResultVariant.Failure,
-                    packageLoadErrorTitle,
-                    packageLoadErrorDescription,
+                    stringResource(R.string.package_load_error_title),
+                    stringResource(R.string.package_load_error_description),
                     warning,
                     Modifier.padding(top = FcSpacing.space4),
                     tag = "package-list-load",
@@ -212,7 +214,7 @@ fun CoursePackageListScreen(
                     )
                 }
                 FcText(
-                    noActivePackage,
+                    stringResource(R.string.package_no_active),
                     Modifier.padding(top = FcSpacing.space4).testTag("package-list-none"),
                     style = FcTypography.style("callout", 400),
                     color = FcColors.textSecondary,
@@ -229,9 +231,9 @@ fun CoursePackageListScreen(
                     onOpenPackage = onOpenPackage,
                 )
             }
-            state.actionError?.let { message ->
+            state.actionErrorRes?.let { messageRes ->
                 FcText(
-                    message,
+                    stringResource(messageRes),
                     Modifier.padding(vertical = FcSpacing.space2).testTag("package-list-error"),
                     style = FcTypography.caption,
                     color = FcColors.statusDestructive,
@@ -241,14 +243,14 @@ fun CoursePackageListScreen(
         FcPinnedAction {
         if (state.ready && state.active != null) {
             FcButton(
-                "人工调整",
+                stringResource(R.string.package_adjust_credits),
                 Modifier.testTag("package-list-manual"),
             ) {
                 state.active?.coursePackageID?.let(onManual)
             }
         } else if (state.ready) {
             FcButton(
-                "新建课包",
+                stringResource(R.string.package_new),
                 Modifier.testTag("package-list-add"),
             ) {
                 onCreate()
@@ -258,9 +260,9 @@ fun CoursePackageListScreen(
     }
     if (state.confirmingEnd) {
         FcConfirmationDialog(
-            title = "结束当前课包？",
-            message = endPackageMessage,
-            confirmTitle = "结束课包",
+            title = stringResource(R.string.package_end_dialog_title),
+            message = stringResource(R.string.package_end_dialog_message),
+            confirmTitle = stringResource(R.string.package_end_dialog_confirm),
             onConfirm = {
                 if (!state.tryBegin()) return@FcConfirmationDialog
                 scope.launch {
@@ -272,7 +274,7 @@ fun CoursePackageListScreen(
                 }
             },
             onDismiss = { state.confirmingEnd = false },
-            cancelTitle = "保留",
+            cancelTitle = stringResource(R.string.package_end_dialog_keep),
             tag = "package-end",
         )
     }
@@ -289,13 +291,13 @@ private fun PackageManagement(
     onOpenPackage: (CoursePackageID) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(top = FcSpacing.space4)) {
-        FcSectionLabel("课包管理", Modifier.padding(bottom = FcSpacing.space2))
+        FcSectionLabel(stringResource(R.string.package_management_section), Modifier.padding(bottom = FcSpacing.space2))
         FcListRowDivider()
         if (active != null) {
-            FcActionRow("新建课包", Modifier.testTag("package-list-add"), onClick = onCreate)
+            FcActionRow(stringResource(R.string.package_new), Modifier.testTag("package-list-add"), onClick = onCreate)
             FcListRowDivider()
             FcActionRow(
-                "结束当前课包",
+                stringResource(R.string.package_end_current),
                 Modifier.testTag("package-list-end"),
                 destructive = true,
                 trash = trash,

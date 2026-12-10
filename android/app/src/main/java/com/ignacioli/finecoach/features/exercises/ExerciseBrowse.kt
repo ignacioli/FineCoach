@@ -2,27 +2,54 @@ package com.ignacioli.finecoach.features.exercises
 
 import com.ignacioli.finecoach.core.application.*
 import com.ignacioli.finecoach.core.domain.common.*
+import java.util.Locale
 
 /** Mirrors iOS ExerciseCatalogBrowse; the repository owns search and canonicalName/id ordering. */
 object ExerciseBrowse {
-    val muscles = listOf("胸", "肩", "背", "大腿", "小腿", "臂", "臀", "核心")
-    val equipment = listOf("杠铃", "哑铃", "固定器械", "史密斯机", "绳索", "哈克机", "壶铃", "徒手", "悍马机", "弹力带", "悬挂带", "单杠", "其他")
+    val muscleParts: List<BodyPart> = BodyPart.entries
+    val equipmentClasses: List<EquipmentClass> = EquipmentClass.entries
+    val muscles: List<String> = muscleParts.map { it.zhLabel }
+    val equipment: List<String> = equipmentClasses.map { it.zhLabel }
+
     data class Section(val id: String, val entries: List<ExerciseRecord>) {
-        val title get() = when (id) { "custom" -> "自定义"; "uncategorized" -> "未分类"; else -> id }
+        val title get() = localizedTitle()
+
+        fun localizedTitle(locale: Locale = Locale.getDefault()): String =
+            ExerciseSectionLabel.localizedTitle(id, locale)
     }
 
-    fun sections(entries: List<ExerciseRecord>, metadata: Map<StableExerciseID, ExerciseCatalogMetadata>,
-        muscle: String?, equipment: String?): List<Section> = buildList {
+    fun sections(
+        entries: List<ExerciseRecord>,
+        metadata: Map<StableExerciseID, ExerciseCatalogMetadata>,
+        muscle: String?,
+        equipment: String?,
+    ): List<Section> {
+        val targetMuscle = muscle?.let { BodyPart.fromLabel(it) ?: return emptyList() }
+        val targetEquipment = equipment?.let { EquipmentClass.fromLabel(it) ?: return emptyList() }
+        return sectionsByKeys(entries, metadata, targetMuscle, targetEquipment)
+    }
+
+    fun sectionsByKeys(
+        entries: List<ExerciseRecord>,
+        metadata: Map<StableExerciseID, ExerciseCatalogMetadata>,
+        muscle: BodyPart?,
+        equipment: EquipmentClass?,
+    ): List<Section> = buildList {
         if (muscle == null && equipment == null) {
             val custom = entries.filter { it.kind == ExerciseKind.custom }
             if (custom.isNotEmpty()) add(Section("custom", custom))
         }
         val grouped = entries.filter { it.kind == ExerciseKind.builtIn }
-            .filter { muscle == null || metadata[it.exerciseID]?.primaryMuscleGroup == muscle }
-            .filter { equipment == null || metadata[it.exerciseID]?.equipmentClass == equipment }
-            .groupBy { metadata[it.exerciseID]?.primaryMuscleGroup ?: "uncategorized" }
-        (muscles + "uncategorized").forEach { key ->
-            if (muscle == null || key == muscle) grouped[key]?.let { add(Section(key, it)) }
+            .filter { muscle == null || BodyPart.fromLabel(metadata[it.exerciseID]?.primaryMuscleGroup) == muscle }
+            .filter { equipment == null || EquipmentClass.fromLabel(metadata[it.exerciseID]?.equipmentClass) == equipment }
+            .groupBy { BodyPart.fromLabel(metadata[it.exerciseID]?.primaryMuscleGroup) }
+        muscleParts.forEach { part ->
+            if (muscle == null || part == muscle) {
+                grouped[part]?.let { add(Section(part.zhLabel, it)) }
+            }
+        }
+        if (muscle == null) {
+            grouped[null]?.let { add(Section("uncategorized", it)) }
         }
     }
 

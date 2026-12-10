@@ -19,11 +19,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.core.archive.ArchiveReadContent
 import com.ignacioli.finecoach.core.archive.ArchiveSessionFilter
 import com.ignacioli.finecoach.core.archive.ViewerDateRangePreset
 import com.ignacioli.finecoach.core.domain.common.BodyPart
+import com.ignacioli.finecoach.core.presentation.AppLocale
 import com.ignacioli.finecoach.designsystem.FcBodyPartPicker
 import com.ignacioli.finecoach.designsystem.FcBottomSheet
 import com.ignacioli.finecoach.designsystem.FcButton
@@ -40,11 +45,12 @@ import com.ignacioli.finecoach.designsystem.FcSpacing
 import com.ignacioli.finecoach.designsystem.FcText
 import com.ignacioli.finecoach.designsystem.FcTypography
 import com.ignacioli.finecoach.designsystem.LocalFcCompactRows
+import com.ignacioli.finecoach.designsystem.rememberExerciseCatalogMetadata
 import java.time.ZoneId
 
 private enum class ViewerFilterSheet { DATE, FOCUS }
 
-/** M2-12 训练记录列表与筛选 (in-memory only). */
+/** M2-12 training records list & filters (in-memory only). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ViewerRecordsScreen(
@@ -57,6 +63,9 @@ fun ViewerRecordsScreen(
     initialFocus: Set<BodyPart> = emptySet(),
     compact: Boolean = LocalFcCompactRows.current,
 ) {
+    val context = LocalContext.current
+    val locale = AppLocale.currentLocale()
+    val catalogMetadata = rememberExerciseCatalogMetadata()
     var datePreset by remember(initialDatePreset) { mutableStateOf(initialDatePreset) }
     var focus by remember(initialFocus) { mutableStateOf(initialFocus) }
     var focusDraft by remember { mutableStateOf(focus) }
@@ -69,13 +78,13 @@ fun ViewerRecordsScreen(
         trainingFocus = focus,
         exerciseNameQuery = if (content.isNameSearchAvailable) query else null,
     )
-    val sessions = remember(content, filter) {
-        runCatching { content.sessions(filter) }.getOrDefault(emptyList())
+    val sessions = remember(content, filter, catalogMetadata) {
+        runCatching { content.sessions(filter, catalogMetadata) }.getOrDefault(emptyList())
     }
     val hasChipFilters = datePreset != null || focus.isNotEmpty()
 
     FcPageSecondary(
-        title = "训练记录",
+        title = stringResource(R.string.archive_module_training_records),
         onBack = onBack,
         modifier = modifier.testTag("viewer-records-root"),
         tag = "viewer-records",
@@ -90,7 +99,7 @@ fun ViewerRecordsScreen(
         ) {
             if (content.isNameSearchAvailable) {
                 FcSearchField(
-                    title = "搜索动作名称",
+                    title = stringResource(R.string.viewer_records_search_placeholder),
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.testTag("viewer-records-search"),
@@ -99,12 +108,12 @@ fun ViewerRecordsScreen(
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
                     FcFilterChip(
-                        title = "日期范围",
+                        title = stringResource(R.string.history_filter_date_range),
                         selected = datePreset != null,
                         modifier = Modifier.testTag("viewer-records-filter-date"),
                     ) { sheet = ViewerFilterSheet.DATE }
                     FcFilterChip(
-                        title = "训练重点",
+                        title = stringResource(R.string.history_filter_focus),
                         selected = focus.isNotEmpty(),
                         modifier = Modifier.testTag("viewer-records-filter-focus"),
                     ) {
@@ -114,19 +123,20 @@ fun ViewerRecordsScreen(
                 }
                 if (hasChipFilters) {
                     val summaryParts = buildList {
-                        ArchiveViewerPresentation.joinedBodyParts(focus)?.let { add("训练重点 $it") }
-                        datePreset?.let { add(it.title) }
+                        ArchiveViewerPresentation.joinedBodyParts(focus, locale, context)
+                            ?.let { add(stringResource(R.string.history_summary_focus, it)) }
+                        datePreset?.let { add(stringResource(it.titleRes)) }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         FcText(
-                            "已筛选：${summaryParts.joinToString(" · ")}",
+                            stringResource(R.string.history_filter_summary, summaryParts.joinToString(" · ")),
                             Modifier.weight(1f).testTag("viewer-records-filter-summary"),
                             style = FcTypography.caption,
                             color = FcColors.textSecondary,
                         )
                         Spacer(Modifier.width(FcSpacing.space2))
                         FcLinkButton(
-                            title = "清除筛选",
+                            title = stringResource(R.string.history_filter_clear),
                             modifier = Modifier.testTag("viewer-records-filter-clear"),
                         ) {
                             datePreset = null
@@ -136,10 +146,13 @@ fun ViewerRecordsScreen(
                 }
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
-                FcSectionLabel("${sessions.size} 次训练", Modifier.testTag("viewer-records-count"))
+                FcSectionLabel(
+                    pluralStringResource(R.plurals.history_session_count, sessions.size, sessions.size),
+                    Modifier.testTag("viewer-records-count"),
+                )
                 if (sessions.isEmpty()) {
                     FcText(
-                        "没有符合条件的训练记录",
+                        stringResource(R.string.viewer_records_empty),
                         Modifier.fillMaxWidth().padding(vertical = FcSpacing.space2).testTag("viewer-records-empty"),
                         style = FcTypography.caption,
                         color = FcColors.textSecondary,
@@ -150,9 +163,9 @@ fun ViewerRecordsScreen(
                             FcListRowDivider()
                             sessions.forEachIndexed { index, session ->
                                 FcListRow(
-                                    title = ArchiveViewerPresentation.day(session.localDate),
+                                    title = ArchiveViewerPresentation.day(session.localDate, locale),
                                     modifier = Modifier.testTag("viewer-records-row-$index"),
-                                    subtitle = ArchiveViewerPresentation.sessionMeta(session),
+                                    subtitle = ArchiveViewerPresentation.sessionMeta(session, locale, context),
                                     mode = FcRowMode.Action { onOpenSession(session.key) },
                                 )
                                 FcListRowDivider()
@@ -166,7 +179,7 @@ fun ViewerRecordsScreen(
 
     when (sheet) {
         ViewerFilterSheet.DATE -> FcBottomSheet(
-            title = "日期范围",
+            title = stringResource(R.string.history_filter_date_range),
             onDismiss = { sheet = null },
             skipPartiallyExpanded = true,
         ) {
@@ -175,7 +188,7 @@ fun ViewerRecordsScreen(
                 horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2),
             ) {
                 FcFilterChip(
-                    title = "全部",
+                    title = stringResource(R.string.common_all),
                     selected = datePreset == null,
                     modifier = Modifier.testTag("viewer-records-date-all"),
                 ) {
@@ -184,7 +197,7 @@ fun ViewerRecordsScreen(
                 }
                 ViewerDateRangePreset.entries.forEach { preset ->
                     FcFilterChip(
-                        title = preset.title,
+                        title = stringResource(preset.titleRes),
                         selected = datePreset == preset,
                         modifier = Modifier.testTag("viewer-records-date-${preset.days}"),
                     ) {
@@ -195,9 +208,9 @@ fun ViewerRecordsScreen(
             }
         }
         ViewerFilterSheet.FOCUS -> FcBottomSheet(
-            title = "训练重点",
+            title = stringResource(R.string.history_filter_focus),
             onDismiss = { sheet = null },
-            subtitle = "选中多个部位时，命中任一部位即显示。",
+            subtitle = stringResource(R.string.history_filter_focus_hint),
             skipPartiallyExpanded = true,
         ) {
             Column(
@@ -213,7 +226,7 @@ fun ViewerRecordsScreen(
                     tag = "viewer-records-focus-part",
                 )
                 FcButton(
-                    title = "完成",
+                    title = stringResource(R.string.common_done),
                     modifier = Modifier.testTag("viewer-records-focus-done"),
                 ) {
                     focus = focusDraft
