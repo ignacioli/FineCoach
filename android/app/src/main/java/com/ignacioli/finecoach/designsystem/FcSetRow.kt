@@ -92,16 +92,27 @@ fun FcSetRow(ordinal: Int, values: String, completed: Boolean, pending: Boolean,
     val valueMinimum = with(density) { measurer.measure(values,
         FcTypography.body.copy(fontSize = FcTypography.body.fontSize * 0.8f), maxLines = 1).size.width.toDp() }
     val titleMinimum = with(density) { measurer.measure(setTitle, FcTypography.body, maxLines = 1).size.width.toDp() }
-    val titleMaximum = (maxWidth - FcComponentMetrics.badge - FcSpacing.space3 * 3 -
-        FcComponentMetrics.field - FcSpacing.space1 * 2 - (FcSpacing.space4 + FcSpacing.space1) - valueMinimum).coerceAtLeast(titleMinimum)
-    Row(modifier.fillMaxWidth().heightIn(min = setVisualRhythm).semantics(mergeDescendants = true) {
+    val trailingTextWidth = with(density) {
+        if (onUndo != null) measurer.measure(undoActionLabel, FcTypography.style("callout", 600), maxLines = 1).size.width.toDp()
+        else measurer.measure(stateLabel, FcTypography.style("callout", 400), maxLines = 1).size.width.toDp()
+    }
+    val trailingSlotWidth = maxOf(FcComponentMetrics.field, trailingTextWidth)
+    val fixedRowChrome = FcComponentMetrics.badge + FcSpacing.space3 * 3 +
+        trailingSlotWidth + FcSpacing.space1 * 2 + (FcSpacing.space4 + FcSpacing.space1)
+    val twoRowChrome = fixedRowChrome - FcSpacing.space3
+    val singleRowFits = fixedRowChrome + titleMinimum + valueMinimum * 0.75f <= maxWidth
+    val titleMaximum = (maxWidth - fixedRowChrome - valueMinimum).coerceAtLeast(titleMinimum)
+    val twoRowTitleMaximum = (maxWidth - twoRowChrome).coerceAtLeast(titleMinimum)
+    val rowSemantics = Modifier.semantics(mergeDescendants = true) {
         stateDescription = newRecordPrefix + stateLabel
         customActions = buildList {
             if (enabled && !completed) add(CustomAccessibilityAction(confirmActionLabel) { onConfirm(); true })
             if (enabled) add(CustomAccessibilityAction(editActionLabel) { onEdit(); true })
             if (enabled && onUndo != null) add(CustomAccessibilityAction(undoActionLabel) { onUndo(); true })
         }
-    }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
+    }
+    @Composable
+    fun LeadingConfirm() {
         Box(Modifier.setHitLayout(FcComponentMetrics.badge, circle = true).size(FcComponentMetrics.touch).testTag("$tag-confirm")
             .semantics { contentDescription = confirmAccessibility }
             .clickable(enabled = enabled && !completed, onClick = onConfirm), contentAlignment = Alignment.Center) {
@@ -116,15 +127,21 @@ fun FcSetRow(ordinal: Int, values: String, completed: Boolean, pending: Boolean,
                             (FcSpacing.space1 - FcComponentMetrics.hairline).toPx(), (FcSpacing.space1 / 2).toPx()))))
             }
         }
+    }
+    @Composable
+    fun SetTitleAndBadge(titleModifier: Modifier = Modifier) {
         if (completed && isNewRecord) {
             @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(Modifier.widthIn(max = titleMaximum),
+            FlowRow(titleModifier,
                 horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2), itemVerticalAlignment = Alignment.CenterVertically) {
                 FcText(setTitle, style = FcTypography.body, color = FcColors.textPrimary)
                 FcSetRowRecordBadge(Modifier.testTag("$tag-record"))
             }
-        } else FcText(setTitle, style = FcTypography.body, color = if (completed) FcColors.textPrimary else FcColors.textSecondary)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+        } else FcText(setTitle, titleModifier, style = FcTypography.body, color = if (completed) FcColors.textPrimary else FcColors.textSecondary)
+    }
+    @Composable
+    fun SetValueBox(boxModifier: Modifier, alignment: Alignment) {
+        Box(boxModifier, contentAlignment = alignment) {
             SetValues(values, Modifier.testTag("$tag-values"))
             val float = remember { Animatable(1f) }
             var floating by remember { mutableStateOf(false) }
@@ -142,6 +159,9 @@ fun FcSetRow(ordinal: Int, values: String, completed: Boolean, pending: Boolean,
                 translationY = -distance * float.value; alpha = 1f - float.value
             }.clearAndSetSemantics { hideFromAccessibility() })
         }
+    }
+    @Composable
+    fun TrailingCluster() {
         // S1-D42: P0-a2 trailing cluster on token gaps — values → space.3 + space.1 → status column
         // (field width) → space.1 → edit; keeps the 38dp rhythm and each 44dp hit box.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
@@ -154,6 +174,27 @@ fun FcSetRow(ordinal: Int, values: String, completed: Boolean, pending: Boolean,
                 .semantics { contentDescription = editAccessibility }.clickable(enabled = enabled, onClick = onEdit), contentAlignment = Alignment.Center) {
                 FcSymbol(painterResource(R.drawable.ic_ms_edit), Modifier.size(FcSpacing.space4 + FcSpacing.space1).testTag("$tag-edit-icon"), tint = FcColors.actionPrimary)
             }
+        }
+    }
+    if (singleRowFits) {
+        Row(modifier.fillMaxWidth().heightIn(min = setVisualRhythm).then(rowSemantics),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
+            LeadingConfirm()
+            SetTitleAndBadge(if (completed && isNewRecord) Modifier.widthIn(max = titleMaximum) else Modifier)
+            SetValueBox(Modifier.weight(1f), Alignment.CenterEnd)
+            TrailingCluster()
+        }
+    } else {
+        Column(modifier.fillMaxWidth().then(rowSemantics), verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = setVisualRhythm),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
+                LeadingConfirm()
+                Box(Modifier.weight(1f)) {
+                    SetTitleAndBadge(if (completed && isNewRecord) Modifier.widthIn(max = twoRowTitleMaximum) else Modifier)
+                }
+                TrailingCluster()
+            }
+            SetValueBox(Modifier.fillMaxWidth().padding(start = FcComponentMetrics.badge + FcSpacing.space3), Alignment.CenterStart)
         }
     }
     }

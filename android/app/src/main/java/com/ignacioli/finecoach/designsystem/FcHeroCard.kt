@@ -53,7 +53,7 @@ fun FcHeroCard(
             Box(
                 modifier = Modifier
                     .widthIn(min = badgeMinWidth)
-                    .height(FcComponentMetrics.icon)
+                    .heightIn(min = FcComponentMetrics.icon)
                     .clip(FcShapes.capsule)
                     .background(FcColors.surfaceCanvas)
                     .testTag("conformance:DS-HERO-CARD · badge")
@@ -110,7 +110,7 @@ fun FcMultiHeroCard(entries: List<FcHeroEntry>, onOpen: (String) -> Unit, modifi
     require(entries.isNotEmpty() && entries.map { it.id }.distinct().size == entries.size)
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(FcShapes.lg)).background(FcColors.actionPrimary)
         .padding(FcSpacing.space4), verticalArrangement = Arrangement.spacedBy(FcSpacing.space3)) {
-        Box(Modifier.widthIn(min = FcComponentMetrics.touch + FcSpacing.space3).height(FcComponentMetrics.icon)
+        Box(Modifier.widthIn(min = FcComponentMetrics.touch + FcSpacing.space3).heightIn(min = FcComponentMetrics.icon)
             .clip(FcShapes.capsule).background(FcColors.surfaceCanvas).padding(horizontal = FcSpacing.space2), contentAlignment = Alignment.Center) {
             FcText(stringResource(R.string.ds_hero_in_progress_count, entries.size), style = FcTypography.sectionLabel, color = FcColors.actionPrimary)
         }

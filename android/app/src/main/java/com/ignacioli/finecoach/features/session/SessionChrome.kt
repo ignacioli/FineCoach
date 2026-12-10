@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import java.time.Duration
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SessionHeader(student: String, content: SessionContentRecord?, clock: AppClock, back: () -> Unit) {
     val locale = AppLocale.currentLocale()
@@ -44,10 +45,11 @@ internal fun SessionHeader(student: String, content: SessionContentRecord?, cloc
                     .clickable(onClick = back)) { }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(end = FcSpacing.space6 + FcSpacing.space1).testTag("session-meta"), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(end = FcSpacing.space6 + FcSpacing.space1).testTag("session-meta"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
             val focus = content?.session?.trainingFocus.orEmpty().sortedBy { it.ordinal }.joinToString(listSeparator) { it.displayName(locale) }
-            FcText(student + if (focus.isNotEmpty()) " · $focus" else "", Modifier.testTag("session-student"), style = FcTypography.headline, color = FcColors.textSecondary)
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f)) {
+                FcText(student + if (focus.isNotEmpty()) " · $focus" else "", Modifier.testTag("session-student"), style = FcTypography.headline, color = FcColors.textSecondary)
+            }
             content?.let {
                 var seconds by remember(it.session.startedAtUTC) { mutableLongStateOf(0) }
                 LaunchedEffect(it.session.startedAtUTC) {
@@ -61,6 +63,7 @@ internal fun SessionHeader(student: String, content: SessionContentRecord?, cloc
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SessionExerciseHeader(row: SessionExerciseRecord, previous: TrainingSetRecord?, previousCount: Int, selected: Boolean, enabled: Boolean, displayName: String? = null, onSelect: () -> Unit) {
     val locale = AppLocale.currentLocale()
@@ -78,8 +81,6 @@ internal fun SessionExerciseHeader(row: SessionExerciseRecord, previous: Trainin
         horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2)) {
         FcEquipmentIconForExercise(row.sourceID.takeUnless { row.sourceKind == ExerciseSourceKind.sessionOnly },
             Modifier.testTag("session-icon-${row.sessionExerciseID.value}"))
-        FcText(resolvedName, style = FcTypography.exerciseTitle, color = FcColors.textPrimary)
-        Spacer(Modifier.weight(1f))
         val metaText = previous?.let {
             val countLabel = pluralStringResource(R.plurals.session_last_set_count, previousCount, previousCount)
             stringResource(R.string.session_last_reference_format, it.toDomain().displaySummary(locale = locale), countLabel)
@@ -91,7 +92,15 @@ internal fun SessionExerciseHeader(row: SessionExerciseRecord, previous: Trainin
                 com.ignacioli.finecoach.core.domain.common.RecordMode.cardio -> R.string.session_record_mode_cardio
             },
         )
-        FcText(metaText, Modifier.testTag(if (previous != null) "session-previous-${row.sessionExerciseID.value}" else "session-mode-${row.sessionExerciseID.value}"),
-            style = FcTypography.caption, color = FcColors.textSecondary)
+        FlowRow(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(FcSpacing.space1),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            FcText(resolvedName, Modifier.padding(end = FcSpacing.space2), style = FcTypography.exerciseTitle, color = FcColors.textPrimary)
+            FcText(metaText, Modifier.testTag(if (previous != null) "session-previous-${row.sessionExerciseID.value}" else "session-mode-${row.sessionExerciseID.value}"),
+                style = FcTypography.caption, color = FcColors.textSecondary)
+        }
     }
 }

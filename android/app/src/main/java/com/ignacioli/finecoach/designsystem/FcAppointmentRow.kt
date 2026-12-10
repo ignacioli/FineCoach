@@ -25,7 +25,7 @@ fun FcAppointmentRow(time: String, title: String, status: String, modifier: Modi
                 FcText(time, style = FcTypography.style("callout", 600), color = FcColors.textPrimary)
             }
             Box(Modifier.weight(1f)) {
-                FcText(title, style = FcTypography.body, color = FcColors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                FcText(title, style = FcTypography.body, color = FcColors.textPrimary, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             if (overdue) FcStatusLabel(FcStatus.Overdue, androidx.compose.ui.res.painterResource(com.ignacioli.finecoach.R.drawable.ic_ms_priority_high), Modifier.testTag("appointment-overdue-status"))
             else FcText(status, style = FcTypography.caption, color = FcColors.textSecondary)

@@ -51,7 +51,8 @@ fun FcBodyDiagram(summary: TrainedBodyPartsSummary, modifier: Modifier = Modifie
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space6)) {
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FcSpacing.space6), verticalArrangement = Arrangement.spacedBy(FcSpacing.space1)) {
             if (summary.primary.isNotEmpty()) Legend(primaryText, FcColors.actionPrimary, Modifier, "$tag-primary")
             if (secondary.isNotEmpty()) Legend(secondaryText, FcColors.textDisabled, Modifier, "$tag-secondary")
         }
