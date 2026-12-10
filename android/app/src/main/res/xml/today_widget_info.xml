@@ -5,4 +5,4 @@
     android:minResizeWidth="170dp" android:minResizeHeight="170dp"
     android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0"
     android:initialLayout="@layout/today_widget_loading" android:previewLayout="@layout/today_widget_preview"
-    android:widgetCategory="home_screen|not_keyguard" />
+    android:widgetCategory="home_screen|keyguard" />

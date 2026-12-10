@@ -389,6 +389,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     val backupFiles = com.ignacioli.finecoach.platform.files.rememberBackupFiles(graph.context)
     val backupScope = rememberCoroutineScope()
     var showBackup by rememberSaveable { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     var reminderEpoch by remember { mutableIntStateOf(0) }
     var reminderJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val backup = remember {
@@ -462,6 +463,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 is ApplicationResult.Failure -> Unit // Leave the current page intact on an unavailable store.
                 is ApplicationResult.Success -> systemEntry.destination(InstallState.COACH, result.value.map { it.sessionID }.toSet())?.let {
                     showBackup = false
+                    showAbout = false
                     navigator.open(it)
                 }
             }
@@ -474,6 +476,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 is ApplicationResult.Failure -> notificationMissing = true
                 is ApplicationResult.Success -> if (result.value?.state == SessionState.inProgress) {
                     showBackup = false
+                    showAbout = false
                     navigator.open(S1Routes.activeSession(notificationSession))
                 } else notificationMissing = true
             }
@@ -493,6 +496,7 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     LaunchedEffect(appointmentNotificationRevision, backup.busy) {
         if (appointmentNotificationRevision > 0 && !backup.busy) {
             showBackup = false
+            showAbout = false
             nav.navigate(S1Routes.TODAY) { popUpTo(S1Routes.TODAY) { inclusive = true }; launchSingleTop = true }
         }
     }
@@ -619,7 +623,18 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
                 }
             } }
             OnResume { state.refresh() }
-            SettingsBackupContent(showBackup,backup,state,back,{ showBackup=true },{ showBackup=false },backupScope) { openNotificationSettings(graph.context) }
+            SettingsBackupContent(
+                showBackup = showBackup,
+                backup = backup,
+                settings = state,
+                onBack = back,
+                onOpenBackup = { showAbout = false; showBackup = true },
+                onCloseBackup = { showBackup = false },
+                operationScope = backupScope,
+                showAbout = showAbout,
+                onOpenAbout = { showBackup = false; showAbout = true },
+                onCloseAbout = { showAbout = false },
+            ) { openNotificationSettings(graph.context) }
         }
         composable(S2Routes.CALENDAR) {
             val appointments = remember { AppointmentListState(graph.appointments, graph.students, graph.clock, graph.zone) }

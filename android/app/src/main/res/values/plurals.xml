@@ -211,4 +211,8 @@
         <item quantity="one">%1$d exercise in this archive · Text only, no images</item>
         <item quantity="other">%1$d exercises in this archive · Text only, no images</item>
     </plurals>
+    <plurals name="about_source_format">
+        <item quantity="one">%1$s · %2$d exercise · %3$s</item>
+        <item quantity="other">%1$s · %2$d exercises · %3$s</item>
+    </plurals>
 </resources>

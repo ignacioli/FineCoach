@@ -544,8 +544,18 @@
     <string name="settings_notifications_not_requested">Not requested</string>
     <string name="settings_open_system_settings">Open Settings</string>
     <string name="settings_backup_restore">Backup &amp; Restore</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_version_format">Version %1$s (%2$d)</string>
+    <string name="settings_source_code">Source Code</string>
+    <string name="about_version">Version</string>
+    <string name="about_sources">Exercise Data Sources</string>
+    <string name="about_sources_unavailable">Exercise data sources are temporarily unavailable.</string>
+    <string name="about_source_built">FineCoach Built-in</string>
+    <string name="about_translation">Chinese exercise names are translated and curated by FineCoach. Per-exercise authors and licenses for wger exercises are listed in provenance.json in the source code.</string>
+    <string name="about_provenance">Per-Exercise Sources (provenance.json)</string>
+    <string name="about_fonts">Fonts</string>
     <string name="settings_system_entry_title">Widgets &amp; Session Notifications</string>
-    <string name="settings_system_entry_note">Adding the Home Screen widget shows today\'s class times and student names; if placed on the lock screen, student names are hidden. During a session, the lock screen and notification shade show the current exercise and rest timer without student names; paired watches may also mirror it.\nTo hide: remove the widget, or go to System Settings → Notifications → FineCoach and turn off Session in Progress.</string>
+    <string name="settings_system_entry_note">Widgets show today\'s schedule; student names are hidden on the lock screen. Active sessions show the current exercise and rest timer in notifications without student names.\nTo turn off: remove the widget, or disable Session in Progress in system notification settings.</string>
     <string name="settings_saved_appointment_title">Appointment Saved</string>
     <string name="settings_error_read_notifications">Couldn\'t read notification settings. Try again.</string>
     <string name="settings_error_open_system_settings">Couldn\'t open system settings. Try again.</string>
@@ -637,6 +647,8 @@
     <string name="widget_today_finished">All done for today</string>
     <string name="widget_today_placeholder">Open the app for today</string>
     <string name="widget_today_next_class">Next Class</string>
+    <string name="widget_preview_fictional_student">Sample Student</string>
+    <string name="widget_preview_remaining_sample">3 left today</string>
 
     <!-- Remaining Phase 3 Presentation & State -->
     <string name="appointment_status_in_progress">In Progress</string>

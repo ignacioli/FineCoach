@@ -159,4 +159,7 @@
     <plurals name="viewer_exercises_subtitle">
         <item quantity="other">本档案出现的 %1$d 个动作 · 只有文字，不含图片</item>
     </plurals>
+    <plurals name="about_source_format">
+        <item quantity="other">%1$s · %2$d 条 · %3$s</item>
+    </plurals>
 </resources>
