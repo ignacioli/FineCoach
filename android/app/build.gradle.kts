@@ -52,7 +52,10 @@ android {
             getByName("release") { signingConfig = signingConfigs.getByName("upload") }
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     testOptions { unitTests.isIncludeAndroidResources = true }
     sourceSets {
         getByName("androidTest") {

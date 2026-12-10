@@ -81,6 +81,9 @@ import com.ignacioli.finecoach.features.history.HistoryUiState
 import com.ignacioli.finecoach.features.insights.InsightBoardState
 import com.ignacioli.finecoach.features.session.ActiveSessionScreen
 import com.ignacioli.finecoach.features.session.ActiveSessionUiState
+import com.ignacioli.finecoach.features.settings.CoachAboutScreen
+import com.ignacioli.finecoach.features.settings.ReminderSettingsState
+import com.ignacioli.finecoach.features.settings.ReminderSettingsWithBackup
 import com.ignacioli.finecoach.features.share.ShareReportPreviewScreen
 import com.ignacioli.finecoach.features.students.StudentDetailScreen
 import com.ignacioli.finecoach.features.students.StudentDetailViewModel
@@ -1258,5 +1261,44 @@ class EnglishLayoutConformanceTests {
             compactControls = listOf("history-list-trailing"),
         )
         captureScreen("22-history-list.png")
+    }
+
+    @Test
+    fun settingsAndAboutScreens() {
+        val settingsState = ReminderSettingsState { ReminderSettingsState.Status.enabled }
+        setEnglishContent {
+            ReminderSettingsWithBackup(settingsState, onBack = {}, onBackup = {}, onAbout = {}, onOpenSettings = { false })
+        }
+        compose.waitUntil(15_000) { settingsState.status != null }
+        compose.runOnIdle { simulateConformanceStatusBar(compose.activity) }
+        compose.waitForIdle()
+        runStandardChecks(
+            "CoachSettings",
+            fullWidthControls = listOf(
+                "settings-notifications" to "settings-content",
+                "settings-backup" to "settings-content",
+                "settings-about" to "settings-content",
+                "settings-source-code" to "settings-content",
+            ),
+        )
+
+        setEnglishContent {
+            CoachAboutScreen(onBack = {})
+        }
+        compose.waitUntil(15_000) { exists("about-source-wger.de") }
+        compose.runOnIdle { simulateConformanceStatusBar(compose.activity) }
+        compose.waitForIdle()
+        node("about-provenance").performScrollTo()
+        node("about-cc-by-sa-4").performScrollTo()
+        node("about-cc-by-sa-3").performScrollTo()
+        compose.waitForIdle()
+        runStandardChecks(
+            "CoachAbout",
+            fullWidthControls = listOf(
+                "about-provenance" to "about-content",
+                "about-cc-by-sa-4" to "about-content",
+                "about-cc-by-sa-3" to "about-content",
+            ),
+        )
     }
 }

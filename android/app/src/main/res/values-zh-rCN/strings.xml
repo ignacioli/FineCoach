@@ -544,8 +544,18 @@
     <string name="settings_notifications_not_requested">尚未请求</string>
     <string name="settings_open_system_settings">前往设置</string>
     <string name="settings_backup_restore">备份与恢复</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_about_version_format">版本 %1$s (%2$d)</string>
+    <string name="settings_source_code">源代码</string>
+    <string name="about_version">版本</string>
+    <string name="about_sources">动作资料来源</string>
+    <string name="about_sources_unavailable">动作资料来源暂不可用</string>
+    <string name="about_source_built">FineCoach 自建</string>
+    <string name="about_translation">动作中文名称由 FineCoach 翻译整理。wger 动作的逐条作者与许可见源代码中的 provenance.json。</string>
+    <string name="about_provenance">逐条来源（provenance.json）</string>
+    <string name="about_fonts">字体</string>
     <string name="settings_system_entry_title">小组件与训练通知</string>
-    <string name="settings_system_entry_note">添加小组件后，主屏会显示今天的上课时间和学员名；小组件放到锁屏时不显示学员名。训练进行中，锁屏和通知栏会显示当前动作和休息倒计时，不显示学员名；已配对的手表也可能同步显示。\n不想显示：不添加小组件；或在系统「设置」→「通知」里找到「精练教练」，关闭「训练进行中」。</string>
+    <string name="settings_system_entry_note">小组件显示今天的课程安排，锁屏下不显示学员名。训练中通知会显示当前动作和休息倒计时，不显示学员名。\n如需关闭：移除小组件，或在系统通知设置中关闭「训练进行中」。</string>
     <string name="settings_saved_appointment_title">课程安排已保存</string>
     <string name="settings_error_read_notifications">读取通知设置失败，请重试。</string>
     <string name="settings_error_open_system_settings">无法打开系统设置，请稍后重试。</string>
@@ -637,6 +647,8 @@
     <string name="widget_today_finished">今天的课都上完了</string>
     <string name="widget_today_placeholder">打开 App 查看今天的课</string>
     <string name="widget_today_next_class">下一节课</string>
+    <string name="widget_preview_fictional_student">虚构学员</string>
+    <string name="widget_preview_remaining_sample">今天还有 3 节</string>
 
     <!-- Remaining Phase 3 Presentation & State -->
     <string name="appointment_status_in_progress">进行中</string>

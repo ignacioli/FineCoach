@@ -10,9 +10,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.ignacioli.finecoach.BuildConfig
 import com.ignacioli.finecoach.R
 import com.ignacioli.finecoach.designsystem.*
 import kotlinx.coroutines.launch
@@ -54,8 +56,15 @@ fun openNotificationSettings(context: Context): Boolean = try {
 } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
 
 @Composable
-fun ReminderSettingsWithBackup(state: ReminderSettingsState, onBack: () -> Unit, onBackup: (() -> Unit)? = null, onOpenSettings: () -> Boolean) {
-    val scope=rememberCoroutineScope()
+fun ReminderSettingsWithBackup(
+    state: ReminderSettingsState,
+    onBack: () -> Unit,
+    onBackup: (() -> Unit)? = null,
+    onAbout: () -> Unit = {},
+    onOpenSettings: () -> Boolean,
+) {
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
     LaunchedEffect(state) { state.refresh() }
     FcPlatformShell(onBack) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).testTag("settings-content")) {
@@ -78,6 +87,27 @@ fun ReminderSettingsWithBackup(state: ReminderSettingsState, onBack: () -> Unit,
                     mode=FcRowMode.Action(action))
                 FcListRowDivider()
             }
+            val versionText = stringResource(
+                R.string.settings_about_version_format,
+                BuildConfig.VERSION_NAME,
+                BuildConfig.VERSION_CODE,
+            )
+            FcHubRow(
+                title = stringResource(R.string.settings_about),
+                icon = painterResource(R.drawable.ic_ms_info),
+                modifier = Modifier.testTag("settings-about"),
+                subtitle = versionText,
+                mode = FcRowMode.Action(onAbout),
+            )
+            FcListRowDivider()
+            FcHubRow(
+                title = stringResource(R.string.settings_source_code),
+                icon = sourceCodeEntryIcon(),
+                modifier = Modifier.testTag("settings-source-code"),
+                subtitle = CoachAboutLinks.SOURCE_CODE_SUBTITLE,
+                mode = FcRowMode.Action { openExternalUrl(uriHandler, CoachAboutLinks.SOURCE_CODE_URL) },
+            )
+            FcListRowDivider()
             state.errorRes?.let { FcText(stringResource(it),Modifier.testTag("settings-error"),style=FcTypography.caption,color=FcColors.statusDestructive)
                 FcButton(stringResource(R.string.common_retry),Modifier.testTag("settings-retry")) { scope.launch { state.refresh() } } }
             Spacer(Modifier.height(FcSpacing.space6))
