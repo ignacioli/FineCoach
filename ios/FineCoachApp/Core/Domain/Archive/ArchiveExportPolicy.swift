@@ -138,12 +138,12 @@ public enum ArchiveExportPolicy {
 
     /// `FineCoach-档案-YYYYMMDD-HHmm.fcarchive` in the snapshot's local time (contract §1).
     /// Nothing but the time goes into the name.
-    public static func fileName(snapshotAtUTC: Date, timeZone: TimeZone) -> String {
+    public static func fileName(snapshotAtUTC: Date, timeZone: TimeZone, bundle: Bundle = .main) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: snapshotAtUTC)
         return String(
-            format: "FineCoach-档案-%04d%02d%02d-%02d%02d.fcarchive",
+            format: String(localized: "archive.export.fileName", bundle: bundle),
             parts.year ?? 0, parts.month ?? 0, parts.day ?? 0, parts.hour ?? 0, parts.minute ?? 0
         )
     }

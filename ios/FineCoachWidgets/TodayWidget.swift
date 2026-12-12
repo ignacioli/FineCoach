@@ -71,23 +71,18 @@ extension TodayEntry {
     }
     fileprivate var next: WidgetTodaySnapshot.Entry? { snapshot?.nextEntry(at: date, calendar: .current) }
     fileprivate var remainingText: String {
-        String(
-            format: String(localized: "widget.today.remaining"),
-            snapshot?.remainingCount(at: date, calendar: .current) ?? 0)
+        snapshot?.remainingText(at: date, calendar: .current) ?? WidgetTodaySnapshot.remainingText(count: 0)
     }
     fileprivate var emptyText: String {
-        switch state {
-        case .noClasses: String(localized: "widget.today.empty")
-        case .allFinished: String(localized: "widget.today.finished")
-        default: String(localized: "widget.today.placeholder")
-        }
+        WidgetTodaySnapshot.emptyText(for: state)
     }
     fileprivate func time(_ start: Date) -> String {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: start)
         return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
     }
     fileprivate var nextText: String {
-        String(format: String(localized: "widget.today.nextTime"), next.map { time($0.startAtUTC) } ?? "")
+        snapshot?.nextText(at: date, calendar: .current)
+            ?? String(format: String(localized: "widget.today.nextTime"), "")
     }
 }
 

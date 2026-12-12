@@ -18,6 +18,33 @@ final class S2SharedVectorTests: XCTestCase {
     func testReminders() async throws { try await run("s2-reminder-tiers") }
     func testNotification() async throws { try await run("s2-notification-content") }
 
+    func testEnglishNotificationContent() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj"))
+        let bundle = try XCTUnwrap(Bundle(path: path))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let instant = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-01T09:30:00Z"))
+        XCTAssertEqual(AppointmentNotificationContentBuilder.title(bundle: bundle), "Session Reminder")
+        XCTAssertEqual(
+            AppointmentNotificationContentBuilder.body(startInstant: instant, calendar: calendar, bundle: bundle),
+            "Session scheduled at 09:30.")
+        let plan = RestEndNotification.plan(endsAt: instant.addingTimeInterval(30), now: instant, bundle: bundle)
+        guard case .schedule(let notification) = plan else {
+            return XCTFail("Expected a rest reminder")
+        }
+        XCTAssertEqual(notification.title, "Rest Ended")
+        XCTAssertEqual(notification.body, "Ready for your next set")
+        XCTAssertEqual(RestEndNotification.body(exerciseName: nil, bundle: bundle), "Ready for your next set")
+        XCTAssertEqual(
+            RestEndNotification.body(exerciseName: "Synthetic Squat", bundle: bundle),
+            "Synthetic Squat · Ready for your next set")
+    }
+
+    private func chineseBundle() throws -> Bundle {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "zh-Hans", ofType: "lproj"))
+        return try XCTUnwrap(Bundle(path: path))
+    }
+
     private func digest(_ url: URL) throws -> String {
         SHA256.hash(data: try Data(contentsOf: url)).map { String(format: "%02x", $0) }.joined()
     }
@@ -120,9 +147,10 @@ final class S2SharedVectorTests: XCTestCase {
             ]
         case "appointment.notification":
             return [
-                "title": AppointmentNotificationContentBuilder.title(),
+                "title": AppointmentNotificationContentBuilder.title(bundle: try chineseBundle()),
                 "body": AppointmentNotificationContentBuilder.body(
-                    startInstant: appointment.startInstant(calendar: calendar), calendar: calendar),
+                    startInstant: appointment.startInstant(calendar: calendar), calendar: calendar,
+                    bundle: try chineseBundle()),
             ]
         default: break
         }

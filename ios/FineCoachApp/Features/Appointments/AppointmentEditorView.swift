@@ -350,35 +350,23 @@ final class AppointmentEditorViewModel: ObservableObject {
 }
 
 enum AppointmentEditorFormatting {
-    private static func formatter(_ format: String, calendar: Calendar) -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = format
-        return formatter
-    }
-
-    private static var zhCalendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "zh_CN")
-        return calendar
-    }
-
     /// "9月27日"
-    static func monthDay(_ date: LocalDate) -> String {
-        let calendar = zhCalendar
-        return formatter("M月d日", calendar: calendar).string(from: date.startOfDay(calendar: calendar))
+    static func monthDay(_ date: LocalDate, locale: Locale = .current) -> String {
+        DateTextFormatting.string(from: date, style: .monthDay, locale: locale)
     }
 
     /// "9月27日 · 周六"
-    static func monthDayWeekday(_ date: LocalDate) -> String {
-        let calendar = zhCalendar
-        return formatter("M月d日 · EEE", calendar: calendar).string(from: date.startOfDay(calendar: calendar))
+    static func monthDayWeekday(_ date: LocalDate, locale: Locale = .current) -> String {
+        DateTextFormatting.dayWithWeekday(date, locale: locale)
     }
 
     static func hourMinute(_ instant: Date, calendar: Calendar) -> String {
-        formatter("HH:mm", calendar: calendar).string(from: instant)
+        let formatter = DateFormatter()
+        formatter.locale = .current
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: instant)
     }
 
     static func intervalTitle(_ interval: RecurrenceInterval?) -> String {

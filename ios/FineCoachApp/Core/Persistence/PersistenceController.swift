@@ -8,9 +8,9 @@ public enum PersistenceControllerError: Error, Equatable, LocalizedError, Sendab
     public var errorDescription: String? {
         switch self {
         case .modelUnavailable:
-            return "本地数据模型不可用。"
+            return String(localized: "error.persistenceController.model")
         case .storeLoadFailed:
-            return "本地数据存储无法打开。"
+            return String(localized: "error.persistenceController.store")
         }
     }
 }

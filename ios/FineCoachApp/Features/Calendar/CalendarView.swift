@@ -124,7 +124,9 @@ struct CalendarView: View {
     @Binding var path: [RootDestination]
     @State private var sheetAppointment: Appointment?
 
-    private static let weekdaySymbols = ["日", "一", "二", "三", "四", "五", "六"]
+    private static var weekdaySymbols: [String] {
+        CalendarDatePresentation.weekdaySymbols()
+    }
 
     init(
         appointmentUseCases: AppointmentUseCases,
@@ -326,18 +328,21 @@ struct CalendarView: View {
 }
 
 enum CalendarDatePresentation {
-    static func yearMonth(_ date: LocalDate) -> String {
-        "\(date.year)年\(date.month)月"
+    static func weekdaySymbols(locale: Locale = .current) -> [String] {
+        let calendar = Calendar(identifier: .gregorian)
+        let sunday = calendar.date(from: DateComponents(year: 1970, month: 1, day: 4, hour: 12))!
+        return (0..<7).map {
+            DateTextFormatting.string(
+                from: sunday.addingTimeInterval(Double($0) * 86400), style: .weekdayNarrow, locale: locale,
+                calendar: calendar)
+        }
     }
 
-    static func selectedDayTitle(_ date: LocalDate) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "zh_CN")
-        let instant = date.startOfDay(calendar: calendar)
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日 · EEE"
-        return formatter.string(from: instant)
+    static func yearMonth(_ date: LocalDate, locale: Locale = .current) -> String {
+        DateTextFormatting.string(from: date, style: .monthYear, locale: locale)
+    }
+
+    static func selectedDayTitle(_ date: LocalDate, locale: Locale = .current) -> String {
+        DateTextFormatting.dayWithWeekday(date, locale: locale)
     }
 }

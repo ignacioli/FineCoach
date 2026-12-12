@@ -15,13 +15,9 @@ enum ArchiveViewerPresentation {
     }
 
     /// 「9月25日 周四」 for the coach's calendar day of the session.
-    static func day(_ date: LocalDate, calendar: Calendar = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "M月d日 EEE"
-        return formatter.string(from: date.startOfDay(calendar: calendar))
+    static func day(_ date: LocalDate, calendar: Calendar = .current, locale: Locale = .current) -> String {
+        DateTextFormatting.dayWithWeekday(
+            date.startOfDay(calendar: calendar), chineseSeparator: " ", locale: locale, calendar: calendar)
     }
 
     /// 「大腿、臀 · 12 组 · 58 分钟」

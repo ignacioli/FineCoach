@@ -34,7 +34,17 @@ public enum TrainingSetDisplayFormatting {
         unit == "%" ? "\(number)%" : "\(number) \(unit)"
     }
 
-    public static func summary(for values: TrainingSetDisplayValues, weightUnit: String = "kg") -> String {
+    public static func repetitions(_ number: String, locale: Locale = .current) -> String {
+        if let count = Int64(number) {
+            return LocalizedFormatting.format("format.set.reps", locale: locale, count)
+        }
+        // Preserve canonical precision for legacy values outside the integer formatter range.
+        return LocalizedFormatting.format("format.set.repsFallback", locale: locale, number)
+    }
+
+    public static func summary(
+        for values: TrainingSetDisplayValues, weightUnit: String = "kg", locale: Locale = .current
+    ) -> String {
         switch values.recordMode {
         case .weightReps:
             let repsText = values.repetitionCount?.canonicalString ?? "-"
@@ -43,40 +53,52 @@ public enum TrainingSetDisplayFormatting {
                 return "\(values.weightValue?.canonicalString ?? "-") \(weightUnit) × \(repsText)"
             case .left:
                 return
-                    "左 \((values.leftValue ?? values.weightValue)?.canonicalString ?? "-") \(weightUnit) × \(repsText)"
+                    LocalizedFormatting.format(
+                        "format.set.left", locale: locale,
+                        (values.leftValue ?? values.weightValue)?.canonicalString ?? "-", weightUnit, repsText)
             case .right:
                 return
-                    "右 \((values.rightValue ?? values.weightValue)?.canonicalString ?? "-") \(weightUnit) × \(repsText)"
+                    LocalizedFormatting.format(
+                        "format.set.right", locale: locale,
+                        (values.rightValue ?? values.weightValue)?.canonicalString ?? "-", weightUnit, repsText)
             case .bilateral:
                 if let leftValue = values.leftValue, let rightValue = values.rightValue,
                     leftValue.canonicalString == rightValue.canonicalString
                 {
                     // 「每侧重量」 entry (P0-D8) records the same value on both sides.
-                    return "每侧 \(leftValue.canonicalString) \(weightUnit) × \(repsText)"
+                    return LocalizedFormatting.format(
+                        "format.set.eachSide", locale: locale, leftValue.canonicalString, weightUnit, repsText)
                 }
                 if let leftValue = values.leftValue, let rightValue = values.rightValue {
                     return
-                        "左 \(leftValue.canonicalString) \(weightUnit) / 右 \(rightValue.canonicalString) \(weightUnit) × \(repsText)"
+                        LocalizedFormatting.format(
+                            "format.set.splitSides", locale: locale, leftValue.canonicalString, weightUnit,
+                            rightValue.canonicalString, weightUnit, repsText)
                 }
-                return "\(values.weightValue?.canonicalString ?? "-") \(weightUnit)（双侧） × \(repsText)"
+                return LocalizedFormatting.format(
+                    "format.set.bilateral", locale: locale, values.weightValue?.canonicalString ?? "-", weightUnit,
+                    repsText)
             }
         case .reps:
-            return "\(values.repetitionCount?.canonicalString ?? "-") 次"
+            return repetitions(values.repetitionCount?.canonicalString ?? "-", locale: locale)
         case .duration:
             guard let durationSeconds = values.durationSeconds else { return "-" }
-            return DurationTextParser.formatForEditing(secondsText: durationSeconds.canonicalString)
+            return DurationTextParser.formatForEditing(secondsText: durationSeconds.canonicalString, locale: locale)
         case .cardio:
             var parts: [String] = []
             parts.append(
-                values.durationSeconds.map { DurationTextParser.formatForEditing(secondsText: $0.canonicalString) }
+                values.durationSeconds.map {
+                    DurationTextParser.formatForEditing(secondsText: $0.canonicalString, locale: locale)
+                }
                     ?? "-"
             )
             parts.append("\(values.distanceValue?.canonicalString ?? "-") km")
             if let speedValue = values.speedValue {
-                parts.append("速度 \(speedValue.canonicalString)")
+                parts.append(LocalizedFormatting.format("format.set.speed", locale: locale, speedValue.canonicalString))
             }
             if let resistanceValue = values.resistanceValue {
-                parts.append("阻力 \(resistanceValue.canonicalString)")
+                parts.append(
+                    LocalizedFormatting.format("format.set.level", locale: locale, resistanceValue.canonicalString))
             }
             return parts.joined(separator: " · ")
         }

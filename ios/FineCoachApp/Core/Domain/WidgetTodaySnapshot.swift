@@ -56,6 +56,35 @@ public struct WidgetTodaySnapshot: Codable, Equatable, Sendable {
         displayState(at: now, calendar: calendar) == .classes ? entries.count : 0
     }
 
+    public func remainingText(at now: Date, calendar: Calendar, bundle: Bundle = .main) -> String {
+        Self.remainingText(count: remainingCount(at: now, calendar: calendar), bundle: bundle)
+    }
+
+    public static func remainingText(count: Int, bundle: Bundle = .main) -> String {
+        String(format: String(localized: "widget.today.remaining", bundle: bundle), count)
+    }
+
+    public static func emptyText(for state: DisplayState, bundle: Bundle = .main) -> String {
+        let key: String.LocalizationValue
+        switch state {
+        case .noClasses: key = "widget.today.empty"
+        case .allFinished: key = "widget.today.finished"
+        default: key = "widget.today.placeholder"
+        }
+        return String(localized: key, bundle: bundle)
+    }
+
+    public func nextText(at now: Date, calendar: Calendar, bundle: Bundle = .main) -> String {
+        let time: String
+        if let entry = nextEntry(at: now, calendar: calendar) {
+            let parts = calendar.dateComponents([.hour, .minute], from: entry.startAtUTC)
+            time = String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+        } else {
+            time = ""
+        }
+        return String(format: String(localized: "widget.today.nextTime", bundle: bundle), time)
+    }
+
     public func nextEntry(at now: Date, calendar: Calendar) -> Entry? {
         guard displayState(at: now, calendar: calendar) == .classes else { return nil }
         return entries.first { $0.startAtUTC >= now } ?? entries.first

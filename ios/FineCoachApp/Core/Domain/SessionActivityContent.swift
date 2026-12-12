@@ -29,15 +29,18 @@ public struct SessionActivityAttributes: ActivityAttributes, Sendable {
 
 /// Presentation depends only on the allowlisted content and an explicit instant.
 public enum SessionActivityContent {
-    public static func title(_ content: SessionActivityAttributes.ContentState) -> String {
-        content.exerciseName.isEmpty ? String(localized: "activity.session.generic") : content.exerciseName
+    public static func title(_ content: SessionActivityAttributes.ContentState, bundle: Bundle = .main) -> String {
+        content.exerciseName.isEmpty
+            ? String(localized: "activity.session.generic", bundle: bundle) : content.exerciseName
     }
 
     public static func isOverdue(_ content: SessionActivityAttributes.ContentState, now: Date) -> Bool {
         content.restEndsAt.map { $0 <= now } ?? false
     }
 
-    public static func secondaryText(_ content: SessionActivityAttributes.ContentState, now: Date) -> String? {
+    public static func secondaryText(
+        _ content: SessionActivityAttributes.ContentState, now: Date, bundle: Bundle = .main
+    ) -> String? {
         guard content.completedSetCount > 0 else { return nil }
         let key: String.LocalizationValue
         if content.restEndsAt == nil {
@@ -47,18 +50,32 @@ public enum SessionActivityContent {
         } else {
             key = "activity.session.resting"
         }
-        return String(format: String(localized: key), content.completedSetCount)
+        return countText(key, count: content.completedSetCount, bundle: bundle)
     }
 
-    public static var overdueLabel: String { String(localized: "activity.session.overdue") }
+    public static var overdueLabel: String { overdueText() }
 
-    public static func compactTrailingText(_ content: SessionActivityAttributes.ContentState, now: Date) -> String {
+    public static func overdueText(bundle: Bundle = .main) -> String {
+        String(localized: "activity.session.overdue", bundle: bundle)
+    }
+
+    public static func compactTrailingText(
+        _ content: SessionActivityAttributes.ContentState, now: Date, bundle: Bundle = .main
+    ) -> String {
         guard let end = content.restEndsAt else {
-            return String(format: String(localized: "activity.session.setCount"), content.completedSetCount)
+            return countText("activity.session.setCount", count: content.completedSetCount, bundle: bundle)
         }
         let overdue = end <= now
         let seconds = overdue ? Int(floor(now.timeIntervalSince(end))) : Int(ceil(end.timeIntervalSince(now)))
         return (overdue ? "+" : "") + String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
+    private static func countText(_ key: String.LocalizationValue, count: Int, bundle: Bundle) -> String {
+        // Explicit localization bundles must also select that language's plural rules.
+        let locale =
+            bundle.bundleURL.pathExtension == "lproj"
+            ? Locale(identifier: bundle.bundleURL.deletingPathExtension().lastPathComponent) : .current
+        return String(format: String(localized: key, bundle: bundle), locale: locale, Int64(count))
     }
 
     public static func url(sessionID: String) -> URL? {

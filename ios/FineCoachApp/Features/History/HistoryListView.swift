@@ -222,11 +222,8 @@ final class HistoryListViewModel: ObservableObject {
 
 enum HistoryPresentation {
     /// "9月25日 周四"
-    static func day(_ instant: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日 EEE"
-        return formatter.string(from: instant)
+    static func day(_ instant: Date, locale: Locale = .current) -> String {
+        DateTextFormatting.dayWithWeekday(instant, chineseSeparator: " ", locale: locale)
     }
 
     /// "大腿、臀 · 12 组 · 58 分钟"
@@ -295,7 +292,7 @@ enum HistoryPresentation {
     ) -> HistoryListViewModel.PersonalBestRow? {
         guard let records else { return nil }
         func dayOf(_ sessionID: StableUUID) -> String? {
-            completedAt[sessionID].map(PackageDetailPresentation.day)
+            completedAt[sessionID].map { PackageDetailPresentation.day($0) }
         }
         if let best = records.mostRepsAtWeight {
             return .init(

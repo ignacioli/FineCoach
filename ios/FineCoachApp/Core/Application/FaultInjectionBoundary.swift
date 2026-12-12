@@ -15,7 +15,7 @@
         case injected(FaultInjectionPoint)
 
         public var errorDescription: String? {
-            "测试故障已注入。"
+            String(localized: "error.faultInjectionBoundary.injected")
         }
     }
 

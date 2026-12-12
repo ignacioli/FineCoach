@@ -110,11 +110,8 @@ enum PackageDetailPresentation {
     }
 
     /// "9月1日" in the device's time zone.
-    static func day(_ instant: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日"
-        return formatter.string(from: instant)
+    static func day(_ instant: Date, locale: Locale = .current) -> String {
+        DateTextFormatting.string(from: instant, style: .monthDay, locale: locale)
     }
 
     /// "2026年12月31日", or "长期有效" without an end date.
@@ -122,7 +119,7 @@ enum PackageDetailPresentation {
         guard let end = package.endDate else {
             return String(localized: "packageDetail.noEndDate")
         }
-        return "\(end.year)年\(end.month)月\(end.day)日"
+        return DateTextFormatting.string(from: end, style: .fullDate)
     }
 }
 

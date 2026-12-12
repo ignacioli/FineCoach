@@ -530,12 +530,16 @@ struct FCListSelectionCircle: View {
 
     #Preview("List rows") {
         VStack(spacing: 0) {
-            FCListRow(title: "学员资料", showsDisclosure: true) {}
-            FCListRowDivider()
-            FCListRow(title: "上次训练", subtitle: "深蹲 5×5，感觉不错。\n下次加重 2.5 kg，注意左膝。", note: "3 天前", action: {})
+            FCListRow(title: String(localized: "designSystem.listRow.sampleProfile"), showsDisclosure: true) {}
             FCListRowDivider()
             FCListRow(
-                title: "杠铃卧推", leading: .equipmentSlot(.barbell), note: "12 次",
+                title: String(localized: "designSystem.listRow.sampleLastSession"),
+                subtitle: "深蹲 5×5，感觉不错。\n下次加重 2.5 kg，注意左膝。",
+                note: String(localized: "designSystem.listRow.sampleDaysAgo"), action: {})
+            FCListRowDivider()
+            FCListRow(
+                title: "杠铃卧推", leading: .equipmentSlot(.barbell),
+                note: String(localized: "designSystem.listRow.sampleReps"),
                 isSelected: true, toggle: {}
             )
             FCListRowDivider()
@@ -544,23 +548,30 @@ struct FCListSelectionCircle: View {
                 isSelected: false, toggle: {}
             )
             FCListRowDivider()
-            FCListRow.unavailable(title: "身体数据", reason: "档案未包含")
+            FCListRow.unavailable(
+                title: String(localized: "archive.export.group.bodyData"),
+                reason: String(localized: "archive.viewer.home.notIncluded"))
         }
     }
 
     #Preview("Group rows") {
         VStack(spacing: 0) {
             FCListGroupRow(
-                title: "胸", note: "3 个动作", childSelections: [true, false, true], isExpanded: true,
+                title: String(localized: "bodyPart.chest"),
+                note: String(localized: "designSystem.listRow.sampleThreeExercises"),
+                childSelections: [true, false, true], isExpanded: true,
                 onToggleSelection: {}, onToggleExpansion: {}
             )
             FCListRow(title: "杠铃卧推", isIndented: true, isSelected: true, toggle: {})
             FCListGroupRow(
-                title: "背", note: "2 个动作", childSelections: [true, true], isExpanded: false,
+                title: String(localized: "bodyPart.back"),
+                note: String(localized: "designSystem.listRow.sampleTwoExercises"), childSelections: [true, true],
+                isExpanded: false,
                 onToggleSelection: {}, onToggleExpansion: {}
             )
             FCListGroupRow(
-                title: "腿", childSelections: [false, false], isExpanded: false,
+                title: String(localized: "designSystem.listRow.sampleLegs"), childSelections: [false, false],
+                isExpanded: false,
                 onToggleSelection: {}, onToggleExpansion: {}
             )
         }

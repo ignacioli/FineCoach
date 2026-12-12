@@ -114,12 +114,12 @@ enum ArchiveExportPresentation {
 
     // MARK: Dates
 
-    static func fullDate(_ date: LocalDate) -> String {
-        String(format: String(localized: "archive.export.date.full"), date.year, date.month, date.day)
+    static func fullDate(_ date: LocalDate, locale: Locale = .current) -> String {
+        DateTextFormatting.string(from: date, style: .fullDate, locale: locale)
     }
 
-    static func monthDay(_ date: LocalDate) -> String {
-        String(format: String(localized: "archive.export.date.monthDay"), date.month, date.day)
+    static func monthDay(_ date: LocalDate, locale: Locale = .current) -> String {
+        DateTextFormatting.string(from: date, style: .monthDay, locale: locale)
     }
 
     /// 「2026年3月2日 – 9月25日」: the end drops the year when it matches the start.

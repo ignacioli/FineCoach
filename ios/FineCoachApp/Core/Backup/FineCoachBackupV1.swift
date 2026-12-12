@@ -18,17 +18,17 @@ public enum BackupError: Error, Equatable, LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .invalidHeader, .unsupportedVersion:
-            return "备份文件无法读取。"
+            return String(localized: "error.fineCoachBackupV1.unreadable")
         case .incompatiblePayloadVersion:
-            return "该备份来自旧版本，无法恢复。"
+            return String(localized: "error.fineCoachBackupV1.legacy")
         case .authenticationFailed:
-            return "口令不正确，或备份文件已损坏。"
+            return String(localized: "error.fineCoachBackupV1.authentication")
         case .limitExceeded:
-            return "本地空间或文件大小超出上限。"
+            return String(localized: "error.fineCoachBackupV1.sizeLimit")
         case .invalidPassword:
-            return "口令至少需要 8 个字符。"
+            return String(localized: "error.fineCoachBackupV1.passphrase")
         case .invalidState:
-            return "当前无法完成备份或恢复。"
+            return String(localized: "error.fineCoachBackupV1.unavailable")
         }
     }
 }

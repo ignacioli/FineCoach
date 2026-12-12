@@ -51,7 +51,7 @@ public struct FCUndoRow: View {
 
 #if DEBUG
     #Preview("Undo row") {
-        FCUndoRow(message: "第 1 组已删除", onUndo: {})
+        FCUndoRow(message: String(localized: "designSystem.undoRow.sampleDeletedSet"), onUndo: {})
             .padding(.horizontal, FCPrimitives.space4)
     }
 #endif

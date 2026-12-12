@@ -6,6 +6,14 @@ public struct FCSetRow: View {
         case pending = "待完成"
         case completed = "已完成"
 
+        var displayName: String {
+            switch self {
+            case .draft: return String(localized: "designSystem.setRow.state.draft")
+            case .pending: return String(localized: "designSystem.setRow.state.pending")
+            case .completed: return String(localized: "designSystem.setRow.state.completed")
+            }
+        }
+
         /// Draft and pending sets are not yet recorded and can still be
         /// confirmed directly from the row (M1-A fix: explicit per-row
         /// addressing instead of implicitly operating on the last set).
@@ -127,7 +135,7 @@ public struct FCSetRow: View {
             if let onUndo {
                 FCLinkButton(title: String(localized: "session.action.undo"), action: onUndo)
             } else {
-                Text(state.rawValue)
+                Text(verbatim: state.displayName)
                     .fcFont(.callout, weight: .regular)
                     .foregroundStyle(FCSemanticColors.textSecondary)
             }
@@ -161,7 +169,7 @@ public struct FCSetRow: View {
     }
 
     private var accessibilityText: String {
-        [title, value, isNewRecord ? String(localized: "session.set.newRecord") : nil, state.rawValue]
+        [title, value, isNewRecord ? String(localized: "session.set.newRecord") : nil, state.displayName]
             .compactMap { $0 }.joined(separator: "，")
     }
 
@@ -264,8 +272,11 @@ public struct FCSetRow: View {
 #if DEBUG
     #Preview {
         VStack {
-            FCSetRow(title: "第 1 组", value: "80 kg × 5", state: .pending)
-            FCSetRow(title: "第 2 组", value: "82.5 kg × 5", state: .completed, isNewRecord: true)
+            FCSetRow(
+                title: String(localized: "designSystem.setRow.sampleFirstTitle"), value: "80 kg × 5", state: .pending)
+            FCSetRow(
+                title: String(localized: "designSystem.setRow.sampleSecondTitle"), value: "82.5 kg × 5",
+                state: .completed, isNewRecord: true)
         }
     }
 #endif

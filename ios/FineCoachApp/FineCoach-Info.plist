@@ -14,7 +14,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>精练教练备份</string>
+			<string>FineCoach Backup</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
@@ -26,7 +26,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>精练个人训练档案</string>
+			<string>FineCoach Training Archive</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -45,7 +45,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>精练个人训练档案</string>
+			<string>FineCoach Training Archive</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.finecoach.archive</string>
 			<key>UTTypeTagSpecification</key>
@@ -62,7 +62,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>精练教练备份</string>
+			<string>FineCoach Backup</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.finecoach.backup</string>
 			<key>UTTypeTagSpecification</key>
@@ -82,7 +82,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>精练教练备份</string>
+			<string>FineCoach Backup</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.finecoach.backup</string>
 			<key>UTTypeTagSpecification</key>
