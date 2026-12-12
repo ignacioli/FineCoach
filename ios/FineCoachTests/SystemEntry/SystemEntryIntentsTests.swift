@@ -75,7 +75,19 @@ final class SystemEntryIntentsTests: XCTestCase {
                 as? [String: Any])
         let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
         XCTAssertEqual(
-            Set(strings.keys), ["${applicationName} 今日", "${applicationName} 开始训练", "${applicationName} 继续训练"])
+            Set(strings.keys),
+            ["${applicationName} Today", "${applicationName} Start Session", "${applicationName} Resume Session"])
+        for (key, expectedChinese) in [
+            ("${applicationName} Today", "${applicationName} 今日"),
+            ("${applicationName} Start Session", "${applicationName} 开始训练"),
+            ("${applicationName} Resume Session", "${applicationName} 继续训练"),
+        ] {
+            let entry = try XCTUnwrap(strings[key] as? [String: Any])
+            let localizations = try XCTUnwrap(entry["localizations"] as? [String: Any])
+            let chinese = try XCTUnwrap(localizations["zh-Hans"] as? [String: Any])
+            let stringUnit = try XCTUnwrap(chinese["stringUnit"] as? [String: Any])
+            XCTAssertEqual(stringUnit["value"] as? String, expectedChinese)
+        }
     }
 
     #if DEBUG

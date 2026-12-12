@@ -9,11 +9,11 @@ public enum StoreGenerationError: Error, Equatable, LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .metadataMissing:
-            return "本地存储代次元数据缺失。"
+            return String(localized: "error.storeGeneration.missing")
         case .metadataMismatch, .pointerMismatch:
-            return "本地存储代次不一致。"
+            return String(localized: "error.storeGeneration.mismatch")
         case .invalidGeneration:
-            return "本地存储代次无效。"
+            return String(localized: "error.storeGeneration.invalid")
         }
     }
 }

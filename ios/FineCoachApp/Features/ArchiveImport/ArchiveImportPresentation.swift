@@ -37,7 +37,7 @@ enum ArchiveImportPresentation {
 
     /// 「个人训练档案 · 9月25日」 for a file named `FineCoach-档案-YYYYMMDD-HHmm.fcarchive`
     /// (contract §1: the name carries only the time). Any other name is shown as it is.
-    static func fileDisplayName(_ url: URL) -> String {
+    static func fileDisplayName(_ url: URL, locale: Locale = .current) -> String {
         let name = url.lastPathComponent
         if let range = name.range(of: #"-(\d{4})(\d{2})(\d{2})-\d{4}"#, options: .regularExpression) {
             let digits = name[range].filter(\.isNumber)
@@ -45,18 +45,20 @@ enum ArchiveImportPresentation {
                 let day = Int(digits.dropFirst(6).prefix(2)),
                 (1...12).contains(month), (1...31).contains(day)
             {
-                return String(format: String(localized: "archive.import.file.nameFormat"), month, day)
+                if let year = Int(digits.prefix(4)), let date = try? LocalDate(year: year, month: month, day: day) {
+                    return LocalizedFormatting.format(
+                        "archive.import.file.dateNameFormat", locale: locale,
+                        DateTextFormatting.string(from: date, style: .monthDay, locale: locale))
+                }
+                return LocalizedFormatting.format("archive.import.file.nameFormat", locale: locale, month, day)
             }
         }
         return name
     }
 
     /// 「2026年9月25日 18:30」 in the device's time zone.
-    static func snapshotTime(_ instant: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy年M月d日 HH:mm"
-        return formatter.string(from: instant)
+    static func snapshotTime(_ instant: Date, locale: Locale = .current) -> String {
+        DateTextFormatting.string(from: instant, style: .timestamp, locale: locale)
     }
 
     /// 「9月25日」 of the snapshot instant in the device's time zone.

@@ -23,39 +23,39 @@ public enum DomainError: Error, Equatable, LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .emptyText:
-            return "内容不能为空。"
+            return String(localized: "error.domainError.emptyText")
         case .textTooLong:
-            return "内容过长，无法保存。"
+            return String(localized: "error.domainError.textTooLong")
         case .invalidDecimal, .invalidNumber:
-            return "不是有效数字。"
+            return String(localized: "error.domainError.invalidNumber")
         case .invalidUnit:
-            return "单位不受支持。"
+            return String(localized: "error.domainError.invalidUnit")
         case .invalidMode:
-            return "记录模式不受支持。"
+            return String(localized: "error.domainError.invalidMode")
         case .invalidState:
-            return "当前状态不允许此操作。"
+            return String(localized: "error.domainError.invalidState")
         case .invalidIdentifier:
-            return "标识无效。"
+            return String(localized: "error.domainError.invalidIdentifier")
         case .conflict:
-            return "内容与已有记录冲突。"
+            return String(localized: "error.domainError.conflict")
         case .notFound:
-            return "记录不存在。"
+            return String(localized: "error.domainError.notFound")
         case .staleRevision:
-            return "记录已更新，再试一次。"
+            return String(localized: "error.domainError.staleRevision")
         case .protectedDataUnavailable:
-            return "受保护数据暂不可用。"
+            return String(localized: "error.domainError.protectedData")
         case .persistenceFailed:
-            return "本地保存没有成功，再试一次。"
+            return String(localized: "error.domainError.persistence")
         case .randomSourceFailed:
-            return "安全随机源不可用。"
+            return String(localized: "error.domainError.randomSource")
         case .invalidFileOperation:
-            return "本地文件处理没有完成。"
+            return String(localized: "error.domainError.fileOperation")
         case .incompatibleInput:
-            return "输入内容不兼容。"
+            return String(localized: "error.domainError.incompatible")
         case .recurrenceLimitExceeded:
-            return "周期安排超过可物化上限（最多 366 次）。"
+            return String(localized: "error.domainError.recurrenceLimit")
         case .overlapConflict:
-            return "与已有安排时间冲突。"
+            return String(localized: "error.domainError.overlap")
         }
     }
 }

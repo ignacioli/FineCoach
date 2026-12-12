@@ -149,11 +149,8 @@ enum StudentListPresentation {
         return String(format: String(localized: "student.list.trainingBarFormat"), summary.studentDisplayName, minutes)
     }
 
-    static func monthDay(_ instant: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日"
-        return formatter.string(from: instant)
+    static func monthDay(_ instant: Date, locale: Locale = .current) -> String {
+        DateTextFormatting.string(from: instant, style: .monthDay, locale: locale)
     }
 }
 

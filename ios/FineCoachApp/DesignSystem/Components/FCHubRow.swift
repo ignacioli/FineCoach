@@ -166,37 +166,37 @@ public struct FCHubRow: View {
             FCListRowDivider()
             FCHubRow(
                 icon: .equipment(.barbell),
-                title: "动作库",
-                subtitle: .text("内置 120 · 自建 3"),
+                title: String(localized: "exercise.library.entry"),
+                subtitle: .text(String(localized: "designSystem.hubRow.sampleExerciseCounts")),
                 mode: .action {}
             )
             FCListRowDivider()
             FCHubRow(
                 icon: .symbol("list.bullet.rectangle"),
-                title: "训练模板",
-                trailing: .note("24 次"),
+                title: String(localized: "resourceHub.templates"),
+                trailing: .note(String(localized: "designSystem.hubRow.sampleUseCount")),
                 mode: .action {}
             )
             FCListRowDivider()
             FCHubRow(
                 icon: .symbol("bell"),
-                title: "通知",
+                title: String(localized: "settings.notifications"),
                 subtitle: .status(.permissionDenied),
-                trailing: .actionText("前往设置"),
+                trailing: .actionText(String(localized: "settings.notifications.openSettings")),
                 mode: .action {}
             )
             FCListRowDivider()
             FCHubRow(
                 icon: .symbol("info.circle"),
-                title: "关于",
-                subtitle: .text("版本 1.0 (1)"),
+                title: String(localized: "settings.about"),
+                subtitle: .text(String(localized: "designSystem.hubRow.sampleVersion")),
                 mode: .informational
             )
             FCListRowDivider()
             FCHubRow(
                 icon: .symbol("chart.xyaxis.line"),
-                title: "训练趋势",
-                mode: .unavailable(reason: "档案未包含")
+                title: String(localized: "student.detail.trends"),
+                mode: .unavailable(reason: String(localized: "archive.viewer.home.notIncluded"))
             )
             FCListRowDivider()
         }

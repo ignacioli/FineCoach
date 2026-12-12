@@ -153,29 +153,32 @@ public struct FCPageHeader: View {
 
 #if DEBUG
     #Preview("Back + title") {
-        FCPageHeader(title: "导出个人训练档案", subtitle: "王小明", back: .init())
+        FCPageHeader(title: String(localized: "archive.export.selection.title"), subtitle: "王小明", back: .init())
             .padding(FCPrimitives.space4)
     }
 
     #Preview("Title only") {
-        FCPageHeader(title: "资料库")
+        FCPageHeader(title: String(localized: "resourceHub.title"))
             .padding(FCPrimitives.space4)
     }
 
     #Preview("Subtitle") {
-        FCPageHeader(title: "备份与恢复", subtitle: "在这台设备上创建或恢复加密备份")
-            .padding(FCPrimitives.space4)
+        FCPageHeader(
+            title: String(localized: "backup.title"),
+            subtitle: String(localized: "designSystem.pageHeader.sampleBackupSubtitle")
+        )
+        .padding(FCPrimitives.space4)
     }
 
     #Preview("Trailing action") {
         VStack(spacing: FCPrimitives.space6) {
             FCPageHeader(
                 title: "李明",
-                trailingAction: .init(title: "编辑资料") {}
+                trailingAction: .init(title: String(localized: "student.detail.edit")) {}
             )
             FCPageHeader(
                 title: "李明",
-                trailingAction: .init(title: "编辑资料", isEnabled: false) {}
+                trailingAction: .init(title: String(localized: "student.detail.edit"), isEnabled: false) {}
             )
         }
         .padding(FCPrimitives.space4)
@@ -183,9 +186,9 @@ public struct FCPageHeader: View {
 
     #Preview("Long title") {
         FCPageHeader(
-            title: "一个非常非常长的学员名称用来检查标题换行而不是截断或者与尾部操作重叠",
-            subtitle: "副标题同样很长，需要随动态字体换行显示，不能被截断，也不能与上面的标题发生重叠。",
-            trailingAction: .init(title: "编辑资料") {}
+            title: String(localized: "designSystem.pageHeader.sampleLongTitle"),
+            subtitle: String(localized: "designSystem.pageHeader.sampleLongSubtitle"),
+            trailingAction: .init(title: String(localized: "student.detail.edit")) {}
         )
         .padding(FCPrimitives.space4)
     }

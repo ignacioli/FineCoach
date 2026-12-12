@@ -96,12 +96,12 @@ enum RestEndNotification {
         return "\(identifier).\(sessionID.rawValue.uuidString.lowercased())"
     }
 
-    static func body(exerciseName: String?) -> String {
+    static func body(exerciseName: String?, bundle: Bundle = .main) -> String {
         guard let exerciseName, !exerciseName.isEmpty else {
-            return String(localized: "session.rest.notificationBody")
+            return String(localized: "session.rest.notificationBody", bundle: bundle)
         }
         return String(
-            format: String(localized: "session.rest.notificationBodyExercise"),
+            format: String(localized: "session.rest.notificationBodyExercise", bundle: bundle),
             exerciseName
         )
     }
@@ -121,7 +121,8 @@ enum RestEndNotification {
         now: Date,
         sessionID: StableUUID? = nil,
         studentID: StableUUID? = nil,
-        exerciseName: String? = nil
+        exerciseName: String? = nil,
+        bundle: Bundle = .main
     ) -> Plan {
         let identifier = notificationIdentifier(for: sessionID)
         guard let endsAt, endsAt > now else {
@@ -136,8 +137,8 @@ enum RestEndNotification {
         return .schedule(
             NotificationRequestDescriptor(
                 identifier: identifier,
-                title: String(localized: "session.rest.notificationTitle"),
-                body: body(exerciseName: exerciseName),
+                title: String(localized: "session.rest.notificationTitle", bundle: bundle),
+                body: body(exerciseName: exerciseName, bundle: bundle),
                 fireDate: endsAt,
                 userInfo: userInfo,
                 threadIdentifier: sessionID == nil ? nil : identifier

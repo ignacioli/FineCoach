@@ -57,7 +57,8 @@ public enum BuiltInBodyMetric: String, CaseIterable, Sendable {
         allCases.first { $0.id == id }
     }
 
-    public var displayName: String {
+    /// Stable names for persisted definitions and backup payloads.
+    private var canonicalName: String {
         switch self {
         case .height: return "身高"
         case .weight: return "体重"
@@ -67,6 +68,19 @@ public enum BuiltInBodyMetric: String, CaseIterable, Sendable {
         case .hip: return "臀围"
         case .upperArm: return "上臂围"
         case .thigh: return "大腿围"
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .height: return String(localized: "bodyMetric.builtIn.height")
+        case .weight: return String(localized: "bodyMetric.builtIn.weight")
+        case .bodyFatPercent: return String(localized: "bodyMetric.builtIn.bodyFatPercent")
+        case .chest: return String(localized: "bodyMetric.builtIn.chest")
+        case .waist: return String(localized: "bodyMetric.builtIn.waist")
+        case .hip: return String(localized: "bodyMetric.builtIn.hip")
+        case .upperArm: return String(localized: "bodyMetric.builtIn.upperArm")
+        case .thigh: return String(localized: "bodyMetric.builtIn.thigh")
         }
     }
 
@@ -96,7 +110,7 @@ public enum BuiltInBodyMetric: String, CaseIterable, Sendable {
             id: id,
             studentID: nil,
             kind: .builtIn,
-            name: displayName,
+            name: canonicalName,
             unitRuleKind: unitRuleKind,
             currentUnit: canonicalUnit,
             lifecycle: .active,
@@ -134,6 +148,13 @@ public struct BodyMetricDefinition: Hashable, Codable, Sendable, Identifiable {
     public let updatedAtUTC: Date
 
     public var normalizedName: String { name.value }
+
+    public var displayName: String {
+        if kind == .builtIn, let builtIn = BuiltInBodyMetric.matching(id: id) {
+            return builtIn.displayName
+        }
+        return name.value
+    }
 
     public init(
         id: StableUUID,

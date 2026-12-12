@@ -292,7 +292,7 @@ struct BodyDataListView: View {
             path.append(
                 .bodyMeasurementEntry(studentID: viewModel.studentID.rawValue, metricID: metric.id.rawValue))
         } label: {
-            BodyMetricValueRow(name: metric.name.value, value: display.value, unit: display.unit)
+            BodyMetricValueRow(name: metric.displayName, value: display.value, unit: display.unit)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

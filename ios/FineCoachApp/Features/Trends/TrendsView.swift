@@ -386,7 +386,9 @@ struct TrendsView: View {
         case .weightReps:
             return point.maxWeight.map { "\($0.canonicalString) kg" } ?? "-"
         case .reps:
-            return point.bestReps.map { "\($0.canonicalString) 次" } ?? "-"
+            return point.bestReps.map {
+                TrainingSetDisplayFormatting.repetitions($0.canonicalString)
+            } ?? "-"
         case .duration:
             guard let duration = point.bestDurationSeconds else { return "-" }
             return DurationTextParser.formatForEditing(secondsText: duration.canonicalString)
@@ -475,7 +477,7 @@ enum TrendMetric: String, CaseIterable, Identifiable {
     var unit: String {
         switch self {
         case .weight, .volume, .estimatedOneRepMax: return "kg"
-        case .reps: return "次"
+        case .reps: return String(localized: "trends.reps.unit")
         }
     }
 

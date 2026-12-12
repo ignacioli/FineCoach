@@ -415,7 +415,8 @@ public final class AppEnvironment: ObservableObject {
         self.injectedWidgetSnapshotPublisher = nil
         self.sessionActivityController = NoopSessionActivityController()
         self.notificationCenter = SystemNotificationAdapter()
-        self.startupErrorDescription = (failure as? LocalizedError)?.errorDescription ?? "本地存储暂不可用。"
+        self.startupErrorDescription =
+            (failure as? LocalizedError)?.errorDescription ?? String(localized: "storage.unavailable.message")
         self.catalogUnavailableMessage = nil
     }
 

@@ -6,7 +6,39 @@ import XCTest
 @testable import FineCoach
 
 final class S5SharedVectorTests: XCTestCase {
+    func testEnglishSystemEntryResourcesAndPlurals() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj"))
+        let bundle = try XCTUnwrap(Bundle(path: path))
+        func text(_ key: String, _ count: Int64) -> String {
+            String(
+                format: bundle.localizedString(forKey: key, value: nil, table: nil),
+                locale: Locale(identifier: "en_US"), count)
+        }
+        XCTAssertEqual(text("activity.session.completed", 0), "0 sets completed")
+        XCTAssertEqual(text("activity.session.completed", 1), "1 set completed")
+        XCTAssertEqual(text("activity.session.completed", 12), "12 sets completed")
+        XCTAssertEqual(text("activity.session.setCount", 1), "1 set")
+        XCTAssertEqual(text("activity.session.setCount", 12), "12 sets")
+        XCTAssertEqual(text("insights.package.balance", 1), "1 credit left")
+        XCTAssertEqual(text("insights.package.balance", 8), "8 credits left")
+        XCTAssertEqual(text("widget.today.remaining", 2), "2 left today")
+        XCTAssertEqual(bundle.localizedString(forKey: "widget.today.title", value: nil, table: nil), "Today's Schedule")
+        XCTAssertEqual(
+            bundle.localizedString(forKey: "widget.today.empty", value: nil, table: nil), "No sessions today")
+        XCTAssertEqual(
+            String(
+                format: bundle.localizedString(
+                    forKey: "archive.export.group.trainingContent.note", value: nil, table: nil),
+                locale: Locale(identifier: "en_US"), Int64(1), Int64(2)),
+            "1 session · 2 items")
+        let metric = try BuiltInBodyMetric.height.makeDefinition(now: Date(timeIntervalSince1970: 0))
+        XCTAssertEqual(metric.name.value, "身高")
+        XCTAssertEqual(metric.id, BuiltInBodyMetric.height.id)
+    }
+
     func testActivity() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "zh-Hans", ofType: "lproj"))
+        let bundle = try XCTUnwrap(Bundle(path: path))
         let manifestURL = VectorFiles.root.appendingPathComponent("s5-manifest.json")
         let manifest = try VectorFiles.decoded(manifestURL)
         let entries = try XCTUnwrap(manifest["vectors"] as? [[String: Any]])
@@ -16,7 +48,9 @@ final class S5SharedVectorTests: XCTestCase {
         XCTAssertEqual(Set(entries.compactMap { $0["id"] as? String }).count, 17)
         for entry in entries {
             let file = VectorFiles.root.appendingPathComponent(try XCTUnwrap(entry["path"] as? String))
-            XCTAssertTrue(file.standardizedFileURL.path.hasPrefix(VectorFiles.root.appendingPathComponent("s5").standardizedFileURL.path + "/"))
+            XCTAssertTrue(
+                file.standardizedFileURL.path.hasPrefix(
+                    VectorFiles.root.appendingPathComponent("s5").standardizedFileURL.path + "/"))
             XCTAssertEqual(try digest(file), entry["sha256"] as? String)
             let root = try VectorFiles.decoded(file)
             XCTAssertEqual(root["id"] as? String, entry["id"] as? String)
@@ -38,20 +72,28 @@ final class S5SharedVectorTests: XCTestCase {
                         names[id] = row["name"]
                         let date = try XCTUnwrap(row["date"]).split(separator: "-").compactMap { Int($0) }
                         let time = try XCTUnwrap(row["time"]).split(separator: ":").compactMap { Int($0) }
-                        return try Appointment(id: id, studentID: id, seriesID: nil,
+                        return try Appointment(
+                            id: id, studentID: id, seriesID: nil,
                             date: LocalDate(year: date[0], month: date[1], day: date[2]),
                             startTime: LocalTime(hour: time[0], minute: time[1]),
                             status: XCTUnwrap(AppointmentStatus(rawValue: XCTUnwrap(row["status"]))),
                             createdAtUTC: now, updatedAtUTC: now)
                     }
-                    let p = WidgetTodaySnapshot.build(appointments: appointments, studentDisplayName: { names[$0] ?? "" }, now: now, calendar: calendar)
+                    let p = WidgetTodaySnapshot.build(
+                        appointments: appointments, studentDisplayName: { names[$0] ?? "" }, now: now,
+                        calendar: calendar)
                     let formatter = ISO8601DateFormatter()
-                    return ["state": String(describing: p.displayState(at: now, calendar: calendar)),
+                    return [
+                        "state": String(describing: p.displayState(at: now, calendar: calendar)),
                         "remaining": p.remainingCount(at: now, calendar: calendar),
-                        "next": p.nextEntry(at: now, calendar: calendar)?.appointmentID.lowercased() as Any? ?? NSNull(),
+                        "next": p.nextEntry(at: now, calendar: calendar)?.appointmentID.lowercased() as Any?
+                            ?? NSNull(),
                         "medium": p.mediumEntries(at: now, calendar: calendar).map { $0.appointmentID.lowercased() },
                         "finished": p.finishedCount,
-                        "timeline": WidgetTodaySnapshot.timelineDates(snapshot: p, now: now, calendar: calendar).map { formatter.string(from: $0) }]
+                        "timeline": WidgetTodaySnapshot.timelineDates(snapshot: p, now: now, calendar: calendar).map {
+                            formatter.string(from: $0)
+                        },
+                    ]
                 }
                 XCTAssertEqual(op, "s5.activity")
 
@@ -62,15 +104,19 @@ final class S5SharedVectorTests: XCTestCase {
                     exerciseName: exercise, completedSetCount: count, restEndsAt: end)
                 let overdue = SessionActivityContent.isOverdue(content, now: now)
                 // AD-06 adapts the iOS compact timer to Android's system chronometer.
-                let chip: String? = overdue ? SessionActivityContent.overdueLabel
-                    : (end != nil || count == 0 ? nil : SessionActivityContent.compactTrailingText(content, now: now))
+                let chip: String? =
+                    overdue
+                    ? SessionActivityContent.overdueText(bundle: bundle)
+                    : (end != nil || count == 0
+                        ? nil : SessionActivityContent.compactTrailingText(content, now: now, bundle: bundle))
                 return [
-                    "title": SessionActivityContent.title(content),
-                    "secondary": SessionActivityContent.secondaryText(content, now: now) as Any? ?? NSNull(),
+                    "title": SessionActivityContent.title(content, bundle: bundle),
+                    "secondary": SessionActivityContent.secondaryText(content, now: now, bundle: bundle) as Any?
+                        ?? NSNull(),
                     "overdue": overdue,
-                    "compact": SessionActivityContent.compactTrailingText(content, now: now),
+                    "compact": SessionActivityContent.compactTrailingText(content, now: now, bundle: bundle),
                     "chip": chip as Any? ?? NSNull(),
-                    "restBody": RestEndNotification.body(exerciseName: exercise),
+                    "restBody": RestEndNotification.body(exerciseName: exercise, bundle: bundle),
                 ] as [String: Any]
             }
             try VectorFiles.report(file)

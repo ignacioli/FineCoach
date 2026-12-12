@@ -507,14 +507,7 @@ struct TodayView: View {
 }
 
 enum TodayDatePresentation {
-    static func longDay(_ date: LocalDate) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "zh_CN")
-        let instant = date.startOfDay(calendar: calendar)
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日 · EEE"
-        return formatter.string(from: instant)
+    static func longDay(_ date: LocalDate, locale: Locale = .current) -> String {
+        DateTextFormatting.dayWithWeekday(date, locale: locale)
     }
 }

@@ -491,7 +491,7 @@ struct BodyMeasurementEntryView: View {
 
     private var pageHeader: some View {
         FCPageHeader(
-            title: viewModel.metric?.name.value ?? String(localized: "bodyMeasurementEntry.title"), back: .init())
+            title: viewModel.metric?.displayName ?? String(localized: "bodyMeasurementEntry.title"), back: .init())
     }
 
     private var historyList: some View {

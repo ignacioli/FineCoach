@@ -196,16 +196,16 @@ public enum ShareReportPolicy {
             lines.append(formattedDay(date))
         }
         if let duration = dto.durationSeconds {
-            lines.append("时长 \(duration.canonicalString)")
+            lines.append(String(format: String(localized: "share.preview.duration"), duration.canonicalString))
         }
         if let focus = dto.trainingFocus, !focus.isEmpty {
-            lines.append("训练重点 \(focus)")
+            lines.append(String(format: String(localized: "share.preview.focus"), focus))
         }
         if let summary = dto.studentFacingSummary, !summary.isEmpty {
-            lines.append("课后总结 \(summary)")
+            lines.append(String(format: String(localized: "share.preview.summary"), summary))
         }
         if let volume = dto.trainingVolume {
-            lines.append("训练容量 \(volume.canonicalString) kg")
+            lines.append(String(format: String(localized: "share.preview.volume"), volume.canonicalString))
         }
         for exercise in dto.exercises {
             lines.append(exercise.displayName)
@@ -214,20 +214,19 @@ public enum ShareReportPolicy {
             }
         }
         if lines.isEmpty {
-            lines.append("训练报告")
+            lines.append(String(localized: "share.preview.fallback"))
         }
         return lines
     }
 
     private static func setLine(_ trainingSet: ShareReportSetDTO) -> String {
-        "组\(trainingSet.orderIndex + 1) " + TrainingSetDisplayFormatting.summary(for: trainingSet)
+        String(format: String(localized: "share.preview.setPrefix"), trainingSet.orderIndex + 1)
+            + TrainingSetDisplayFormatting.summary(for: trainingSet)
     }
 
     private static func formattedDay(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return DateTextFormatting.string(from: date, style: .reportDay, calendar: calendar)
     }
 }

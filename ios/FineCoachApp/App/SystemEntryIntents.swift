@@ -42,13 +42,13 @@ struct ContinueTrainingIntent: AppIntent {
 struct FineCoachShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
-            intent: TodayIntent(), phrases: ["\(.applicationName) 今日"],
+            intent: TodayIntent(), phrases: ["\(.applicationName) Today"],
             shortTitle: "shortcut.today.title", systemImageName: "calendar")
         AppShortcut(
-            intent: StartTrainingIntent(), phrases: ["\(.applicationName) 开始训练"],
+            intent: StartTrainingIntent(), phrases: ["\(.applicationName) Start Session"],
             shortTitle: "shortcut.startTraining.title", systemImageName: "figure.strengthtraining.traditional")
         AppShortcut(
-            intent: ContinueTrainingIntent(), phrases: ["\(.applicationName) 继续训练"],
+            intent: ContinueTrainingIntent(), phrases: ["\(.applicationName) Resume Session"],
             shortTitle: "shortcut.continueTraining.title", systemImageName: "play.circle")
     }
 }
