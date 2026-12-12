@@ -1,6 +1,9 @@
 package com.ignacioli.finecoach.storage.backup
 
 import com.ignacioli.finecoach.core.interop.canonical.*
+import com.ignacioli.finecoach.core.domain.body.BodyMetricKind
+import com.ignacioli.finecoach.core.domain.body.BodyMetricLifecycle
+import com.ignacioli.finecoach.core.domain.body.BuiltInBodyMetric
 import com.ignacioli.finecoach.core.interop.fcbk.*
 import com.ignacioli.finecoach.storage.FineCoachDatabase
 import java.time.Instant
@@ -118,6 +121,14 @@ object BackupInventoryMapper {
                 active.forEach { row -> if(table == "sessions") rows.getValue("active_session_pointers").add(mapOf("key" to row["studentID"], "sessionID" to row["id"]))
                     else rows.getValue("active_package_claims").add(mapOf("studentID" to row["studentID"], "packageID" to row["id"])) }
             }
+            // Built-in metrics are never exported (iOS rejects them), yet measurements reference them. Re-seed any
+            // missing built-in row so references resolve and restored stores carry the same rows as a fresh install.
+            val metrics = rows.getValue("body_metric_definitions")
+            val seededAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()
+            for (builtIn in BuiltInBodyMetric.entries) if (metrics.none { it["id"] == builtIn.id.toString() }) metrics.add(mapOf(
+                "id" to builtIn.id.toString(), "studentID" to null, "kind" to BodyMetricKind.builtIn.name, "name" to normalized(builtIn.displayName),
+                "unitRuleKind" to builtIn.rule.name, "currentUnit" to builtIn.canonicalUnit, "lifecycle" to BodyMetricLifecycle.active.name,
+                "createdAtUTC" to seededAt, "updatedAtUTC" to seededAt))
             for ((name, definition) in inventoryTables) {
                 val all = rows.getValue(name)
                 if (all.map { row -> definition.key.map { row[it] } }.toSet().size != all.size) invalid()
@@ -199,10 +210,12 @@ object BackupInventoryMapper {
                 }))
             } }
         }
+        // Only custom metrics are exchanged; built-in definitions are seeded locally by each app.
+        val exportable = rows + ("body_metric_definitions" to rows.getValue("body_metric_definitions").filter { it["kind"] == JsonString(BodyMetricKind.custom.name) })
         fun children(table: String, column: String, id: JsonValue) = rows.getValue(table).filter { it[column] == id }
         fun focus(table: String, column: String, id: JsonValue) = JsonArray(children(table, column, id).map { it["bodyPart"]!! })
         val frames = mutableListOf<InteropFrame>()
-        for ((section, table) in sections) for (row in rows.getValue(table)) {
+        for ((section, table) in sections) for (row in exportable.getValue(table)) {
             val value = when(section) {
                 6 -> {
                     val exercises = children("session_exercises", "sessionID", row["id"]!!).sortedBy { it.requireNumber("orderIndex").toLongOrNull() }.map { exercise ->
