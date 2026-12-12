@@ -27,6 +27,10 @@ public struct TemplateUseCases: Sendable {
         self.ids = ids
     }
 
+    public func exerciseAliases() async throws -> [StableExerciseID: String] {
+        try await templateRepository.exerciseAliases()
+    }
+
     // MARK: - Template lifecycle (M1B-FR-017)
 
     /// Creates a blank name-only template skeleton -- Exercises can be added

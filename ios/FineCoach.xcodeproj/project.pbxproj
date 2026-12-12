@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		595FB4CCD6DDE9F9824444C8 /* CrossLanguageInteropPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8C8712B8E62844896646262 /* CrossLanguageInteropPersistenceTests.swift */; };
+		71DC622027A4BC3B11CADA14 /* ExerciseLocalizationRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32806756038A44604E0C2840 /* ExerciseLocalizationRepositoryTests.swift */; };
+		BC01FA5EAC1CC26FC7D82A23 /* CrossLanguageInteropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F23ACBEFD39CD771947C9B /* CrossLanguageInteropTests.swift */; };
+		94E4F32F9247E0649313B671 /* ExerciseLocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37391664C2A32AA81B6D2BA3 /* ExerciseLocalizationTests.swift */; };
+		82127D421EE87780AB1FFA6B /* exercise-localizations.json in Resources */ = {isa = PBXBuildFile; fileRef = A07875CFE527D8E24605479B /* exercise-localizations.json */; };
 		F89000000000000000000008 /* EnglishSystemEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89000000000000000000007 /* EnglishSystemEntryTests.swift */; };
 		F89000000000000000000006 /* CalendarLocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89000000000000000000005 /* CalendarLocalizationTests.swift */; };
 		F89000000000000000000004 /* LocalizationCompletenessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89000000000000000000003 /* LocalizationCompletenessTests.swift */; };
@@ -496,6 +501,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D8C8712B8E62844896646262 /* CrossLanguageInteropPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossLanguageInteropPersistenceTests.swift; sourceTree = "<group>"; };
+		32806756038A44604E0C2840 /* ExerciseLocalizationRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLocalizationRepositoryTests.swift; sourceTree = "<group>"; };
+		F2F23ACBEFD39CD771947C9B /* CrossLanguageInteropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossLanguageInteropTests.swift; sourceTree = "<group>"; };
+		37391664C2A32AA81B6D2BA3 /* ExerciseLocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLocalizationTests.swift; sourceTree = "<group>"; };
+		A07875CFE527D8E24605479B /* exercise-localizations.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "exercise-localizations.json"; sourceTree = "<group>"; };
 		F89000000000000000000007 /* EnglishSystemEntryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnglishSystemEntryTests.swift; sourceTree = "<group>"; };
 		F89000000000000000000005 /* CalendarLocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarLocalizationTests.swift; sourceTree = "<group>"; };
 		F89000000000000000000003 /* LocalizationCompletenessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationCompletenessTests.swift; sourceTree = "<group>"; };
@@ -1232,6 +1242,7 @@
 			isa = PBXGroup;
 			children = (
 				A176 /* provenance.json */,
+				A07875CFE527D8E24605479B /* exercise-localizations.json */,
 				A177 /* provenance.schema.json */,
 			);
 			path = ExerciseCatalog;
@@ -1747,6 +1758,7 @@
 		A482 /* ExerciseLibrary */ = {
 			isa = PBXGroup;
 			children = (
+				37391664C2A32AA81B6D2BA3 /* ExerciseLocalizationTests.swift */,
 				A237 /* ExerciseIdentityTests.swift */,
 				A238 /* ExerciseProvenanceTests.swift */,
 				A723 /* ExercisePreferenceAssistedTests.swift */,
@@ -1766,6 +1778,7 @@
 		A483 /* ExerciseLibrary */ = {
 			isa = PBXGroup;
 			children = (
+				32806756038A44604E0C2840 /* ExerciseLocalizationRepositoryTests.swift */,
 				A239 /* ExercisePersistenceTests.swift */,
 			);
 			path = ExerciseLibrary;
@@ -1873,6 +1886,7 @@
 			isa = PBXGroup;
 			children = (
 				FC0070100000000000000002 /* InteropGoldenGeneratorTests.swift */,
+				F2F23ACBEFD39CD771947C9B /* CrossLanguageInteropTests.swift */,
 				FC0070140000000000000002 /* InteropAndroidGoldenReaderTests.swift */,
 			);
 			path = Interop;
@@ -1891,6 +1905,7 @@
 		A490 /* Backup */ = {
 			isa = PBXGroup;
 			children = (
+				D8C8712B8E62844896646262 /* CrossLanguageInteropPersistenceTests.swift */,
 				A244 /* BackupRoundTripTests.swift */,
 				A245 /* RestoreCrashRecoveryTests.swift */,
 				A246 /* RestoreFaultMatrixTests.swift */,
@@ -2291,6 +2306,7 @@
 				B172 /* PrivacyInfo.xcprivacy in Resources */,
 				B173 /* FineCoachModel.xcdatamodeld in Resources */,
 				B176 /* provenance.json in Resources */,
+				82127D421EE87780AB1FFA6B /* exercise-localizations.json in Resources */,
 				B177 /* provenance.schema.json in Resources */,
 				B901 /* NotoSansSC-VF.otf in Resources */,
 				B902 /* OFL.txt in Resources */,
@@ -2629,6 +2645,7 @@
 				B973 /* LastExercisePerformanceLookupTests.swift in Sources */,
 				B234 /* ActiveSessionRecoveryCodecTests.swift in Sources */,
 				B235 /* SessionTimingTests.swift in Sources */,
+				94E4F32F9247E0649313B671 /* ExerciseLocalizationTests.swift in Sources */,
 				B237 /* ExerciseIdentityTests.swift in Sources */,
 				B238 /* ExerciseProvenanceTests.swift in Sources */,
 				B723 /* ExercisePreferenceAssistedTests.swift in Sources */,
@@ -2670,6 +2687,7 @@
 				B933 /* ContrastHarnessTests.swift in Sources */,
 				B250 /* BackupGoldenVectorTests.swift in Sources */,
 				FC0070100000000000000001 /* InteropGoldenGeneratorTests.swift in Sources */,
+				BC01FA5EAC1CC26FC7D82A23 /* CrossLanguageInteropTests.swift in Sources */,
 				FC0070140000000000000001 /* InteropAndroidGoldenReaderTests.swift in Sources */,
 				B251 /* BackupHostileInputTests.swift in Sources */,
 				FC0060000000000000000002 /* SharedVectorRunner.swift in Sources */,
@@ -2737,10 +2755,12 @@
 				B711 /* ActiveSessionCardioDurationConversionTests.swift in Sources */,
 				B720 /* BodyDataPersistenceTests.swift in Sources */,
 				B236 /* RecoveryProjectionTests.swift in Sources */,
+				71DC622027A4BC3B11CADA14 /* ExerciseLocalizationRepositoryTests.swift in Sources */,
 				B239 /* ExercisePersistenceTests.swift in Sources */,
 				D006B /* SessionGainsRebuildTests.swift in Sources */,
 				B242 /* ShareReportCardRendererTests.swift in Sources */,
 				B243 /* TempReportLifecycleTests.swift in Sources */,
+				595FB4CCD6DDE9F9824444C8 /* CrossLanguageInteropPersistenceTests.swift in Sources */,
 				B244 /* BackupRoundTripTests.swift in Sources */,
 				B245 /* RestoreCrashRecoveryTests.swift in Sources */,
 				B246 /* RestoreFaultMatrixTests.swift in Sources */,

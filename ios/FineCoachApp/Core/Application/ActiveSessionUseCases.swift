@@ -209,6 +209,10 @@ public struct ActiveSessionUseCases: Sendable {
         }
     }
 
+    public func exerciseAliases() async throws -> [StableExerciseID: String] {
+        try await exerciseRepository.aliases()
+    }
+
     public func searchCatalog(query: String) async throws -> [ExerciseLibraryEntry] {
         try await exerciseRepository.searchActive(query: query)
     }
@@ -555,10 +559,12 @@ public struct ActiveSessionUseCases: Sendable {
     private func ensureSessionActivity(for session: Session) async {
         guard session.state == .inProgress, case .saved = coordinator.saveStatus(sessionID: session.id) else { return }
         let exercise = session.exercises.last
+        let aliases = (try? await exerciseRepository.aliases()) ?? [:]
         await sessionActivities.start(
             sessionID: session.id.rawValue.uuidString.lowercased(),
             content: SessionActivityAttributes.ContentState(
-                exerciseName: exercise?.displayNameSnapshot.value ?? "",
+                exerciseName: exercise.map { $0.localizedDisplayName(alias: $0.sourceID.flatMap { aliases[$0] }) }
+                    ?? "",
                 completedSetCount: exercise?.sets.filter { $0.state == .completed }.count ?? 0,
                 restEndsAt: nil))
     }

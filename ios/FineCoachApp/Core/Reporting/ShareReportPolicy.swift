@@ -39,7 +39,7 @@ public enum ShareReportPolicy {
         from completed: CompletedSession,
         modules: ShareReportModuleSelection = .privacySafeDefaults,
         personalBests: [ShareReportPersonalBestDTO] = [],
-        gains: SessionGains? = nil
+        gains: SessionGains? = nil, aliases: [StableExerciseID: String] = [:]
     ) throws -> ShareReportDTO {
         guard completed.completedAtUTC.timeIntervalSince1970.isFinite else {
             throw DomainError.invalidState
@@ -79,7 +79,7 @@ public enum ShareReportPolicy {
                     catalogSecondary: facet?.secondaryMuscleGroups ?? []
                 )
                 return ShareReportExerciseDTO(
-                    displayName: exercise.displayNameSnapshot.value,
+                    displayName: exercise.localizedDisplayName(alias: exercise.sourceID.flatMap { aliases[$0] }),
                     confirmedSets: exercise.sets.filter(\.contributesToStatistics).map { trainingSet in
                         ShareReportSetDTO(
                             orderIndex: trainingSet.orderIndex,

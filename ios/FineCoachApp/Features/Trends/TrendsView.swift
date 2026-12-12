@@ -12,6 +12,7 @@ import SwiftUI
 @MainActor
 final class TrendsViewModel: ObservableObject {
     @Published var filterResult: HistoryFilterResult = .noMatches
+    @Published private var aliases: [StableExerciseID: String] = [:]
     @Published var allSessions: [CompletedSession] = []
     @Published var focusFilter: Set<BodyPart> = []
     @Published var selectedForComparison: Set<StableUUID> = []
@@ -65,7 +66,9 @@ final class TrendsViewModel: ObservableObject {
             for exercise in session.exercises {
                 guard let sourceID = exercise.sourceID else { continue }
                 let key = "\(sourceID.rawValue)|\(exercise.recordModeSnapshot.rawValue)"
-                seen[key] = (exercise.displayNameSnapshot.value, sourceID, exercise.recordModeSnapshot)
+                seen[key] = (
+                    exercise.localizedDisplayName(alias: aliases[sourceID]), sourceID, exercise.recordModeSnapshot
+                )
             }
         }
         return seen.map { key, value in (key, value.0, value.1, value.2) }.sorted { $0.name < $1.name }
@@ -74,7 +77,9 @@ final class TrendsViewModel: ObservableObject {
     var selectedComparisonResult: Comparison.SessionComparisonResult? {
         let selected = filteredSessions.filter { selectedForComparison.contains($0.id) }
         guard selected.count == 2 else { return nil }
-        return Comparison.compareSessions(selected[0], selected[1])
+        return Comparison.compareSessions(selected[0], selected[1]) { exercise in
+            exercise.localizedDisplayName(alias: exercise.sourceID.flatMap { aliases[$0] })
+        }
     }
 
     func selectedTrendOption() -> (id: StableExerciseID, mode: RecordMode)? {
@@ -116,6 +121,7 @@ final class TrendsViewModel: ObservableObject {
             return
         }
         do {
+            aliases = try await exerciseUseCases.aliases()
             let entries = try await exerciseUseCases.search(query: "", includeHidden: true)
             isAssistedForSelectedExercise = entries.first(where: { $0.id == id })?.preference?.isAssisted ?? false
         } catch {
@@ -136,6 +142,7 @@ final class TrendsViewModel: ObservableObject {
 
     func reload() async {
         do {
+            aliases = try await exerciseUseCases.aliases()
             allSessions = try await historyUseCases.listHistory(studentID: studentID)
             if selectedExerciseKey == nil, let initialExerciseID {
                 if let key = Self.initialOptionKey(exerciseID: initialExerciseID, sessions: allSessions) {

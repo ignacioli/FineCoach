@@ -50,6 +50,7 @@ final class InsightsViewModel: ObservableObject {
                 async let completed = history.listAllHistory()
                 (rows, people, sessions) = try await (loaded, active, completed)
             }
+            let aliases = try await exercises.aliases()
             let library = try await exercises.search(query: "", includeHidden: true)
             guard request == generation, !Task.isCancelled else { return }
             studentNames = Dictionary(uniqueKeysWithValues: people.map { ($0.id, $0.displayName.value) })
@@ -59,7 +60,7 @@ final class InsightsViewModel: ObservableObject {
                 return $0.id.rawValue.uuidString < $1.id.rawValue.uuidString
             }) {
                 for exercise in session.exercises {
-                    if let id = exercise.sourceID { names[id] = exercise.displayNameSnapshot.value }
+                    if let id = exercise.sourceID { names[id] = exercise.localizedDisplayName(alias: aliases[id]) }
                 }
             }
             for entry in library { names[entry.id] = entry.displayedName }

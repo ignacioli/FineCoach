@@ -11,6 +11,10 @@ public struct CoreDataTemplateRepository: Sendable {
         self.writer = writer
     }
 
+    public func exerciseAliases() async throws -> [StableExerciseID: String] {
+        try await CoreDataExerciseRepository(writer: writer).aliases()
+    }
+
     @discardableResult
     public func createTemplate(_ template: TrainingTemplate) async throws -> TrainingTemplate {
         try await writer.transaction { context in

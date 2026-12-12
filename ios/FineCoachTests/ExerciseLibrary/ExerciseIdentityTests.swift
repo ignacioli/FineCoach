@@ -2,6 +2,42 @@ import FineCoach
 import XCTest
 
 final class ExerciseIdentityTests: XCTestCase {
+    func testLocalizedConflictKeysPreserveWidthAccentsAndInternalWhitespace() {
+        XCTAssertEqual(ExerciseDisplayNameResolver.conflictKey("  CAFÉ \n"), "café")
+        XCTAssertNotEqual(ExerciseDisplayNameResolver.conflictKey("café"), "cafe")
+        XCTAssertNotEqual(ExerciseDisplayNameResolver.conflictKey("Ａ"), "a")
+        XCTAssertNotEqual(ExerciseDisplayNameResolver.conflictKey("A  B"), "a b")
+        XCTAssertEqual(ExerciseDisplayNameResolver.fold("CAFE\u{0301}"), "cafe")
+    }
+
+    func testTaxonomyReaderAcceptsCanonicalEnglishAndWireLabels() {
+        for part in BodyPart.allCases {
+            for label in [part.canonicalLabel, part.englishName.uppercased(), part.rawValue] {
+                XCTAssertEqual(BodyPart(catalogMuscleGroup: " \(label) "), part)
+            }
+        }
+        for equipment in EquipmentClass.allCases {
+            for label in [equipment.canonicalLabel, equipment.englishName.uppercased(), equipment.rawValue] {
+                XCTAssertEqual(EquipmentClass(catalogLabel: " \(label) "), equipment)
+            }
+        }
+        XCTAssertNil(BodyPart(catalogMuscleGroup: "unknown"))
+        XCTAssertNil(EquipmentClass(catalogLabel: "unknown"))
+    }
+
+    func testResolverKeepsUserNamesAndIgnoresAliasForSessionOnly() {
+        for locale in [Locale(identifier: "zh-Hans"), Locale(identifier: "en"), Locale(identifier: "fr")] {
+            XCTAssertEqual(
+                ExerciseDisplayNameResolver.resolve(
+                    alias: " Coach alias ", sourceKind: .custom,
+                    sourceID: nil, snapshot: "User name", locale: locale), "Coach alias")
+            XCTAssertEqual(
+                ExerciseDisplayNameResolver.resolve(
+                    alias: "Ignored", sourceKind: .sessionOnly,
+                    sourceID: nil, snapshot: "User name", locale: locale), "User name")
+        }
+    }
+
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
     private let builtInID = StableExerciseID(rawValue: "fc.placeholder.squat")!
     private let customID = StableExerciseID(rawValue: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")!

@@ -32,26 +32,26 @@ public enum FCEquipmentIcon: String, CaseIterable, Sendable {
     /// `nil` means "no icon" (臂/核心 machines, 其他, custom exercises) —
     /// never a fallback icon. A lookup table only; no new data fields.
     public static func icon(equipmentClass: String?, primaryMuscleGroup: String?) -> FCEquipmentIcon? {
-        switch equipmentClass {
-        case "杠铃": return .barbell
-        case "哑铃": return .dumbbell
-        case "徒手": return .bodyweight
-        case "绳索": return .cableCrossover
-        case "史密斯机": return .smithMachine
-        case "壶铃": return .kettlebell
-        case "哈克机": return .hackSquat
-        case "悍马机": return .plateLoaded
-        case "悬挂带": return .suspensionTrainer
-        case "单杠": return .pullUpBar
-        case "弹力带": return .resistanceBand
-        case "固定器械":
-            switch primaryMuscleGroup {
-            case "胸": return .pecDeck
-            case "肩": return .shoulderPress
-            case "大腿": return .legExtension
-            case "臀": return .hipAdduction
-            case "小腿": return .hackSquat
-            case "背": return .tbarRow
+        switch equipmentClass.flatMap(EquipmentClass.init(catalogLabel:)) {
+        case .barbell: return .barbell
+        case .dumbbell: return .dumbbell
+        case .bodyweight: return .bodyweight
+        case .cable: return .cableCrossover
+        case .smithMachine: return .smithMachine
+        case .kettlebell: return .kettlebell
+        case .hackSquat: return .hackSquat
+        case .plateLoaded: return .plateLoaded
+        case .suspension: return .suspensionTrainer
+        case .pullUpBar: return .pullUpBar
+        case .resistanceBand: return .resistanceBand
+        case .machine:
+            switch primaryMuscleGroup.flatMap(BodyPart.init(catalogMuscleGroup:)) {
+            case .chest: return .pecDeck
+            case .shoulders: return .shoulderPress
+            case .thighs: return .legExtension
+            case .glutes: return .hipAdduction
+            case .calves: return .hackSquat
+            case .back: return .tbarRow
             default: return nil
             }
         default:

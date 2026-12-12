@@ -81,22 +81,24 @@ public struct SessionGains: Hashable, Sendable {
 
     public init(
         current: CompletedSession, history: [CompletedSession], assistedExerciseIDs: Set<StableExerciseID> = [],
+        aliases: [StableExerciseID: String] = [:],
         calendar: Calendar = Calendar(identifier: .gregorian), timeZone: TimeZone = .current
     ) {
         self = Self.evaluate(
             id: current.id, studentID: current.studentID, at: current.completedAtUTC,
             exercises: current.exercises, history: history, assistedExerciseIDs: assistedExerciseIDs,
-            attendanceDate: current.completedAtUTC, calendar: calendar, timeZone: timeZone)
+            attendanceDate: current.completedAtUTC, aliases: aliases, calendar: calendar, timeZone: timeZone)
     }
 
     public init(
         current: Session, history: [CompletedSession], assistedExerciseIDs: Set<StableExerciseID> = [],
+        aliases: [StableExerciseID: String] = [:],
         calendar: Calendar = Calendar(identifier: .gregorian), timeZone: TimeZone = .current
     ) {
         self = Self.evaluate(
             id: current.id, studentID: current.studentID, at: current.completedAtUTC ?? .distantFuture,
             exercises: current.exercises, history: history, assistedExerciseIDs: assistedExerciseIDs,
-            attendanceDate: current.completedAtUTC, calendar: calendar, timeZone: timeZone)
+            attendanceDate: current.completedAtUTC, aliases: aliases, calendar: calendar, timeZone: timeZone)
     }
 
     private struct Key: Hashable {
@@ -107,7 +109,7 @@ public struct SessionGains: Hashable, Sendable {
     private static func evaluate(
         id: StableUUID, studentID: StableUUID, at date: Date, exercises: [SessionExercise],
         history: [CompletedSession], assistedExerciseIDs: Set<StableExerciseID>, attendanceDate: Date?,
-        calendar: Calendar, timeZone: TimeZone
+        aliases: [StableExerciseID: String], calendar: Calendar, timeZone: TimeZone
     ) -> SessionGains {
         let baseline = history.filter {
             $0.studentID == studentID && $0.id != id
@@ -157,7 +159,8 @@ public struct SessionGains: Hashable, Sendable {
                 }
                 records.append(
                     Record(
-                        exerciseID: sourceID, displayName: exercise.displayNameSnapshot.value, kind: kind,
+                        exerciseID: sourceID, displayName: exercise.localizedDisplayName(alias: aliases[sourceID]),
+                        kind: kind,
                         set: current))
             } else {
                 isNewRecord = false
@@ -175,7 +178,8 @@ public struct SessionGains: Hashable, Sendable {
             guard isNewRecord || isProgress else { continue }
             rows.append(
                 GainRow(
-                    exerciseID: sourceID, displayName: exercise.displayNameSnapshot.value, isNewRecord: isNewRecord,
+                    exerciseID: sourceID, displayName: exercise.localizedDisplayName(alias: aliases[sourceID]),
+                    isNewRecord: isNewRecord,
                     previous: previous, current: current))
         }
         let number = baseline.count + 1
