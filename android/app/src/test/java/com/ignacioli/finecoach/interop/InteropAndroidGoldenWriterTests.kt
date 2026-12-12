@@ -43,7 +43,47 @@ class InteropAndroidGoldenWriterTests {
                 })
             }
         }
-        assertEquals(4, vectors.size)
+        // Android-only vector: a measurement references a built-in metric while section 15 holds custom metrics only.
+        run {
+            val params = GoldenSupport.params("fcbk")
+            fun hex(key: String) = params.string(key).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+            val profile = CanonicalJsonProfile.FCBK
+            val base = GoldenSupport.expected(GoldenSupport.entries("fcbk").first { it.string("id") == "fcbk-all-sections-nfc" })
+            val studentID = base.first { it.section == 16 }.value(profile).string("studentID")
+            val measurement = JsonObject.build {
+                put("createdAtUTC", "2026-10-09T08:00:00Z"); put("enteredUnit", "kg")
+                put("id", "ABCDEFAB-CDEF-ABCD-EFAB-000000000020")
+                put("localCalendarDay", JsonObject.build { put("day", 9); put("month", 10); put("year", 2026) })
+                put("metricID", "00000000-0000-0000-0000-00000000B002"); put("studentID", studentID)
+                put("updatedAtUTC", "2026-10-09T08:00:00Z"); put("value", "70.5")
+            }
+            val manifest = base.first().value(profile)
+            val updated = JsonObject.fromMap(manifest.entries + mapOf("bodyMeasurementCount" to JsonNumber.of(2), "recordCount" to JsonNumber.of(base.size + 1)))
+            val frames = listOf(InteropFrame(1, CanonicalJsonEncoder.encodeToUtf8Bytes(updated, profile))) + base.drop(1) +
+                InteropFrame(16, CanonicalJsonEncoder.encodeToUtf8Bytes(measurement, profile))
+            assertTrue("Section 15 carries custom metrics only", frames.filter { it.section == 15 }.all { it.value(profile).string("kind") == "custom" })
+            assertEquals(frames.count { it.section == 15 }, frames.first().value(profile).requireInt("bodyMetricCount"))
+            assertEquals(frames.size, frames.first().value(profile).requireInt("recordCount"))
+            val password = params.string("passwordNFC")
+            val bytes = FcbkCodec.encode(frames, password, hex("saltHex"), hex("noncePrefixHex"))
+            assertArrayEquals(bytes, FcbkCodec.encode(frames, password, hex("saltHex"), hex("noncePrefixHex")))
+            val plaintext = FcbkCodec.plaintext(FcbkCodec.decode(bytes, password))
+            val id = "fcbk-android-builtin-metric-ref-nfc"
+            files["fcbk/expected/fcbk-builtin-metric-ref-nfc.json"] = CanonicalJsonEncoder.encodeToUtf8Bytes(JsonObject.build {
+                put("meta", JsonObject.build { put("tags", JsonArray.of(JsonString("fictional-data"))) })
+                put("plaintextSHA256", GoldenSupport.sha(plaintext))
+                put("frames", JsonArray(frames.map { frame -> JsonObject.build {
+                    put("section", frame.section); put("jsonUTF8", frame.jsonUTF8.toString(Charsets.UTF_8)); put("value", frame.value(profile))
+                } }))
+            }, CanonicalJsonProfile.GENERIC)
+            files["fcbk/android/$id.fcbk"] = bytes
+            vectors.add(JsonObject.build {
+                put("id", id); put("path", "fcbk/android/$id.fcbk"); put("sha256", GoldenSupport.sha(bytes))
+                put("androidAdapter", "s4.fcbk.builtin-ref"); put("iosAdapter", "s4.fcbk.builtin-ref")
+                put("kind", "container"); put("passwordKey", "passwordNFC"); put("expectedPath", "fcbk/expected/fcbk-builtin-metric-ref-nfc.json")
+            })
+        }
+        assertEquals(5, vectors.size)
         files["manifest-android.json"] = CanonicalJsonEncoder.encodeToUtf8Bytes(JsonObject.build {
             put("version", 1); put("count", vectors.size)
             put("meta", JsonObject.build { put("tags", JsonArray.of(JsonString("fictional-data"))) })

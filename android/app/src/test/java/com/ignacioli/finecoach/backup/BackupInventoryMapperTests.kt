@@ -58,6 +58,57 @@ class BackupInventoryMapperTests {
             assertEquals(e, a)
         }
     }
+    @Test fun exportOmitsBuiltInMetricsAndRestoreReseedsThemForReferencingMeasurements() = withDb { db ->
+        val profile = CanonicalJsonProfile.FCBK
+        val base = goldenFrames()
+        val studentID = (base.first { it.section == 16 }.value(profile)["studentID"] as JsonString).value
+        val builtInID = "00000000-0000-0000-0000-00000000B002"
+        val measurement = JsonObject.build {
+            put("createdAtUTC", "2026-10-09T08:00:00Z"); put("enteredUnit", "kg"); put("id", "ABCDEFAB-CDEF-ABCD-EFAB-000000000020")
+            put("localCalendarDay", JsonObject.build { put("day", 9); put("month", 10); put("year", 2026) })
+            put("metricID", builtInID); put("studentID", studentID); put("updatedAtUTC", "2026-10-09T08:00:00Z"); put("value", "70.5")
+        }
+        val manifest = base.first().value(profile)
+        val updated = JsonObject.fromMap(manifest.entries + mapOf("bodyMeasurementCount" to JsonNumber.of(2), "recordCount" to JsonNumber.of(base.size + 1)))
+        val frames = listOf(InteropFrame(1, CanonicalJsonEncoder.encodeToUtf8Bytes(updated, profile))) + base.drop(1) + InteropFrame(16, CanonicalJsonEncoder.encodeToUtf8Bytes(measurement, profile))
+        BackupInventoryMapper.write(db, BackupInventoryMapper.prepare(frames))
+        // Restore re-seeded all eight built-in rows and the referencing measurement is intact.
+        db.openHelper.readableDatabase.query("SELECT count(*) FROM body_metric_definitions WHERE kind = 'builtIn' AND studentID IS NULL").use { it.moveToFirst(); assertEquals(8, it.getInt(0)) }
+        db.openHelper.readableDatabase.query("SELECT value, enteredUnit FROM body_measurements WHERE metricID = ?", arrayOf(builtInID.lowercase())).use { assertTrue(it.moveToFirst()); assertEquals("70.5", it.getString(0)); assertEquals("kg", it.getString(1)) }
+        // Export writes only custom metrics; counts match the real frames, and the file validates again.
+        val exported = BackupInventoryMapper.collect(db)
+        val metrics = exported.filter { it.section == 15 }.map { it.value(profile) }
+        assertEquals(1, metrics.size)
+        assertTrue(metrics.all { (it["kind"] as JsonString).value == "custom" && it.containsKey("studentID") })
+        val exportedManifest = exported.first().value(profile)
+        assertEquals(metrics.size, exportedManifest.requireInt("bodyMetricCount"))
+        assertEquals(2, exportedManifest.requireInt("bodyMeasurementCount"))
+        assertEquals(exported.size, exportedManifest.requireInt("recordCount"))
+        assertEquals(2, exported.count { it.section == 16 })
+        sameFrames(frames, exported)
+        BackupInventoryMapper.prepare(exported)
+    }
+    @Test fun sharedBuiltInReferenceVectorRestoresAndReExportsCustomMetricsOnly() = withDb { db ->
+        val file = java.io.File(GoldenSupport.root, "fcbk/android/fcbk-android-builtin-metric-ref-nfc.fcbk").readBytes()
+        val frames = FcbkCodec.decode(file, password())
+        assertEquals(listOf("custom"), frames.filter { it.section == 15 }.map { (it.value(CanonicalJsonProfile.FCBK)["kind"] as JsonString).value })
+        BackupInventoryMapper.write(db, BackupInventoryMapper.prepare(frames))
+        db.openHelper.readableDatabase.query("SELECT count(*) FROM body_metric_definitions WHERE kind = 'builtIn'").use { it.moveToFirst(); assertEquals(8, it.getInt(0)) }
+        sameFrames(frames, BackupInventoryMapper.collect(db))
+    }
+    @Test fun legacyBackupsCarryingBuiltInMetricRowsStillRestoreWithoutDuplicates() = withDb { db ->
+        val profile = CanonicalJsonProfile.FCBK
+        val base = goldenFrames()
+        val builtIn = JsonObject.build {
+            put("createdAtUTC", "2026-10-09T08:00:00Z"); put("currentUnit", "kg"); put("id", "00000000-0000-0000-0000-00000000B002")
+            put("kind", "builtIn"); put("lifecycle", "active"); put("name", "Weight"); put("unitRuleKind", "weight"); put("updatedAtUTC", "2026-10-09T08:00:00Z")
+        }
+        val manifest = base.first().value(profile)
+        val updated = JsonObject.fromMap(manifest.entries + mapOf("bodyMetricCount" to JsonNumber.of(2), "recordCount" to JsonNumber.of(base.size + 1)))
+        val frames = listOf(InteropFrame(1, CanonicalJsonEncoder.encodeToUtf8Bytes(updated, profile))) + base.drop(1) + InteropFrame(15, CanonicalJsonEncoder.encodeToUtf8Bytes(builtIn, profile))
+        BackupInventoryMapper.write(db, BackupInventoryMapper.prepare(frames))
+        db.openHelper.readableDatabase.query("SELECT count(*) FROM body_metric_definitions WHERE kind = 'builtIn'").use { it.moveToFirst(); assertEquals(8, it.getInt(0)) }
+    }
     @Test fun restoredTemplatesGetPositiveRevisionSoTheTemplateListLoads() = withDb { db ->
         BackupInventoryMapper.write(db, BackupInventoryMapper.prepare(goldenFrames()))
         val revisions = db.openHelper.readableDatabase.query("SELECT revision FROM training_templates").use { cursor ->
