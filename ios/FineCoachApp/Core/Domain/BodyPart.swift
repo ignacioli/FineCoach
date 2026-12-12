@@ -18,16 +18,27 @@ public enum BodyPart: String, CaseIterable, Hashable, Codable, Sendable, Identif
 
     public var id: String { rawValue }
 
-    public var displayName: String {
+    public var canonicalLabel: String {
+        ExerciseCatalogBrowse.muscleGroupOrder[Self.allCases.firstIndex(of: self)!]
+    }
+
+    public var englishName: String {
+        ["Chest", "Shoulders", "Back", "Thighs", "Calves", "Arms", "Glutes", "Core"][
+            Self.allCases.firstIndex(of: self)!]
+    }
+
+    public var displayName: String { displayName(bundle: .main) }
+
+    public func displayName(bundle: Bundle) -> String {
         switch self {
-        case .chest: return String(localized: "bodyPart.chest")
-        case .shoulders: return String(localized: "bodyPart.shoulders")
-        case .back: return String(localized: "bodyPart.back")
-        case .thighs: return String(localized: "bodyPart.thighs")
-        case .calves: return String(localized: "bodyPart.calves")
-        case .arms: return String(localized: "bodyPart.arms")
-        case .glutes: return String(localized: "bodyPart.glutes")
-        case .core: return String(localized: "bodyPart.core")
+        case .chest: return String(localized: "bodyPart.chest", bundle: bundle)
+        case .shoulders: return String(localized: "bodyPart.shoulders", bundle: bundle)
+        case .back: return String(localized: "bodyPart.back", bundle: bundle)
+        case .thighs: return String(localized: "bodyPart.thighs", bundle: bundle)
+        case .calves: return String(localized: "bodyPart.calves", bundle: bundle)
+        case .arms: return String(localized: "bodyPart.arms", bundle: bundle)
+        case .glutes: return String(localized: "bodyPart.glutes", bundle: bundle)
+        case .core: return String(localized: "bodyPart.core", bundle: bundle)
         }
     }
 
@@ -56,17 +67,14 @@ public enum BodyPart: String, CaseIterable, Hashable, Codable, Sendable, Identif
     /// `provenance.json`, ordered as `ExerciseCatalogBrowse.muscleGroupOrder`)
     /// onto a `BodyPart`. Returns `nil` for anything outside the 8 parts.
     public init?(catalogMuscleGroup label: String) {
-        switch label {
-        case "胸": self = .chest
-        case "肩": self = .shoulders
-        case "背": self = .back
-        case "大腿": self = .thighs
-        case "小腿": self = .calves
-        case "臂": self = .arms
-        case "臀": self = .glutes
-        case "核心": self = .core
-        default: return nil
-        }
+        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard
+            let part = Self.allCases.first(where: {
+                $0.canonicalLabel == trimmed || $0.englishName.caseInsensitiveCompare(trimmed) == .orderedSame
+                    || $0.rawValue.caseInsensitiveCompare(trimmed) == .orderedSame
+            })
+        else { return nil }
+        self = part
     }
 }
 

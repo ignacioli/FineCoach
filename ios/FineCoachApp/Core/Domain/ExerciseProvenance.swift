@@ -96,6 +96,7 @@ public struct PlaceholderCatalogExercise: Hashable, Codable, Sendable {
     public var unilateral: Bool?
     /// A removed built-in remains addressable by stable id but is hidden from
     /// browse and picker queries. Absent means active for older manifests.
+    public var sourceEnglishName: String?
     public var retired: Bool?
 
     public init(

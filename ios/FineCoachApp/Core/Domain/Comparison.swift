@@ -41,7 +41,10 @@ public enum Comparison {
     /// `Set<BodyPart>` equality already gives for free) -- both empty counts
     /// as mutually compatible; one empty + one non-empty, or two different
     /// non-empty sets, are both INCOMPATIBLE.
-    public static func compareSessions(_ a: CompletedSession, _ b: CompletedSession) -> SessionComparisonResult {
+    public static func compareSessions(
+        _ a: CompletedSession, _ b: CompletedSession,
+        resolveExerciseName: (SessionExercise) -> String = { $0.localizedDisplayName }
+    ) -> SessionComparisonResult {
         guard a.studentID == b.studentID else {
             return .differentStudent
         }
@@ -49,8 +52,8 @@ public enum Comparison {
             return .incompatibleTrainingFocus
         }
 
-        let namesA = Set(a.exercises.map(\.displayNameSnapshot.value))
-        let namesB = Set(b.exercises.map(\.displayNameSnapshot.value))
+        let namesA = Set(a.exercises.map(resolveExerciseName))
+        let namesB = Set(b.exercises.map(resolveExerciseName))
         let onlyA = namesA.subtracting(namesB).sorted()
         let onlyB = namesB.subtracting(namesA).sorted()
 

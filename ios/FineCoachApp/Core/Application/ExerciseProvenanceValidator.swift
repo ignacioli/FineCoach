@@ -230,13 +230,13 @@ public enum PlaceholderExerciseCatalogLoader {
         let candidates = [bundle, Bundle(for: PersistenceController.self)]
         for candidate in candidates {
             if let url = catalogURL(in: candidate) {
-                return try decodeCatalog(at: url)
+                return try decodeCatalog(at: url, bundle: candidate)
             }
         }
         throw DomainError.notFound
     }
 
-    private static func decodeCatalog(at url: URL) throws -> PlaceholderExerciseCatalog {
+    private static func decodeCatalog(at url: URL, bundle: Bundle) throws -> PlaceholderExerciseCatalog {
         let data: Data
         do {
             data = try Data(contentsOf: url)
@@ -244,9 +244,92 @@ public enum PlaceholderExerciseCatalogLoader {
             throw DomainError.invalidFileOperation
         }
         do {
-            return try JSONDecoder().decode(PlaceholderExerciseCatalog.self, from: data)
+            let catalog = try JSONDecoder().decode(PlaceholderExerciseCatalog.self, from: data)
+            try CoreDataExerciseRepository.validateCatalog(catalog)
+            _ = try localizedNames(catalog: catalog, bundle: bundle)
+            return catalog
         } catch {
             throw DomainError.incompatibleInput
+        }
+    }
+
+    private struct Localizations: Decodable {
+        struct Entry: Decodable {
+            let id: String
+            let en: String
+        }
+        let metadataVersion: String
+        let locales: [String]
+        let entries: [Entry]
+    }
+
+    public static func localizedNames(catalog: PlaceholderExerciseCatalog, bundle: Bundle) throws -> [String: String] {
+        guard
+            let url = bundle.url(forResource: "exercise-localizations", withExtension: "json")
+                ?? bundle.url(
+                    forResource: "exercise-localizations", withExtension: "json", subdirectory: "ExerciseCatalog")
+        else { throw DomainError.notFound }
+        let localized = try JSONDecoder().decode(Localizations.self, from: Data(contentsOf: url))
+        let ids = Set(catalog.exercises.map(\.id))
+        guard localized.metadataVersion == catalog.metadataVersion, localized.locales.contains("en"),
+            localized.entries.count == ids.count, ids.count == catalog.exercises.count
+        else { throw DomainError.incompatibleInput }
+        var names: [String: String] = [:]
+        for entry in localized.entries {
+            guard UUID(uuidString: entry.id) != nil, ids.contains(entry.id), names[entry.id] == nil,
+                try NormalizedName(entry.en).value.utf8.elementsEqual(entry.en.utf8)
+            else { throw DomainError.incompatibleInput }
+            names[entry.id] = entry.en
+        }
+        let active = catalog.exercises.filter { $0.retired != true }
+        guard Set(active.compactMap { names[$0.id].map(ExerciseDisplayNameResolver.conflictKey) }).count == active.count
+        else { throw DomainError.incompatibleInput }
+        return names
+    }
+
+    public struct LocalizedMetadata: Sendable {
+        public let canonicalName: String
+        public let englishName: String
+        public let sourceEnglishName: String
+        public let retired: Bool
+        public let searchTerms: [String]
+    }
+
+    public static func localizedMetadata() -> [String: LocalizedMetadata] { localizationCache.metadata() }
+    private static let localizationCache = LocalizationCache()
+
+    private final class LocalizationCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cached: [String: LocalizedMetadata]?
+
+        func metadata() -> [String: LocalizedMetadata] {
+            lock.lock()
+            defer { lock.unlock() }
+            if let cached { return cached }
+            for bundle in [Bundle.main, Bundle(for: PersistenceController.self)] {
+                guard let url = catalogURL(in: bundle),
+                    let catalog = try? decodeCatalog(at: url, bundle: bundle),
+                    let names = try? localizedNames(catalog: catalog, bundle: bundle)
+                else { continue }
+                var result: [String: LocalizedMetadata] = [:]
+                for row in catalog.exercises {
+                    let english = names[row.id] ?? ""
+                    let part = row.primaryMuscleGroup.flatMap(BodyPart.init(catalogMuscleGroup:))
+                    let equipment = row.equipmentClass.flatMap(EquipmentClass.init(catalogLabel:))
+                    let terms = [
+                        english, row.sourceEnglishName ?? "", row.primaryMuscleGroup ?? "",
+                        part?.englishName ?? "", row.equipmentClass ?? "", equipment?.englishName ?? "",
+                    ]
+                    result[row.id] = LocalizedMetadata(
+                        canonicalName: row.canonicalName, englishName: english,
+                        sourceEnglishName: row.sourceEnglishName ?? "", retired: row.retired == true,
+                        searchTerms: terms.map(ExerciseDisplayNameResolver.fold))
+                }
+                cached = result
+                return result
+            }
+            // Failed assets must not poison the last successful immutable catalog.
+            return [:]
         }
     }
 
@@ -294,7 +377,6 @@ public enum PlaceholderExerciseCatalogLoader {
             do {
                 catalog = try PlaceholderExerciseCatalogLoader.loadFromBundle(Bundle.main)
             } catch {
-                cached = [:]
                 return [:]
             }
             var loaded: [String: ExerciseCatalogBrowseFacet] = [:]
@@ -334,7 +416,6 @@ public enum PlaceholderExerciseCatalogLoader {
             do {
                 catalog = try PlaceholderExerciseCatalogLoader.loadFromBundle(Bundle.main)
             } catch {
-                cached = [:]
                 return [:]
             }
             var loaded: [String: ExercisePinyinSearchTokens] = [:]
@@ -381,7 +462,7 @@ public enum ExercisePinyinSearch {
             query
                 .precomposedStringWithCanonicalMapping
                 .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
-        ).lowercased()
+        ).lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
     public static func matches(
@@ -418,10 +499,10 @@ public enum ExercisePinyinSearch {
             options: [.caseInsensitive, .diacriticInsensitive],
             locale: Locale(identifier: "en_US_POSIX")
         )
-        let fullPinyin = removeWhitespace(folded).lowercased()
+        let fullPinyin = folded.filter { $0.isLetter || $0.isNumber }.lowercased()
         let initials =
             transformed
-            .split(whereSeparator: { $0.isWhitespace })
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
             .compactMap { token in
                 token.first(where: { $0.isLetter || $0.isNumber }).map(String.init)
             }

@@ -38,9 +38,10 @@ final class SessionDetailViewModel: ObservableObject {
             let loaded = try await useCases.detail(sessionID: sessionID)
             let history = try await useCases.listHistory(studentID: loaded.studentID)
             let assisted = (try? await exerciseUseCases?.assistedExerciseIDs()) ?? []
-            gains = SessionGains(current: loaded, history: history, assistedExerciseIDs: assisted)
+            let aliases = (try? await exerciseUseCases?.aliases()) ?? [:]
+            gains = SessionGains(current: loaded, history: history, assistedExerciseIDs: assisted, aliases: aliases)
             completed = loaded
-            record = try ShareReportPolicy.makeDTO(from: loaded, modules: .privacySafeDefaults)
+            record = try ShareReportPolicy.makeDTO(from: loaded, modules: .privacySafeDefaults, aliases: aliases)
             creditNote = (try? await useCases.creditSettlementNote(sessionID: sessionID)) ?? nil
             errorMessage = nil
         } catch {

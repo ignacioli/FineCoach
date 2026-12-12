@@ -248,7 +248,32 @@ enum ExerciseManagedObjectMapping {
         return object
     }
 
-    static func acquireUnifiedClaim(_ claim: ExerciseNameClaim, in context: NSManagedObjectContext) throws {
+    static func rejectBuiltInLocalizedConflict(
+        _ name: String, excluding ownerID: StableExerciseID?, in context: NSManagedObjectContext
+    ) throws {
+        let target = ExerciseDisplayNameResolver.conflictKey(name)
+        let rows = try fetchBuiltInCatalogItems(in: context).map { try makeCatalogItem(from: $0) }
+        let retired = Dictionary(uniqueKeysWithValues: rows.map { ($0.id.rawValue, $0.isRetired) })
+        let canonicalCollision = rows.contains {
+            $0.id != ownerID && !$0.isRetired && $0.lifecycle == .active
+                && ExerciseDisplayNameResolver.conflictKey($0.canonicalName.value) == target
+        }
+        let englishCollision = PlaceholderExerciseCatalogLoader.localizedMetadata().contains { id, meta in
+            id != ownerID?.rawValue && !(retired[id] ?? meta.retired)
+                && ExerciseDisplayNameResolver.conflictKey(meta.englishName) == target
+        }
+        if canonicalCollision || englishCollision {
+            throw DomainError.conflict
+        }
+    }
+
+    static func acquireUnifiedClaim(
+        _ claim: ExerciseNameClaim, in context: NSManagedObjectContext, checkingLocalizedNames: Bool = true
+    ) throws {
+        if checkingLocalizedNames, claim.ownerKind != .builtIn {
+            try rejectBuiltInLocalizedConflict(claim.normalizedName, excluding: nil, in: context)
+        }
+
         if let existing = try fetchClaim(normalizedName: claim.normalizedName, in: context) {
             let current = try makeClaim(from: existing)
             if current.ownerID == claim.ownerID && current.scope == claim.scope {

@@ -316,12 +316,15 @@ public struct FCExerciseLibraryRowLabel: View {
             parts.append(String(localized: "exercise.kind.custom"))
         } else {
             parts.append(
-                entry.equipmentClass.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "exercise.kind.builtIn"))
+                entry.equipmentClass.flatMap {
+                    $0.isEmpty ? nil : (EquipmentClass(catalogLabel: $0)?.displayName ?? $0)
+                } ?? String(localized: "exercise.kind.builtIn"))
             if !entry.secondaryMuscleGroups.isEmpty {
                 parts.append(
                     String(
                         format: String(localized: "exercise.library.secondaryFormat"),
-                        entry.secondaryMuscleGroups.joined(separator: "、")
+                        entry.secondaryMuscleGroups.map { BodyPart(catalogMuscleGroup: $0)?.displayName ?? $0 }.joined(
+                            separator: String(localized: "archive.export.list.separator"))
                     ))
             }
         }
@@ -501,7 +504,7 @@ struct FCListSelectionCircle: View {
         let customID = StableExerciseID(rawValue: "preview.exercise.custom")!
         let favorite = try! ExerciseCatalogItem.makeBuiltIn(
             id: favoriteID,
-            canonicalName: "杠铃卧推",
+            canonicalName: "Fictional Bench Press",
             recordMode: .weightReps,
             metadataVersion: "preview",
             provenanceRef: "preview.favorite",
@@ -509,7 +512,7 @@ struct FCListSelectionCircle: View {
         )
         let custom = try! ExerciseCatalogItem.makeCustom(
             id: customID,
-            canonicalName: "我的动作",
+            canonicalName: "Fictional Custom Exercise",
             recordMode: .reps,
             now: now
         )
@@ -518,8 +521,8 @@ struct FCListSelectionCircle: View {
                 entry: ExerciseLibraryEntry(
                     item: favorite,
                     preference: ExercisePreference(exerciseID: favoriteID, isFavorite: true),
-                    primaryMuscleGroup: "胸",
-                    equipmentClass: "杠铃"
+                    primaryMuscleGroup: BodyPart.chest.canonicalLabel,
+                    equipmentClass: EquipmentClass.barbell.canonicalLabel
                 )
             )
             FCListRowDivider()
@@ -534,17 +537,17 @@ struct FCListSelectionCircle: View {
             FCListRowDivider()
             FCListRow(
                 title: String(localized: "designSystem.listRow.sampleLastSession"),
-                subtitle: "深蹲 5×5，感觉不错。\n下次加重 2.5 kg，注意左膝。",
+                subtitle: "Fictional session summary.\nPractice the same movement next time.",
                 note: String(localized: "designSystem.listRow.sampleDaysAgo"), action: {})
             FCListRowDivider()
             FCListRow(
-                title: "杠铃卧推", leading: .equipmentSlot(.barbell),
+                title: "Fictional Bench Press", leading: .equipmentSlot(.barbell),
                 note: String(localized: "designSystem.listRow.sampleReps"),
                 isSelected: true, toggle: {}
             )
             FCListRowDivider()
             FCListRow(
-                title: "自重俯卧撑", leading: .equipmentSlot(nil), isIndented: true,
+                title: "Fictional Push-Up", leading: .equipmentSlot(nil), isIndented: true,
                 isSelected: false, toggle: {}
             )
             FCListRowDivider()
@@ -562,7 +565,7 @@ struct FCListSelectionCircle: View {
                 childSelections: [true, false, true], isExpanded: true,
                 onToggleSelection: {}, onToggleExpansion: {}
             )
-            FCListRow(title: "杠铃卧推", isIndented: true, isSelected: true, toggle: {})
+            FCListRow(title: "Fictional Bench Press", isIndented: true, isSelected: true, toggle: {})
             FCListGroupRow(
                 title: String(localized: "bodyPart.back"),
                 note: String(localized: "designSystem.listRow.sampleTwoExercises"), childSelections: [true, true],

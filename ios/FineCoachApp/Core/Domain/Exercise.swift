@@ -339,7 +339,9 @@ public struct ExerciseLibraryEntry: Hashable, Codable, Sendable, Identifiable {
         if let alias = preference?.alias?.value, !alias.isEmpty {
             return alias
         }
-        return item.canonicalName.value
+        return ExerciseDisplayNameResolver.resolve(
+            sourceKind: item.kind == .builtIn ? .builtIn : .custom, sourceID: item.id,
+            snapshot: item.canonicalName.value)
     }
 
     public init(
@@ -430,5 +432,140 @@ public enum ExerciseCatalogBrowse: Sendable {
             result.append(Section(id: uncategorizedSectionID, entries: leftover))
         }
         return result
+    }
+}
+
+/// Presentation only: never writes localized names back to catalog or snapshots.
+public enum ExerciseDisplayNameResolver {
+    public static func conflictKey(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+            .lowercased(with: Locale(identifier: "en_US_POSIX"))
+    }
+
+    public static func fold(_ value: String) -> String {
+        String(
+            value.decomposedStringWithCanonicalMapping.unicodeScalars.filter {
+                !CharacterSet.nonBaseCharacters.contains($0)
+            }
+        ).lowercased(with: Locale(identifier: "en_US_POSIX"))
+    }
+
+    public static var appLocale: Locale {
+        Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+    }
+
+    public static func isSimplifiedChinese(_ locale: Locale) -> Bool {
+        let language = locale.language
+        guard language.languageCode?.identifier == "zh", language.script?.identifier != "Hant" else { return false }
+        if language.script?.identifier == "Hans" { return true }
+        return !["TW", "HK", "MO"].contains(locale.region?.identifier ?? "")
+    }
+
+    public static func resolve(
+        alias: String? = nil, sourceKind: ExerciseSourceKind?, sourceID: StableExerciseID?,
+        snapshot: String, locale: Locale = appLocale
+    ) -> String {
+        if sourceKind != .sessionOnly,
+            let alias = alias?.trimmingCharacters(in: .whitespacesAndNewlines), !alias.isEmpty
+        {
+            return alias
+        }
+        guard sourceKind == .builtIn || sourceKind == nil,
+            let id = sourceID?.rawValue, let meta = PlaceholderExerciseCatalogLoader.localizedMetadata()[id]
+        else { return snapshot }
+        if !isSimplifiedChinese(locale) { return meta.englishName.isEmpty ? snapshot : meta.englishName }
+        let trimmed = snapshot.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || trimmed.caseInsensitiveCompare(meta.englishName) == .orderedSame
+            || (!meta.sourceEnglishName.isEmpty
+                && trimmed.caseInsensitiveCompare(meta.sourceEnglishName) == .orderedSame)
+        {
+            return meta.canonicalName
+        }
+        return snapshot
+    }
+
+    public static func archiveMetadata(named raw: String) -> PlaceholderExerciseCatalogLoader.LocalizedMetadata? {
+        let key = conflictKey(raw)
+        guard !key.isEmpty else { return nil }
+        return PlaceholderExerciseCatalogLoader.localizedMetadata().sorted { $0.key < $1.key }.first {
+            conflictKey($0.value.canonicalName) == key || conflictKey($0.value.englishName) == key
+        }?.value
+    }
+
+    public static func archiveName(_ raw: String, locale: Locale = appLocale) -> String {
+        guard let meta = archiveMetadata(named: raw) else { return raw }
+        return isSimplifiedChinese(locale) ? meta.canonicalName : meta.englishName
+    }
+}
+
+extension SessionExercise {
+    public func localizedDisplayName(alias: String?) -> String {
+        ExerciseDisplayNameResolver.resolve(
+            alias: alias, sourceKind: sourceKind, sourceID: sourceID, snapshot: displayNameSnapshot.value)
+    }
+
+    public var localizedDisplayName: String {
+        ExerciseDisplayNameResolver.resolve(
+            sourceKind: sourceKind, sourceID: sourceID, snapshot: displayNameSnapshot.value)
+    }
+}
+
+extension TemplateExercise {
+    public func localizedDisplayName(alias: String?) -> String {
+        ExerciseDisplayNameResolver.resolve(
+            alias: alias, sourceKind: sourceKind, sourceID: sourceID, snapshot: displayNameSnapshot.value)
+    }
+
+    public var localizedDisplayName: String {
+        ExerciseDisplayNameResolver.resolve(
+            sourceKind: sourceKind, sourceID: sourceID, snapshot: displayNameSnapshot.value)
+    }
+}
+
+/// Chinese catalog labels remain the persisted classification values.
+public enum EquipmentClass: String, CaseIterable, Sendable {
+    case barbell, dumbbell, machine, smithMachine, cable, hackSquat, kettlebell, bodyweight
+    case plateLoaded, resistanceBand, suspension, pullUpBar, other
+
+    public var canonicalLabel: String {
+        ExerciseCatalogBrowse.equipmentClassOrder[Self.allCases.firstIndex(of: self)!]
+    }
+
+    public var englishName: String {
+        [
+            "Barbell", "Dumbbell", "Machine", "Smith Machine", "Cable", "Hack Squat", "Kettlebell", "Bodyweight",
+            "Plate-Loaded", "Resistance Band", "Suspension", "Pull-Up Bar", "Other",
+        ][Self.allCases.firstIndex(of: self)!]
+    }
+
+    public var displayName: String { displayName(bundle: .main) }
+
+    public func displayName(bundle: Bundle) -> String {
+        switch self {
+        case .barbell: return String(localized: "equipment.barbell", bundle: bundle)
+        case .dumbbell: return String(localized: "equipment.dumbbell", bundle: bundle)
+        case .machine: return String(localized: "equipment.machine", bundle: bundle)
+        case .smithMachine: return String(localized: "equipment.smithMachine", bundle: bundle)
+        case .cable: return String(localized: "equipment.cable", bundle: bundle)
+        case .hackSquat: return String(localized: "equipment.hackSquat", bundle: bundle)
+        case .kettlebell: return String(localized: "equipment.kettlebell", bundle: bundle)
+        case .bodyweight: return String(localized: "equipment.bodyweight", bundle: bundle)
+        case .plateLoaded: return String(localized: "equipment.plateLoaded", bundle: bundle)
+        case .resistanceBand: return String(localized: "equipment.resistanceBand", bundle: bundle)
+        case .suspension: return String(localized: "equipment.suspension", bundle: bundle)
+        case .pullUpBar: return String(localized: "equipment.pullUpBar", bundle: bundle)
+        case .other: return String(localized: "equipment.other", bundle: bundle)
+        }
+    }
+
+    public init?(catalogLabel: String) {
+        let label = catalogLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard
+            let value = Self.allCases.first(where: {
+                $0.canonicalLabel == label || $0.englishName.caseInsensitiveCompare(label) == .orderedSame
+                    || $0.rawValue.caseInsensitiveCompare(label) == .orderedSame
+            })
+        else { return nil }
+        self = value
     }
 }

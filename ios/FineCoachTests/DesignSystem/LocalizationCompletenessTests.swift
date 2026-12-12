@@ -116,7 +116,7 @@ final class LocalizationCompletenessTests: XCTestCase {
             reason: "虚构用户 / 动作 / 备注 fixture", count: 2,
             digest: "d8a7c95e000f99fe7876c54a35406cab6b24d44ecbb203437ba5be504aaf2517"),
         "FineCoachApp/Core/Application/ExerciseProvenanceValidator.swift": Exemption(
-            reason: "D02 分类 / 目录 / 映射", count: 2,
+            reason: "拼音检索固定多音字输入映射，仅弹与地", count: 2,
             digest: "714e5ad299d94aab46667973ed6bc635cbf7f43badcd27b129268167ea740038"),
         "FineCoachApp/Core/Domain/Archive/ArchiveExportPolicy.swift": Exemption(
             reason: "冻结 canonical / wire 标签", count: 1,
@@ -124,14 +124,11 @@ final class LocalizationCompletenessTests: XCTestCase {
         "FineCoachApp/Core/Domain/BodyMetric.swift": Exemption(
             reason: "冻结 canonical / wire 标签", count: 8,
             digest: "e5db38aa5554b297d917dff68e4f3723d9dc2d25e9117c9c777435b8e367a912"),
-        "FineCoachApp/Core/Domain/BodyPart.swift": Exemption(
-            reason: "D02 分类 / 目录 / 映射", count: 8,
-            digest: "1c821894f374445f3744ad9310fc3ea45514a52ddd22641d42049f49d0a1d741"),
         "FineCoachApp/Core/Domain/DurationTextParser.swift": Exemption(
             reason: "双语输入匹配 regex", count: 6, digest: "3ca7daaadf22c78078419218772ae4989d03665a0e1533aa86fdfcd9adaec601"
         ),
         "FineCoachApp/Core/Domain/Exercise.swift": Exemption(
-            reason: "D02 分类 / 目录 / 映射", count: 2,
+            reason: "冻结目录规范分类标签，仅供存储兼容与读入匹配", count: 2,
             digest: "24704eb0c7cfdf8ee67b15f423c618473f1b4d1b43266aafd64255ba99c4ea8a"),
         "FineCoachApp/Core/Platform/ArchiveExportDebugSeed.swift": Exemption(
             reason: "D02 seed / harness", count: 45,
@@ -142,12 +139,6 @@ final class LocalizationCompletenessTests: XCTestCase {
         "FineCoachApp/Core/Platform/T116PerformanceHarness.swift": Exemption(
             reason: "D02 seed / harness", count: 2,
             digest: "b195047353f77145de5ba8a19785c712fc600c7ce60b93ef4f6171cf96bf9c37"),
-        "FineCoachApp/DesignSystem/Components/FCEquipmentIcon.swift": Exemption(
-            reason: "D02 分类 / 目录 / 映射", count: 18,
-            digest: "8a26fa07e0f8ed449e1c44db4bf3504432c8da69c3d050110f0a267ede13c6a6"),
-        "FineCoachApp/DesignSystem/Components/FCListRow.swift": Exemption(
-            reason: "虚构用户 / 动作 / 备注 fixture", count: 8,
-            digest: "fb272be93cb0df850748358a4f07af6cfc6842c8b3f846ff16397f6514c4b9a9"),
         "FineCoachApp/DesignSystem/Components/FCPageHeader.swift": Exemption(
             reason: "虚构用户 / 动作 / 备注 fixture", count: 3,
             digest: "069b151366b112bc88cb0771bbb553a2b8df4ba65c830ba86499bde919c5c329"),

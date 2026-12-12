@@ -166,7 +166,10 @@ struct ExerciseLibraryView: View {
                 }
                 .accessibilityIdentifier(FCAccessibilityID.exerciseLibraryMuscleAll)
                 ForEach(ExerciseCatalogBrowse.muscleGroupOrder, id: \.self) { muscle in
-                    FCFilterChip(title: muscle, isSelected: viewModel.muscleFilter == muscle) {
+                    FCFilterChip(
+                        title: BodyPart(catalogMuscleGroup: muscle)?.displayName ?? muscle,
+                        isSelected: viewModel.muscleFilter == muscle
+                    ) {
                         viewModel.selectMuscle(muscle)
                     }
                     .accessibilityIdentifier(FCAccessibilityID.exerciseLibraryMuscle(muscle))
@@ -307,7 +310,7 @@ struct ExerciseLibraryView: View {
         case ExerciseCatalogBrowse.uncategorizedSectionID:
             return String(localized: "exercise.library.section.uncategorized")
         default:
-            return id
+            return BodyPart(catalogMuscleGroup: id)?.displayName ?? id
         }
     }
 
@@ -326,7 +329,10 @@ struct ExerciseLibraryView: View {
                     }
                     .accessibilityIdentifier(FCAccessibilityID.exerciseLibraryEquipmentAll)
                     ForEach(ExerciseCatalogBrowse.equipmentClassOrder, id: \.self) { equipment in
-                        FCFilterChip(title: equipment, isSelected: viewModel.equipmentFilter == equipment) {
+                        FCFilterChip(
+                            title: EquipmentClass(catalogLabel: equipment)?.displayName ?? equipment,
+                            isSelected: viewModel.equipmentFilter == equipment
+                        ) {
                             viewModel.selectEquipment(equipment)
                         }
                         .accessibilityIdentifier(FCAccessibilityID.exerciseLibraryEquipment(equipment))

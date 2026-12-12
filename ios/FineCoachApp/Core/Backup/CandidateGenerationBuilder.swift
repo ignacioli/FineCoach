@@ -93,7 +93,8 @@ enum CandidateGenerationBuilder {
             _ = try ExerciseManagedObjectMapping.upsertPreference(preference, in: context)
         }
         for claim in inventory.claims {
-            try ExerciseManagedObjectMapping.acquireUnifiedClaim(claim, in: context)
+            // Preserve previously valid claims; current translations reserve names only for new user writes.
+            try ExerciseManagedObjectMapping.acquireUnifiedClaim(claim, in: context, checkingLocalizedNames: false)
         }
 
         for package in inventory.coursePackages {

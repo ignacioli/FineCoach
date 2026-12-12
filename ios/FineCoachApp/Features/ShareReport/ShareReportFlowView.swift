@@ -23,6 +23,7 @@ final class ShareReportFlowViewModel: ObservableObject {
     private let exerciseUseCases: ExerciseLibraryUseCases?
     private let reportsRootURL: URL
     private let shareAdapter: SystemShareAdapter
+    private var aliases: [StableExerciseID: String] = [:]
     private var report: ShareReport?
     private var completed: CompletedSession?
     private var lease: TempReportLease?
@@ -65,7 +66,9 @@ final class ShareReportFlowViewModel: ObservableObject {
             )
             let history = (try? await useCases.listHistory(studentID: generated.completed.studentID)) ?? []
             let assisted = (try? await exerciseUseCases?.assistedExerciseIDs()) ?? []
-            gains = SessionGains(current: generated.completed, history: history, assistedExerciseIDs: assisted)
+            aliases = (try? await exerciseUseCases?.aliases()) ?? [:]
+            gains = SessionGains(
+                current: generated.completed, history: history, assistedExerciseIDs: assisted, aliases: aliases)
             refreshPreview()
             errorMessage = nil
         } catch {
@@ -80,7 +83,7 @@ final class ShareReportFlowViewModel: ObservableObject {
             dto = try ShareReportPolicy.makeDTO(
                 from: completed,
                 modules: modules,
-                gains: includePersonalBests ? gains : nil
+                gains: includePersonalBests ? gains : nil, aliases: aliases
             )
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription ?? String(localized: "student.error.generic")

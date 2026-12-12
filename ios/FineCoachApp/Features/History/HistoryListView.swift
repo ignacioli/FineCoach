@@ -36,6 +36,7 @@ final class HistoryListViewModel: ObservableObject {
         let detail: String?
     }
 
+    @Published private var aliases: [StableExerciseID: String] = [:]
     @Published var allSessions: [CompletedSession] = []
     @Published var results: [CompletedSession] = []
     @Published var studentName = ""
@@ -71,6 +72,19 @@ final class HistoryListViewModel: ObservableObject {
         self.calendarProvider = calendarProvider
     }
 
+    func displayName(snapshot: String) -> String {
+        guard
+            let exercise = comparedSessions.flatMap(\.exercises).first(where: {
+                $0.displayNameSnapshot.value == snapshot
+            })
+        else { return snapshot }
+        return exercise.localizedDisplayName(alias: exercise.sourceID.flatMap { aliases[$0] })
+    }
+
+    func sharedExercises(_ a: CompletedSession, _ b: CompletedSession) -> [(name: String, a: [String], b: [String])] {
+        HistoryPresentation.sharedExercises(a, b, aliases: aliases)
+    }
+
     var hasFilters: Bool {
         dateRange != nil || !focusFilter.isEmpty || exerciseFilter != nil
     }
@@ -83,7 +97,8 @@ final class HistoryListViewModel: ObservableObject {
                 guard let sourceID = exercise.sourceID else { continue }
                 let key = "\(sourceID.rawValue)|\(exercise.recordModeSnapshot.rawValue)"
                 seen[key] = ExerciseOption(
-                    id: sourceID, name: exercise.displayNameSnapshot.value, mode: exercise.recordModeSnapshot)
+                    id: sourceID, name: exercise.localizedDisplayName(alias: exercise.sourceID.flatMap { aliases[$0] }),
+                    mode: exercise.recordModeSnapshot)
             }
         }
         return seen.values.sorted { $0.name < $1.name }
@@ -97,6 +112,7 @@ final class HistoryListViewModel: ObservableObject {
                 studentName = (try? await studentUseCases.student(id: studentID).displayName.value) ?? ""
             }
             if let exerciseUseCases {
+                aliases = (try? await exerciseUseCases.aliases()) ?? [:]
                 let entries = (try? await exerciseUseCases.search(query: "", includeHidden: true)) ?? []
                 assistedExerciseIDs = Set(entries.filter { $0.preference?.isAssisted == true }.map(\.id))
             }
@@ -180,7 +196,9 @@ final class HistoryListViewModel: ObservableObject {
     var comparison: Comparison.SessionComparisonResult? {
         let pair = comparedSessions
         guard pair.count == 2 else { return nil }
-        return Comparison.compareSessions(pair[0], pair[1])
+        return Comparison.compareSessions(pair[0], pair[1]) { exercise in
+            exercise.localizedDisplayName(alias: exercise.sourceID.flatMap { aliases[$0] })
+        }
     }
 
     /// One best per exercise appearing in the current results, computed over
@@ -208,7 +226,7 @@ final class HistoryListViewModel: ObservableObject {
                     allSessions.map { ($0.id, $0.completedAtUTC) }, uniquingKeysWith: { first, _ in first })
                 if let row = HistoryPresentation.bestRow(
                     key: key,
-                    name: exercise.displayNameSnapshot.value,
+                    name: exercise.localizedDisplayName(alias: exercise.sourceID.flatMap { aliases[$0] }),
                     records: records,
                     completedAt: completedAt
                 ) {
@@ -261,17 +279,25 @@ enum HistoryPresentation {
     /// Exercises present in both sessions (same name, as `Comparison`'s
     /// 动作差异 matches), in the first session's order, with each side's
     /// merged set lines.
-    static func sharedExercises(_ a: CompletedSession, _ b: CompletedSession) -> [(
-        name: String, a: [String], b: [String]
-    )] {
+    static func sharedExercises(_ a: CompletedSession, _ b: CompletedSession, aliases: [StableExerciseID: String] = [:])
+        -> [(
+            name: String, a: [String], b: [String]
+        )]
+    {
+        func name(_ exercise: SessionExercise) -> String {
+            exercise.localizedDisplayName(alias: exercise.sourceID.flatMap { aliases[$0] })
+        }
         var seen = Set<String>()
         return a.exercises.compactMap { exercise in
-            let name = exercise.displayNameSnapshot.value
-            guard seen.insert(name).inserted else { return nil }
-            let inB = b.exercises.filter { $0.displayNameSnapshot.value == name }
+            let resolved = name(exercise)
+            guard seen.insert(resolved).inserted else { return nil }
+            let inB = b.exercises.filter { name($0) == resolved }
             guard !inB.isEmpty else { return nil }
-            let setsA = a.exercises.filter { $0.displayNameSnapshot.value == name }.flatMap(\.sets)
-            return (name, setRuns(setsA), setRuns(inB.flatMap(\.sets)))
+            let setsA = a.exercises.filter { name($0) == resolved }.flatMap(\.sets)
+            return (
+                resolved, setRuns(setsA),
+                setRuns(inB.flatMap(\.sets))
+            )
         }
     }
 
@@ -696,7 +722,7 @@ struct HistoryListView: View {
     /// side; the first is expanded, the rest collapsed until tapped.
     @ViewBuilder
     private func sharedExercisesBlock(_ a: CompletedSession, _ b: CompletedSession) -> some View {
-        let shared = HistoryPresentation.sharedExercises(a, b)
+        let shared = viewModel.sharedExercises(a, b)
         if !shared.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 FCSectionLabel(String(localized: "history.compare.sharedTitle"))
@@ -777,7 +803,8 @@ struct HistoryListView: View {
                     ? String(localized: "history.compare.noDifference")
                     : String(
                         format: String(localized: "history.compare.onlyHereFormat"),
-                        onlyHere.map(\.value).joined(separator: "、")))
+                        onlyHere.map { viewModel.displayName(snapshot: $0.value) }.joined(
+                            separator: String(localized: "archive.export.list.separator"))))
         }
         .fcFont(.callout, weight: .regular)
         .foregroundStyle(FCSemanticColors.textSecondary)

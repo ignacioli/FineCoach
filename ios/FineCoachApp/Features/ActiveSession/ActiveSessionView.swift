@@ -314,6 +314,7 @@ struct ActiveSessionView: View {
                     if let exercise = viewModel.session?.exercises.first(where: { $0.id == exerciseID }) {
                         DeleteExerciseFlow(
                             exercise: exercise,
+                            displayName: viewModel.displayName(exercise),
                             onCancel: { viewModel.returnToDrafts() },
                             onConfirm: { Task { await viewModel.confirmDeleteExercise() } }
                         )
@@ -589,7 +590,7 @@ struct ActiveSessionView: View {
                 if let icon = exercise.sourceID.flatMap({ FCEquipmentIcon.icon(forExerciseID: $0.rawValue) }) {
                     FCEquipmentIconView(icon)
                 }
-                Text(exercise.displayNameSnapshot.value)
+                Text(viewModel.displayName(exercise))
                     .fcFont(.exerciseTitle)
                     .foregroundStyle(FCSemanticColors.textPrimary)
                 Spacer(minLength: FCPrimitives.space2)
@@ -604,7 +605,7 @@ struct ActiveSessionView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier(FCAccessibilityID.exerciseAt(index))
         .accessibilityLabel(
-            "\(exercise.displayNameSnapshot.value)，\(exerciseTrailingTitle(exercise))"
+            "\(viewModel.displayName(exercise))，\(exerciseTrailingTitle(exercise))"
         )
         .accessibilityAddTraits(
             viewModel.selectedExerciseID == exercise.id ? [.isSelected] : []
@@ -748,7 +749,7 @@ struct ActiveSessionView: View {
                     .accessibilityIdentifier(FCAccessibilityID.activeSessionCatalogEquipmentAll)
                     ForEach(ExerciseCatalogBrowse.equipmentClassOrder, id: \.self) { equipment in
                         FCFilterChip(
-                            title: equipment,
+                            title: EquipmentClass(catalogLabel: equipment)?.displayName ?? equipment,
                             isSelected: viewModel.catalogEquipmentFilter == equipment
                         ) {
                             viewModel.selectCatalogEquipment(equipment)
