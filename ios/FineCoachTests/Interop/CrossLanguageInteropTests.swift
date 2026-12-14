@@ -9,6 +9,46 @@ final class CrossLanguageInteropTests: XCTestCase {
     private let zh = ExerciseLocalizationTests.zh
     private let en = ExerciseLocalizationTests.en
 
+    func testTrainingFocusEncodingUsesDeclarationOrderForBackupAndArchiveEntities() throws {
+        let members: [BodyPart] = [.arms, .chest, .back]
+        let expectedOrder = BodyPart.allCases.filter { members.contains($0) }.map(\.rawValue)
+        let id = ArchiveExportFixtures.session1ID
+        let now = ArchiveExportFixtures.now
+        let day = try LocalDate(year: 2026, month: 9, day: 1)
+        var baseline: [Data]?
+
+        func encode<T: Encodable>(_ value: T) throws -> Data {
+            let bytes = try BackupJSONCodec.canonical(value)
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+            XCTAssertEqual(json["trainingFocus"] as? [String], expectedOrder)
+            return bytes
+        }
+
+        for iteration in 0..<24 {
+            var focus = Set<BodyPart>()
+            for offset in members.indices {
+                focus.insert(members[(iteration + offset) % members.count])
+            }
+            let session = Session.start(
+                id: id, studentID: ArchiveExportFixtures.studentID, trainingFocus: focus, now: now)
+            let appointment = try Appointment(
+                id: id, studentID: ArchiveExportFixtures.studentID, seriesID: nil,
+                date: day, startTime: LocalTime(hour: 9, minute: 0), trainingFocus: focus,
+                createdAtUTC: now, updatedAtUTC: now)
+            let template = try TrainingTemplate(
+                id: id, name: "fictional-data template", trainingFocus: focus, createdAtUTC: now, updatedAtUTC: now)
+            let archive = ArchiveSession(
+                key: "s1", localDate: day, completedAtUTC: now, durationMinutes: 60,
+                trainingFocus: focus, sections: [])
+            let bytes = try [encode(session), encode(appointment), encode(template), encode(archive)]
+            if let baseline {
+                XCTAssertEqual(bytes, baseline)
+            } else {
+                baseline = bytes
+            }
+        }
+    }
+
     func testEveryTaxonomyLabelMapsToSameEnumIconAndLocalizedViewerMetadata() throws {
         let zhBundle = try ExerciseLocalizationTests.languageBundle("zh-Hans")
         let enBundle = try ExerciseLocalizationTests.languageBundle("en")
