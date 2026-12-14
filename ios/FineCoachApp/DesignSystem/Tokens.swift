@@ -46,6 +46,7 @@ public enum FCPrimitives {
     /// §10 O1: dimmed from the original `#D9563E` (3.92:1) to `#D4442A`
     /// (4.51:1) to clear the WCAG AA text-contrast bar.
     public static let red700Hex = "#D4442A"
+    public static let chartLineHex = "#2E7D6B"
 
     public static let brandPrimary = Color(hex: brandPrimaryHex)
     public static let brandPressed = Color(hex: brandPressedHex)
@@ -64,6 +65,14 @@ public enum FCPrimitives {
     public static let green600 = Color(hex: green600Hex)
     public static let amber700 = Color(hex: amber700Hex)
     public static let red700 = Color(hex: red700Hex)
+    public static let chartLine = Color(hex: chartLineHex)
+
+    // Approved data-chart metrics; marker sizes are diameters in points.
+    public static let chartLineWidth: CGFloat = 2
+    public static let chartReferenceWidth: CGFloat = 1
+    public static let chartMarkerDiameter: CGFloat = 8
+    public static let chartInspectionDiameter: CGFloat = 12
+    public static let chartAreaOpacity: Double = 0.08
 
     // MARK: §4 — spacing (only these six values are permitted)
 
@@ -116,6 +125,7 @@ public enum FCSemanticColors {
     public static let statusSuccessHex = FCPrimitives.green600Hex
     public static let statusWarningHex = FCPrimitives.amber700Hex
     public static let statusDestructiveHex = FCPrimitives.red700Hex
+    public static let chartLineHex = FCPrimitives.chartLineHex
     /// `overlay.scrim` (§2.2, approved 2026-09-26): `text.primary` at 40%
     /// opacity, behind bottom sheets and dialogs (D1, D4b, D8c).
     public static let overlayScrimHex = textPrimaryHex
@@ -139,5 +149,6 @@ public enum FCSemanticColors {
     public static let statusSuccess = Color(hex: statusSuccessHex)
     public static let statusWarning = Color(hex: statusWarningHex)
     public static let statusDestructive = Color(hex: statusDestructiveHex)
+    public static let chartLine = Color(hex: chartLineHex)
     public static let overlayScrim = Color(hex: overlayScrimHex).opacity(overlayScrimOpacity)
 }
