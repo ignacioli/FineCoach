@@ -13468,23 +13468,6 @@
         }
       }
     },
-    "session.stats.completedLabel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已完成组数"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completed Sets"
-          }
-        }
-      }
-    },
     "session.status.abandoned" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -5,41 +5,47 @@ struct SaveStatusView: View {
     let onRetry: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: FCPrimitives.space2) {
-            FCSaveStatusView(status: displayStatus)
-                .accessibilityIdentifier(statusIdentifier)
+        if let presentation {
+            VStack(alignment: .leading, spacing: FCPrimitives.space2) {
+                FCSaveStatusView(status: presentation.status)
+                    .accessibilityIdentifier(presentation.identifier)
 
-            if case .failed = status {
-                Text(String(localized: "session.save.finishBlocked"))
-                    .fcFont(.caption)
-                    .foregroundStyle(FCSemanticColors.statusDestructive)
-                    .accessibilityIdentifier(FCAccessibilityID.activeSessionFinishBlocked)
+                if presentation.showsRetry {
+                    Text(String(localized: "session.save.finishBlocked"))
+                        .fcFont(.caption)
+                        .foregroundStyle(FCSemanticColors.statusDestructive)
+                        .accessibilityIdentifier(FCAccessibilityID.activeSessionFinishBlocked)
 
-                FCButton(title: String(localized: "session.save.retry"), action: onRetry)
-                    .accessibilityIdentifier(FCAccessibilityID.activeSessionRetry)
+                    FCButton(title: String(localized: "session.save.retry"), action: onRetry)
+                        .accessibilityIdentifier(FCAccessibilityID.activeSessionRetry)
+                }
             }
         }
     }
 
-    private var displayStatus: FCSaveStatusView.Status {
+    /// `.saved` renders nothing. The page also omits this view in that state.
+    private var presentation: SaveStatusPresentation? {
         switch status {
         case .saving:
-            return .saving
-        case .saved:
-            return .saved
+            return SaveStatusPresentation(
+                status: .saving,
+                identifier: FCAccessibilityID.activeSessionSaveStatusSaving,
+                showsRetry: false
+            )
         case .failed:
-            return .failed
+            return SaveStatusPresentation(
+                status: .failed,
+                identifier: FCAccessibilityID.activeSessionSaveStatusFailed,
+                showsRetry: true
+            )
+        case .saved:
+            return nil
         }
     }
 
-    private var statusIdentifier: String {
-        switch status {
-        case .saving:
-            return FCAccessibilityID.activeSessionSaveStatusSaving
-        case .saved:
-            return FCAccessibilityID.activeSessionSaveStatusSaved
-        case .failed:
-            return FCAccessibilityID.activeSessionSaveStatusFailed
-        }
+    private struct SaveStatusPresentation {
+        let status: FCSaveStatusView.Status
+        let identifier: String
+        let showsRetry: Bool
     }
 }

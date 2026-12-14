@@ -79,8 +79,10 @@ struct ActiveSessionView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: FCPrimitives.space4) {
                 header
-                SaveStatusView(status: viewModel.saveStatus) {
-                    Task { await viewModel.retrySave() }
+                if showsSaveStatus {
+                    SaveStatusView(status: viewModel.saveStatus) {
+                        Task { await viewModel.retrySave() }
+                    }
                 }
                 if let errorMessage = viewModel.errorMessage {
                     Text(errorMessage)
@@ -699,10 +701,16 @@ struct ActiveSessionView: View {
                     .accessibilityLabel(Text("session.clock.a11y"))
                 }
             }
-            Text(viewModel.statsText)
-                .fcFont(.caption)
-                .foregroundStyle(FCSemanticColors.textSecondary)
-                .accessibilityIdentifier(FCAccessibilityID.activeSessionStats)
+        }
+    }
+
+    /// Saved is omitted and takes no space. Saving and failure stay under the header.
+    private var showsSaveStatus: Bool {
+        switch viewModel.saveStatus {
+        case .saving, .failed:
+            return true
+        case .saved:
+            return false
         }
     }
 

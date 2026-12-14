@@ -272,11 +272,6 @@ final class ActiveSessionViewModel: ObservableObject {
         return useCases.saveStatus(sessionID: sessionID)
     }
 
-    var statsText: String {
-        let count = session?.completedSetCount ?? 0
-        return "\(String(localized: "session.stats.completedLabel")) \(count)"
-    }
-
     var canCompleteSession: Bool {
         if case .saved = saveStatus {
             return session?.state == .inProgress
