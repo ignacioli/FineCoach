@@ -1,5 +1,12 @@
 import Foundation
 
+extension KeyedEncodingContainer {
+    /// Keep synthesized Codable output stable for training-focus sets without changing their wire representation.
+    mutating func encode(_ value: Set<BodyPart>, forKey key: Key) throws {
+        try encode(BodyPart.ordered(value), forKey: key)
+    }
+}
+
 /// The 8 main training-focus body parts (M1B-FR-033, D-013, data-model §2.0),
 /// shared verbatim by `Appointment.trainingFocus`, `Session.trainingFocus`,
 /// and `TrainingTemplate.trainingFocus` (all `Set<BodyPart>`, selectable,

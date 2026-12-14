@@ -246,8 +246,21 @@ final class CrossLanguageInteropPersistenceTests: XCTestCase {
         let rhs = try records(actual)
         XCTAssertEqual(Set(lhs.keys), Set(rhs.keys), file: file, line: line)
         for section in lhs.keys {
+            var differences: [String] = []
+            if section == BackupFrameSection.session.rawValue, lhs[section] != rhs[section] {
+                for (side, records) in [("expected", lhs[section]), ("actual", rhs[section])] {
+                    for (record, count) in records ?? [:] {
+                        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: record) as? [String: Any])
+                        let session = try XCTUnwrap(json["session"] as? [String: Any])
+                        differences.append(
+                            "\(side) session \(session["id"] ?? "?") count=\(count) "
+                                + "trainingFocus=\(session["trainingFocus"] ?? "missing")")
+                    }
+                }
+            }
             XCTAssertTrue(
-                lhs[section] == rhs[section], "Every field and record count must match in section \(section)",
+                lhs[section] == rhs[section],
+                "Every field and record count must match in section \(section). \(differences.sorted())",
                 file: file, line: line)
         }
     }

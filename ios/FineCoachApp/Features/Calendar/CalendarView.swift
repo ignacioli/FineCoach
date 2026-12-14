@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @MainActor
 final class CalendarViewModel: ObservableObject {
@@ -123,6 +124,7 @@ struct CalendarView: View {
     @StateObject private var viewModel: CalendarViewModel
     @Binding var path: [RootDestination]
     @State private var sheetAppointment: Appointment?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static var weekdaySymbols: [String] {
         CalendarDatePresentation.weekdaySymbols()
@@ -188,12 +190,37 @@ struct CalendarView: View {
         }
     }
 
+    /// One row when the title keeps its natural width beside the month controls.
+    /// A tighter width moves the month controls to a second row instead of
+    /// squeezing the title down to a character wrap.
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 0) {
+                FCPageHeader(title: String(localized: "calendar.title"), back: .init())
+                    .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: FCPrimitives.space2)
+                monthNavigation(allowsMonthWrap: false)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: FCPrimitives.space2) {
+                FCPageHeader(title: String(localized: "calendar.title"), back: .init())
+                monthNavigation(allowsMonthWrap: true)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    /// The one-line candidate keeps the month on one line so its width is measured
+    /// in full. The second row lets that text wrap inside the space beside the
+    /// buttons; at the default size the month still fits on one line.
+    private func monthNavigation(allowsMonthWrap: Bool) -> some View {
         HStack(alignment: .center, spacing: FCPrimitives.space2) {
-            FCPageHeader(title: String(localized: "calendar.title"), back: .init())
             Text(CalendarDatePresentation.yearMonth(viewModel.displayedMonthStart))
                 .fcFont(.headline)
                 .foregroundStyle(FCSemanticColors.textPrimary)
+                .multilineTextAlignment(allowsMonthWrap ? .trailing : .leading)
+                .fixedSize(horizontal: !allowsMonthWrap, vertical: allowsMonthWrap)
+                .frame(maxWidth: allowsMonthWrap ? .infinity : nil, alignment: .trailing)
             Button {
                 viewModel.goToPreviousMonth()
             } label: {
@@ -296,27 +323,9 @@ struct CalendarView: View {
                 sheetAppointment = appointment
             }
         } label: {
-            HStack(spacing: FCPrimitives.space3) {
-                Text(appointment.startTime.canonicalString)
-                    .fcFont(.callout, weight: .semibold)
-                    .foregroundStyle(FCSemanticColors.textPrimary)
-                Text(
-                    TodayRowPresentation.nameAndFocus(
-                        viewModel.displayName(for: appointment.studentID), appointment.trainingFocus)
-                )
-                .fcFont(.body)
-                .foregroundStyle(FCSemanticColors.textPrimary)
-                .lineLimit(1)
-                Spacer(minLength: FCPrimitives.space2)
-                Text(
-                    TodayRowStatusPresentation.title(
-                        for: TodayOrderedAppointment(appointment: appointment, section: .remainingToday))
-                )
-                .fcFont(.caption)
-                .foregroundStyle(FCSemanticColors.textSecondary)
-                if isActionable {
-                    FCSymbol(.forward)
-                }
+            ViewThatFits(in: .horizontal) {
+                horizontalAppointment(appointment, isActionable: isActionable)
+                stackedAppointment(appointment, isActionable: isActionable)
             }
             .frame(minHeight: 52)
             .contentShape(Rectangle())
@@ -324,6 +333,188 @@ struct CalendarView: View {
         .buttonStyle(.plain)
         .disabled(!isActionable)
         .accessibilityIdentifier(FCAccessibilityID.calendarAppointmentRow(appointment.id))
+    }
+
+    /// Horizontal only when the row can give the name about three body ems
+    /// beside the time, status, and disclosure. A long name wraps in that slot.
+    private func horizontalAppointment(_ appointment: Appointment, isActionable: Bool) -> some View {
+        AppointmentRowClusterLayout(
+            spacing: FCPrimitives.space3,
+            minimumNameWidth: AppointmentRowClusterLayout.minimumNameWidth(dynamicTypeSize)
+        ) {
+            appointmentTime(appointment)
+            appointmentName(appointment)
+            appointmentStatus(appointment)
+            if isActionable {
+                FCSymbol(.forward)
+            }
+        }
+    }
+
+    /// Used only when time, status, and disclosure no longer fit on one line.
+    /// Status and disclosure stay together on the last line.
+    private func stackedAppointment(_ appointment: Appointment, isActionable: Bool) -> some View {
+        VStack(alignment: .leading, spacing: FCPrimitives.space2) {
+            appointmentTime(appointment)
+            appointmentName(appointment)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: FCPrimitives.space3) {
+                appointmentStatus(appointment)
+                if isActionable {
+                    FCSymbol(.forward)
+                }
+            }
+        }
+    }
+
+    private func appointmentTime(_ appointment: Appointment) -> some View {
+        Text(appointment.startTime.canonicalString)
+            .fcFont(.callout, weight: .semibold)
+            .foregroundStyle(FCSemanticColors.textPrimary)
+            .fixedSize(horizontal: true, vertical: true)
+    }
+
+    private func appointmentName(_ appointment: Appointment) -> some View {
+        Text(
+            TodayRowPresentation.nameAndFocus(
+                viewModel.displayName(for: appointment.studentID), appointment.trainingFocus)
+        )
+        .fcFont(.body)
+        .foregroundStyle(FCSemanticColors.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func appointmentStatus(_ appointment: Appointment) -> some View {
+        Text(
+            TodayRowStatusPresentation.title(
+                for: TodayOrderedAppointment(appointment: appointment, section: .remainingToday))
+        )
+        .fcFont(.caption)
+        .foregroundStyle(FCSemanticColors.textSecondary)
+        .fixedSize(horizontal: true, vertical: true)
+    }
+}
+
+/// Horizontal appointment row. Child 0 is the time, child 1 is the name, and
+/// every later child (status, disclosure, or a status badge) stays on that line.
+/// The row fits only when the proposal covers the fixed cluster plus a minimum
+/// name slot. A proposal with no finite width uses that same slot, so the name
+/// is not reported at zero width. The unwrapped name is not the fit width:
+/// `ViewThatFits` would then drop a long name that should stay horizontal.
+struct AppointmentRowClusterLayout: Layout {
+    var spacing: CGFloat
+    var minimumNameWidth: CGFloat
+
+    /// About three body ems at `dynamicTypeSize`. The em is the scaled body
+    /// point size, so the slot tracks Dynamic Type without a point-size literal.
+    static func minimumNameWidth(_ dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        let style = FCTextStyle.body
+        let base = FCFont.uiFont(size: style.size, weight: style.weight)
+        let traits = UITraitCollection(preferredContentSizeCategory: dynamicTypeSize.fcContentSizeCategory)
+        let scaled = UIFontMetrics(forTextStyle: style.scalingBase)
+            .scaledFont(for: base, compatibleWith: traits)
+        let bodyEms: CGFloat = 3
+        return scaled.pointSize * bodyEms
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count >= 2 else { return fallbackSize(proposal, subviews) }
+        let fixedWidth = trailingClusterWidth(subviews)
+        let minimum = fixedWidth + minimumNameWidth
+        let width = resolvedWidth(proposal, minimum: minimum, ideal: minimum)
+        let nameWidth = max(minimumNameWidth, width - fixedWidth)
+        let nameHeight = subviews[1].sizeThatFits(ProposedViewSize(width: nameWidth, height: nil)).height
+        let height = max(nameHeight, fixedHeight(subviews))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count >= 2 else {
+            placeFallback(in: bounds, subviews: subviews)
+            return
+        }
+        let timeSize = subviews[0].sizeThatFits(.unspecified)
+        let fixedWidth = trailingClusterWidth(subviews)
+        let availableNameWidth = bounds.width - fixedWidth
+        if availableNameWidth >= minimumNameWidth {
+            let nameSize = subviews[1].sizeThatFits(ProposedViewSize(width: availableNameWidth, height: nil))
+            place(subviews[0], size: timeSize, x: bounds.minX, in: bounds)
+            subviews[1].place(
+                at: CGPoint(x: bounds.minX + timeSize.width + spacing, y: bounds.midY - nameSize.height / 2),
+                proposal: ProposedViewSize(width: availableNameWidth, height: nameSize.height)
+            )
+            var x = bounds.maxX
+            for index in stride(from: subviews.count - 1, through: 2, by: -1) {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                x -= size.width
+                place(subviews[index], size: size, x: x, in: bounds)
+                x -= spacing
+            }
+            return
+        }
+        // Narrower than the name slot: keep the minimum name width and place
+        // the trailing cluster after it, so time and status do not overlap.
+        let nameSize = subviews[1].sizeThatFits(ProposedViewSize(width: minimumNameWidth, height: nil))
+        place(subviews[0], size: timeSize, x: bounds.minX, in: bounds)
+        let nameX = bounds.minX + timeSize.width + spacing
+        subviews[1].place(
+            at: CGPoint(x: nameX, y: bounds.midY - nameSize.height / 2),
+            proposal: ProposedViewSize(width: minimumNameWidth, height: nameSize.height)
+        )
+        var x = nameX + minimumNameWidth + spacing
+        for index in 2..<subviews.count {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            place(subviews[index], size: size, x: x, in: bounds)
+            x += size.width + spacing
+        }
+    }
+
+    /// A finite proposal narrower than `minimum` reports `minimum`, so
+    /// `ViewThatFits` rejects this row. No finite width reports `ideal`
+    /// (the fixed cluster plus the minimum name slot).
+    private func resolvedWidth(_ proposal: ProposedViewSize, minimum: CGFloat, ideal: CGFloat) -> CGFloat {
+        guard let proposed = proposal.width, proposed.isFinite else { return ideal }
+        return proposed < minimum ? minimum : proposed
+    }
+
+    private func trailingClusterWidth(_ subviews: Subviews) -> CGFloat {
+        var width = subviews[0].sizeThatFits(.unspecified).width
+        for index in 2..<subviews.count {
+            width += spacing + subviews[index].sizeThatFits(.unspecified).width
+        }
+        width += spacing
+        return width
+    }
+
+    private func fixedHeight(_ subviews: Subviews) -> CGFloat {
+        var height = subviews[0].sizeThatFits(.unspecified).height
+        for index in 2..<subviews.count {
+            height = max(height, subviews[index].sizeThatFits(.unspecified).height)
+        }
+        return height
+    }
+
+    private func place(_ subview: LayoutSubview, size: CGSize, x: CGFloat, in bounds: CGRect) {
+        subview.place(
+            at: CGPoint(x: x, y: bounds.midY - size.height / 2),
+            proposal: ProposedViewSize(width: size.width, height: size.height)
+        )
+    }
+
+    private func fallbackSize(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGSize {
+        subviews.reduce(CGSize.zero) { partial, subview in
+            let size = subview.sizeThatFits(proposal)
+            return CGSize(width: partial.width + size.width, height: max(partial.height, size.height))
+        }
+    }
+
+    private func placeFallback(in bounds: CGRect, subviews: Subviews) {
+        var x = bounds.minX
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+        }
     }
 }
 

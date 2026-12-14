@@ -133,11 +133,24 @@ private struct HomeTodayView: View {
                         if index > 0 {
                             Rectangle().fill(FCSemanticColors.surfaceDividerOnAction).frame(height: 1)
                         }
-                        HStack(spacing: FCPrimitives.space3) {
-                            Text(entry.time(row.startAtUTC)).monospacedDigit().modifier(WidgetTextStyle(.calloutStrong))
-                                .fixedSize(horizontal: true, vertical: false)
-                            if showsNames {
-                                Text(row.studentDisplayName).privacySensitive().modifier(WidgetTextStyle(.body))
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: FCPrimitives.space3) {
+                                Text(entry.time(row.startAtUTC)).monospacedDigit()
+                                    .modifier(WidgetTextStyle(.calloutStrong))
+                                    .fixedSize(horizontal: true, vertical: false)
+                                if showsNames {
+                                    Text(row.studentDisplayName).privacySensitive().modifier(WidgetTextStyle(.body))
+                                        .fixedSize(horizontal: true, vertical: false)
+                                }
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                            VStack(alignment: .leading, spacing: FCPrimitives.space1) {
+                                Text(entry.time(row.startAtUTC)).monospacedDigit()
+                                    .modifier(WidgetTextStyle(.calloutStrong))
+                                if showsNames {
+                                    Text(row.studentDisplayName).privacySensitive().modifier(WidgetTextStyle(.body))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

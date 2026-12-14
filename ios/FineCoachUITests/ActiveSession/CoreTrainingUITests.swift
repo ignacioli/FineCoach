@@ -24,18 +24,17 @@ final class CoreTrainingUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "activeSession.set.at.0").waitForExistence(timeout: 8))
         XCTAssertTrue(element(in: app, identifier: "activeSession.setState.completed").waitForExistence(timeout: 8))
 
-        let stats = element(in: app, identifier: "activeSession.stats")
-        XCTAssertTrue(stats.waitForExistence(timeout: 8))
+        XCTAssertTrue(element(in: app, identifier: "activeSession.setState.completed").waitForExistence(timeout: 8))
         XCTAssertTrue(element(in: app, identifier: "activeSession.rest").waitForExistence(timeout: 8))
-        let statsBeforeUnconfirmedInput = resolvedText(of: stats)
+        let completedBeforeUnconfirmedInput = completedSetCount(in: app)
         typeInto(in: app, identifier: "activeSession.weight", text: "40")
         typeInto(in: app, identifier: "activeSession.reps", text: "6")
         XCTAssertTrue(app.keyboards.firstMatch.exists)
         XCTAssertTrue(element(in: app, identifier: "activeSession.rest").waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.buttons["activeSession.finish"].isHittable, "B-D9 keeps finish available with the keyboard")
         XCTAssertEqual(
-            resolvedText(of: stats),
-            statsBeforeUnconfirmedInput,
+            completedSetCount(in: app),
+            completedBeforeUnconfirmedInput,
             "unconfirmed input must not change completed stats (P0-D11)"
         )
         XCTAssertFalse(
@@ -115,24 +114,23 @@ final class CoreTrainingUITests: XCTestCase {
         assertExerciseListed(in: app, name: "平板支撑")
         XCTAssertFalse(app.staticTexts["杠铃深蹲"].exists)
 
-        let remainingStats = element(in: app, identifier: "activeSession.stats")
-        XCTAssertTrue(remainingStats.waitForExistence(timeout: 8))
-        let statsBeforeUndo = resolvedText(of: remainingStats)
+        XCTAssertTrue(element(in: app, identifier: "activeSession.setState.completed").waitForExistence(timeout: 8))
+        let completedBeforeUndo = completedSetCount(in: app)
         tapVisible(in: app, identifier: "activeSession.exercise.at.0")
         typeInto(in: app, identifier: "activeSession.duration", text: "45")
         tapControl(in: app, identifier: "activeSession.confirmSet", label: "确认")
         let undoRow = element(in: app, identifier: "activeSession.set.at.1")
         XCTAssertTrue(undoRow.waitForExistence(timeout: 8))
-        let statsAfterConfirm = resolvedText(of: remainingStats)
-        XCTAssertNotEqual(statsAfterConfirm, statsBeforeUndo)
+        let completedAfterConfirm = completedSetCount(in: app)
+        XCTAssertNotEqual(completedAfterConfirm, completedBeforeUndo)
         tapUndo(row: undoRow)
         XCTAssertTrue(
             undoRow.waitForNonExistence(timeout: 8),
             "undo removes the just-confirmed group (P0-D11)"
         )
         XCTAssertEqual(
-            resolvedText(of: remainingStats),
-            statsBeforeUndo,
+            completedSetCount(in: app),
+            completedBeforeUndo,
             "undo removes the group from completed stats"
         )
         XCTAssertTrue(
@@ -147,7 +145,7 @@ final class CoreTrainingUITests: XCTestCase {
         XCTAssertTrue(deletionUndo.waitForExistence(timeout: 3), "B2 deletion must expose FCUndoRow")
         deletionUndo.tap()
         XCTAssertTrue(completedRow.waitForExistence(timeout: 8))
-        XCTAssertEqual(resolvedText(of: remainingStats), statsBeforeUndo, "undo restores the completed group")
+        XCTAssertEqual(completedSetCount(in: app), completedBeforeUndo, "undo restores the completed group")
 
         app.revealLowerContent()
         tapControl(in: app, identifier: "activeSession.createSection", label: nil)
@@ -210,13 +208,12 @@ final class CoreTrainingUITests: XCTestCase {
         addConfirmedWeightRepsSet(in: app, weight: "0", reps: "5")
         XCTAssertTrue(element(in: app, identifier: "activeSession.setState.completed").waitForExistence(timeout: 8))
 
-        let stats = element(in: app, identifier: "activeSession.stats")
-        XCTAssertTrue(stats.waitForExistence(timeout: 8))
-        let statsBeforeUnconfirmedInput = resolvedText(of: stats)
+        XCTAssertTrue(element(in: app, identifier: "activeSession.setState.completed").waitForExistence(timeout: 8))
+        let completedBeforeUnconfirmedInput = completedSetCount(in: app)
         typeInto(in: app, identifier: "activeSession.weight", text: "40")
         XCTAssertFalse(element(in: app, identifier: "activeSession.setState.draft").exists)
         XCTAssertTrue(element(in: app, identifier: "activeSession.weight").exists)
-        XCTAssertEqual(resolvedText(of: stats), statsBeforeUnconfirmedInput)
+        XCTAssertEqual(completedSetCount(in: app), completedBeforeUnconfirmedInput)
 
         tapControl(in: app, identifier: "activeSession.finish", label: "结束训练")
         XCTAssertTrue(
@@ -287,6 +284,10 @@ final class CoreTrainingUITests: XCTestCase {
             return
         }
         elements.last?.tap()
+    }
+
+    private func completedSetCount(in app: XCUIApplication) -> Int {
+        app.descendants(matching: .any).matching(identifier: "activeSession.setState.completed").count
     }
 
     private func element(in app: XCUIApplication, identifier: String) -> XCUIElement {

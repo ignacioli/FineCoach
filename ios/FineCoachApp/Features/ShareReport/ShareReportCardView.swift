@@ -191,18 +191,28 @@ struct ShareReportCardView: View {
     }
 
     private var statsRow: some View {
-        HStack(alignment: .top, spacing: FCPrimitives.space4) {
-            ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
-                VStack(alignment: .leading, spacing: FCPrimitives.space1) {
-                    Text(stat.value)
-                        .fcFont(.numeralLarge)
-                        .foregroundStyle(FCSemanticColors.textPrimary)
-                    Text(stat.label)
-                        .fcFont(.caption)
-                        .foregroundStyle(FCSemanticColors.textSecondary)
+        ViewThatFits(in: .horizontal) {
+            EqualColumnRow(spacing: FCPrimitives.space4, columns: stats.count, alignment: .top) {
+                ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
+                    statColumn(stat).fixedSize(horizontal: true, vertical: true)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            VStack(alignment: .leading, spacing: FCPrimitives.space4) {
+                ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
+                    statColumn(stat).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private func statColumn(_ stat: (value: String, label: String)) -> some View {
+        VStack(alignment: .leading, spacing: FCPrimitives.space1) {
+            Text(stat.value)
+                .fcFont(.numeralLarge)
+                .foregroundStyle(FCSemanticColors.textPrimary)
+            Text(stat.label)
+                .fcFont(.caption)
+                .foregroundStyle(FCSemanticColors.textSecondary)
         }
     }
 
@@ -232,31 +242,115 @@ struct ShareReportCardView: View {
                 Text(exercise.displayName)
                     .fcFont(.headline)
                     .foregroundStyle(FCSemanticColors.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             let cells = exercise.confirmedSets.enumerated().map { index, set in
                 (index + 1, TrainingSetDisplayFormatting.summary(for: set, weightUnit: weightUnit))
             }
             ForEach(Array(stride(from: 0, to: cells.count, by: 3)), id: \.self) { start in
-                HStack(alignment: .firstTextBaseline, spacing: FCPrimitives.space2) {
-                    ForEach(start..<min(start + 3, cells.count), id: \.self) { index in
-                        HStack(alignment: .firstTextBaseline, spacing: FCPrimitives.space1) {
-                            Text("\(cells[index].0)")
-                                .fcFont(.caption)
-                                .foregroundStyle(FCSemanticColors.textDisabled)
-                            Text(cells[index].1)
-                                .fcFont(.callout, weight: .regular)
-                                .foregroundStyle(FCSemanticColors.textPrimary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+                let end = min(start + 3, cells.count)
+                ViewThatFits(in: .horizontal) {
+                    EqualColumnRow(spacing: FCPrimitives.space2, columns: 3, alignment: .firstTextBaseline) {
+                        ForEach(start..<end, id: \.self) { index in
+                            setCell(cells[index]).fixedSize(horizontal: true, vertical: true)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    ForEach(0..<(3 - min(3, cells.count - start)), id: \.self) { _ in
-                        Color.clear.frame(maxWidth: .infinity)
+                    VStack(alignment: .leading, spacing: FCPrimitives.space2) {
+                        ForEach(start..<end, id: \.self) { index in
+                            setCell(cells[index]).frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
             }
         }
+    }
+
+    private func setCell(_ cell: (Int, String)) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: FCPrimitives.space1) {
+            Text("\(cell.0)")
+                .fcFont(.caption)
+                .foregroundStyle(FCSemanticColors.textDisabled)
+            Text(cell.1)
+                .fcFont(.callout, weight: .regular)
+                .foregroundStyle(FCSemanticColors.textPrimary)
+        }
+    }
+}
+
+/// Horizontal row that stays horizontal only when every column's ideal width
+/// fits in an equal share of the proposal. Comparing the sum of ideal widths
+/// accepts a row whose single column is wider than its third and then paints
+/// that fixed-size text over the next column. A too-wide report uses the
+/// caller's vertical alternative instead of scaling.
+private struct EqualColumnRow: Layout {
+    enum Alignment {
+        case top
+        case firstTextBaseline
+    }
+
+    let spacing: CGFloat
+    let columns: Int
+    let alignment: Alignment
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let columnCount = max(columns, subviews.count)
+        guard columnCount > 0 else { return .zero }
+        let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
+        let gaps = spacing * CGFloat(columnCount - 1)
+        let widest = ideals.map(\.width).max() ?? 0
+        let required = widest * CGFloat(columnCount) + gaps
+        let height = stackedHeight(subviews, proposal: .unspecified)
+        guard let proposed = proposal.width, proposed.isFinite else {
+            return CGSize(width: required, height: height)
+        }
+        let share = (proposed - gaps) / CGFloat(columnCount)
+        let fits = ideals.allSatisfy { $0.width <= share }
+        // `required` exceeds `proposed` whenever one column is wider than its share.
+        let width = fits ? proposed : max(required, proposed.nextUp)
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let columnCount = max(columns, subviews.count, 1)
+        let gaps = spacing * CGFloat(columnCount - 1)
+        let share = max(0, (bounds.width - gaps) / CGFloat(columnCount))
+        let proposals = subviews.map { subview in
+            let ideal = subview.sizeThatFits(.unspecified)
+            return ProposedViewSize(width: min(ideal.width, share), height: ideal.height)
+        }
+        let baseline = alignment == .top ? 0 : firstBaseline(subviews, proposals: proposals)
+        for (index, subview) in subviews.enumerated() {
+            let childProposal = proposals[index]
+            let x = bounds.minX + CGFloat(index) * (share + spacing)
+            let y: CGFloat
+            if alignment == .top {
+                y = bounds.minY
+            } else {
+                let dimensions = subview.dimensions(in: childProposal)
+                y = bounds.minY + baseline - dimensions[VerticalAlignment.firstTextBaseline]
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: childProposal)
+        }
+    }
+
+    private func stackedHeight(_ subviews: Subviews, proposal: ProposedViewSize) -> CGFloat {
+        switch alignment {
+        case .top:
+            return subviews.map { $0.sizeThatFits(proposal).height }.max() ?? 0
+        case .firstTextBaseline:
+            let proposals = subviews.map { _ in proposal }
+            let baseline = firstBaseline(subviews, proposals: proposals)
+            return subviews.map { subview in
+                let dimensions = subview.dimensions(in: proposal)
+                return baseline - dimensions[VerticalAlignment.firstTextBaseline] + dimensions.height
+            }.max() ?? 0
+        }
+    }
+
+    private func firstBaseline(_ subviews: Subviews, proposals: [ProposedViewSize]) -> CGFloat {
+        subviews.enumerated().map { index, subview in
+            subview.dimensions(in: proposals[index])[VerticalAlignment.firstTextBaseline]
+        }.max() ?? 0
     }
 }
 

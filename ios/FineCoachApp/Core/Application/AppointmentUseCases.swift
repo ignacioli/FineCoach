@@ -539,6 +539,12 @@ public struct AppointmentUseCases: Sendable {
             .filter { $0.status == .inProgress && $0.linkedSessionID != nil }
     }
 
+    public func nextScheduledAppointments(
+        studentIDs: [StableUUID], now: Date, calendar: Calendar
+    ) async throws -> [StableUUID: Appointment] {
+        try await appointmentRepository.nextScheduledAppointments(studentIDs: studentIDs, now: now, calendar: calendar)
+    }
+
     public func appointments(studentID: StableUUID) async throws -> [Appointment] {
         try await appointmentRepository.appointments(studentID: studentID)
     }

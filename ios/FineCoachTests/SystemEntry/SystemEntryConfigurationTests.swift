@@ -61,7 +61,8 @@ final class SystemEntryConfigurationTests: XCTestCase {
         let nameLines = source.components(separatedBy: .newlines).filter {
             $0.contains("Text(") && $0.contains("studentDisplayName")
         }
-        XCTAssertEqual(nameLines.count, 2)
+        // Medium rows lay the name out twice (one-line and stacked ViewThatFits branches), plus small.
+        XCTAssertEqual(nameLines.count, 3)
         XCTAssertTrue(nameLines.allSatisfy { $0.contains(".privacySensitive()") })
         let inline = try XCTUnwrap(source.range(of: "private struct InlineTodayView"))
         let end = try XCTUnwrap(source.range(of: "private struct RectangularTodayView"))
@@ -72,7 +73,7 @@ final class SystemEntryConfigurationTests: XCTestCase {
         // StandBy (no container background) did not redact either: names render only on the home screen.
         XCTAssertTrue(source.contains("@Environment(\\.showsWidgetContainerBackground) private var showsNames"))
         let homeSource = source[home.lowerBound...]
-        XCTAssertEqual(homeSource.components(separatedBy: "if showsNames {").count - 1, 2)
+        XCTAssertEqual(homeSource.components(separatedBy: "if showsNames {").count - 1, 3)
     }
 
     func testWidgetsHaveOnlyReadOnlyWholeWidgetNavigation() throws {

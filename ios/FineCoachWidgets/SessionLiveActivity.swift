@@ -16,12 +16,16 @@ struct SessionLiveActivity: Widget {
                     Text(SessionActivityContent.title(context.state))
                         .modifier(ActivityTextStyle(.headline))
                         .foregroundStyle(FCSemanticColors.actionOn)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     SessionActivityTimer(content: context.state, now: now, compact: false)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     SessionActivitySecondary(content: context.state, now: now)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } compactLeading: {
@@ -48,18 +52,31 @@ private struct SessionActivityLockView: View {
     let now: Date
 
     var body: some View {
-        HStack(spacing: FCPrimitives.space4) {
+        ViewThatFits(in: .horizontal) {
+            lockContent(horizontal: true)
+            lockContent(horizontal: false)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(FCPrimitives.space4)
+        .background(FCSemanticColors.actionPrimary)
+    }
+
+    private func lockContent(horizontal: Bool) -> some View {
+        let layout =
+            horizontal
+            ? AnyLayout(HStackLayout(spacing: FCPrimitives.space4))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: FCPrimitives.space2))
+        return layout {
             VStack(alignment: .leading, spacing: FCPrimitives.space1) {
                 Text(SessionActivityContent.title(content)).modifier(ActivityTextStyle(.headline))
                     .foregroundStyle(FCSemanticColors.actionOn)
                 SessionActivitySecondary(content: content, now: now)
             }
+            .fixedSize(horizontal: horizontal, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             SessionActivityTimer(content: content, now: now, compact: false)
+                .fixedSize(horizontal: true, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(FCPrimitives.space4)
-        .background(FCSemanticColors.actionPrimary)
     }
 }
 
@@ -123,12 +140,15 @@ private struct SessionActivityTimerSlot: View {
         Text(verbatim: template)
             .modifier(ActivityTextStyle(style))
             .monospacedDigit()
+            .fixedSize(horizontal: true, vertical: true)
             .hidden()
             .overlay(alignment: .trailing) {
                 timer
                     .modifier(ActivityTextStyle(style))
                     .monospacedDigit()
                     .multilineTextAlignment(.trailing)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
     }
 }

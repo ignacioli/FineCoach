@@ -65,6 +65,8 @@ final class VisionHarnessTests: XCTestCase {
     // MARK: §2.2 FC Semantic Color — each MUST resolve to its documented §2.2 value
 
     func testSemanticColorHexValues() {
+        XCTAssertEqual(FCPrimitives.chartLineHex, "#2E7D6B")
+        XCTAssertEqual(FCSemanticColors.chartLineHex, "#2E7D6B")
         XCTAssertEqual(FCSemanticColors.actionPrimaryHex, "#2A2822")
         XCTAssertEqual(FCSemanticColors.actionPressedHex, "#1F1E1B")
         XCTAssertEqual(FCSemanticColors.actionOnHex, "#FFFFFF")
@@ -119,6 +121,16 @@ final class VisionHarnessTests: XCTestCase {
     }
 
     // MARK: Contrast utility self-checks (full §11 palette contrast assertions: T045)
+
+    func testChartLineContrastAndDrawingMetrics() {
+        XCTAssertGreaterThanOrEqual(
+            WCAGContrast.contrastRatio(FCSemanticColors.chartLineHex, FCSemanticColors.surfacePageHex), 3)
+        XCTAssertEqual(FCPrimitives.chartAreaOpacity, 0.08)
+        XCTAssertEqual(FCPrimitives.chartLineWidth, 2)
+        XCTAssertEqual(FCPrimitives.chartReferenceWidth, 1)
+        XCTAssertEqual(FCPrimitives.chartMarkerDiameter, 8)
+        XCTAssertEqual(FCPrimitives.chartInspectionDiameter, 12)
+    }
 
     func testContrastRatioOfIdenticalColorsIsOne() {
         XCTAssertEqual(WCAGContrast.contrastRatio("#FFFFFF", "#FFFFFF"), 1.0, accuracy: 0.0001)

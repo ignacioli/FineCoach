@@ -30,6 +30,7 @@ public struct FCBodyPartChip: View {
         let button = Button(action: action) {
             Text(part.displayName)
                 .fcFont(.chipLabel)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(isSelected ? FCSemanticColors.actionOn : FCSemanticColors.textPrimary)
                 .padding(.horizontal, FCPrimitives.space4)
                 .frame(minWidth: 48, minHeight: 28)
@@ -107,7 +108,9 @@ public struct FCFlowLayout: Layout {
         for row in arrange(width: bounds.width, subviews: subviews) {
             var x = bounds.minX
             for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                let size = subviews[index].sizeThatFits(
+                    ProposedViewSize(
+                        width: min(bounds.width, subviews[index].sizeThatFits(.unspecified).width), height: nil))
                 subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + horizontalSpacing
             }
@@ -125,7 +128,8 @@ public struct FCFlowLayout: Layout {
         var rows: [Row] = []
         var current = Row()
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = subviews[index].sizeThatFits(
+                ProposedViewSize(width: min(maxWidth, subviews[index].sizeThatFits(.unspecified).width), height: nil))
             let proposedWidth = current.indices.isEmpty ? size.width : current.width + horizontalSpacing + size.width
             if !current.indices.isEmpty, proposedWidth > maxWidth {
                 rows.append(current)

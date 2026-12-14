@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F89900000000000000000002 /* EnglishComponentLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89900000000000000000001 /* EnglishComponentLayoutTests.swift */; };
 		595FB4CCD6DDE9F9824444C8 /* CrossLanguageInteropPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8C8712B8E62844896646262 /* CrossLanguageInteropPersistenceTests.swift */; };
 		71DC622027A4BC3B11CADA14 /* ExerciseLocalizationRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32806756038A44604E0C2840 /* ExerciseLocalizationRepositoryTests.swift */; };
 		BC01FA5EAC1CC26FC7D82A23 /* CrossLanguageInteropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F23ACBEFD39CD771947C9B /* CrossLanguageInteropTests.swift */; };
@@ -501,6 +502,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F89900000000000000000001 /* EnglishComponentLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnglishComponentLayoutTests.swift; sourceTree = "<group>"; };
 		D8C8712B8E62844896646262 /* CrossLanguageInteropPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossLanguageInteropPersistenceTests.swift; sourceTree = "<group>"; };
 		32806756038A44604E0C2840 /* ExerciseLocalizationRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLocalizationRepositoryTests.swift; sourceTree = "<group>"; };
 		F2F23ACBEFD39CD771947C9B /* CrossLanguageInteropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossLanguageInteropTests.swift; sourceTree = "<group>"; };
@@ -1839,6 +1841,7 @@
 				A932 /* DesignValueScanTests.swift */,
 				A976 /* NumberFormatScanTests.swift */,
 				F89000000000000000000005 /* CalendarLocalizationTests.swift */,
+				F89900000000000000000001 /* EnglishComponentLayoutTests.swift */,
 				F89000000000000000000003 /* LocalizationCompletenessTests.swift */,
 				F89000000000000000000001 /* LocalizationTestSupport.swift */,
 				A977 /* TrainingEntryScanTests.swift */,
@@ -2681,6 +2684,7 @@
 				B932 /* DesignValueScanTests.swift in Sources */,
 				B976 /* NumberFormatScanTests.swift in Sources */,
 				F89000000000000000000006 /* CalendarLocalizationTests.swift in Sources */,
+				F89900000000000000000002 /* EnglishComponentLayoutTests.swift in Sources */,
 				F89000000000000000000004 /* LocalizationCompletenessTests.swift in Sources */,
 				F89000000000000000000002 /* LocalizationTestSupport.swift in Sources */,
 				B977 /* TrainingEntryScanTests.swift in Sources */,
