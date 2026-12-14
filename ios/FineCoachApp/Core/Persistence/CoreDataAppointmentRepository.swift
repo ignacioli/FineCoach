@@ -89,6 +89,35 @@ public struct CoreDataAppointmentRepository: Sendable {
         }
     }
 
+    /// One fetch for the list; conversion failures retain the former per-student fallback.
+    public func nextScheduledAppointments(
+        studentIDs: [StableUUID], now: Date, calendar: Calendar
+    ) async throws -> [StableUUID: Appointment] {
+        guard !studentIDs.isEmpty else { return [:] }
+        return try await writer.read { context in
+            let request = NSFetchRequest<NSManagedObject>(entityName: AppointmentManagedObjectMapping.entityName)
+            request.predicate = NSPredicate(format: "studentID IN %@", studentIDs.map(\.rawValue))
+            request.sortDescriptors = [
+                NSSortDescriptor(key: "date", ascending: true),
+                NSSortDescriptor(key: "startTime", ascending: true),
+            ]
+            let groups = Dictionary(grouping: try context.fetch(request)) { $0.value(forKey: "studentID") as? UUID }
+            var result: [StableUUID: Appointment] = [:]
+            for id in studentIDs {
+                guard
+                    let appointments = try? (groups[id.rawValue] ?? []).map({
+                        try AppointmentManagedObjectMapping.makeAppointment(from: $0)
+                    })
+                else { continue }
+                result[id] =
+                    appointments
+                    .filter { $0.status == .scheduled && $0.startInstant(calendar: calendar) > now }
+                    .min { $0.startInstant(calendar: calendar) < $1.startInstant(calendar: calendar) }
+            }
+            return result
+        }
+    }
+
     public func appointments(studentID: StableUUID) async throws -> [Appointment] {
         try await writer.read { context in
             try AppointmentManagedObjectMapping.fetchAppointments(studentID: studentID.rawValue, in: context)
