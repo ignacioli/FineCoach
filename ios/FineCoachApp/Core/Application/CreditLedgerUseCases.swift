@@ -57,6 +57,10 @@ public struct CreditLedgerUseCases: Sendable {
         try await repository.endPackage(id: packageID, now: clock.nowUTC())
     }
 
+    public func activePackageBalances(studentIDs: [StableUUID]) async throws -> [StableUUID: Int] {
+        try await repository.activePackageBalances(studentIDs: studentIDs)
+    }
+
     public func activePackage(studentID: StableUUID) async throws -> CoursePackage? {
         try await repository.activePackage(studentID: studentID)
     }

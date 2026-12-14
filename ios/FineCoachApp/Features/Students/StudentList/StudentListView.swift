@@ -90,19 +90,23 @@ final class StudentListViewModel: ObservableObject {
         guard let appointmentUseCases else { return }
         let now = Date()
         let today = appointmentUseCases.todayLocalDate()
+        let upcomingByStudent =
+            (try? await appointmentUseCases.nextScheduledAppointments(
+                studentIDs: students.map(\.id), now: now, calendar: calendar)) ?? [:]
+        let fallbackIDs = students.map(\.id).filter { upcomingByStudent[$0] == nil }
+        let balances: [StableUUID: Int]
+        if let creditLedgerUseCases {
+            balances = (try? await creditLedgerUseCases.activePackageBalances(studentIDs: fallbackIDs)) ?? [:]
+        } else {
+            balances = [:]
+        }
         var info: [StableUUID: RowInfo] = [:]
         for student in students {
             var row = RowInfo()
-            let upcoming = ((try? await appointmentUseCases.appointments(studentID: student.id)) ?? [])
-                .filter { $0.status == .scheduled && $0.startInstant(calendar: calendar) > now }
-                .min { $0.startInstant(calendar: calendar) < $1.startInstant(calendar: calendar) }
-            if let upcoming {
+            if let upcoming = upcomingByStudent[student.id] {
                 row.focus = upcoming.trainingFocus
                 row.trailing = StudentListPresentation.nextClass(upcoming, today: today, calendar: calendar)
-            } else if let creditLedgerUseCases,
-                let package = try? await creditLedgerUseCases.activePackage(studentID: student.id),
-                let balance = try? await creditLedgerUseCases.balance(packageID: package.id)
-            {
+            } else if let balance = balances[student.id] {
                 row.trailing = String(format: String(localized: "student.list.packageRemainingFormat"), balance)
             }
             info[student.id] = row
