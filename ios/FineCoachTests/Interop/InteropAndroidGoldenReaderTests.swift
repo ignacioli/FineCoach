@@ -36,6 +36,42 @@ final class InteropAndroidGoldenReaderTests: XCTestCase {
     func testFcbkAndroidGoldensDecodeWithExistingImporter() throws { try verify(format: "fcbk") }
     func testFcpaAndroidGoldensDecodeWithExistingCodec() throws { try verify(format: "fcpa") }
 
+    /// Android exports only custom metrics in section 15, while measurements may reference built-in metric IDs.
+    func testAndroidFcbkWithBuiltInMetricReferenceDecodesAndKeepsCustomOnlyMetricSection() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let root = repo.appendingPathComponent("shared/contracts", isDirectory: true)
+        let manifest = try JSONDecoder().decode(
+            Manifest.self, from: Data(contentsOf: root.appendingPathComponent("manifest-android.json")))
+        let entry = try XCTUnwrap(manifest.vectors.first { $0.iosAdapter == "s4.fcbk.builtin-ref" })
+        let bytes = try Data(contentsOf: root.appendingPathComponent(entry.path))
+        XCTAssertEqual(digest(bytes), entry.sha256)
+        let expected = try JSONDecoder().decode(
+            Expected.self, from: Data(contentsOf: root.appendingPathComponent(entry.expectedPath)))
+        var target = Data()
+        for frame in expected.frames {
+            let json = Data(frame.jsonUTF8.utf8)
+            target.append(UInt8(truncatingIfNeeded: frame.section))
+            for shift in stride(from: 24, through: 0, by: -8) {
+                target.append(UInt8(truncatingIfNeeded: UInt32(json.count) >> UInt32(shift)))
+            }
+            target.append(json)
+        }
+        let parameters = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("fcbk/params.json")))
+                as? [String: Any])
+        let password = try XCTUnwrap(parameters[entry.passwordKey] as? String)
+        let plaintext = try BackupContainerCodec.decrypt(
+            container: bytes, password: BackupPassword(importing: password))
+        XCTAssertEqual(plaintext, target)
+        let inventory = try BackupInventoryMapper.decodeFrames(plaintext)
+        XCTAssertEqual(try BackupInventoryMapper.encodeFrames(inventory), target)
+        XCTAssertEqual(inventory.bodyMetrics.count, 1)
+        XCTAssertTrue(inventory.bodyMetrics.allSatisfy { $0.kind == .custom })
+        let builtInIDs = Set(BuiltInBodyMetric.allCases.map(\.id))
+        XCTAssertTrue(inventory.bodyMeasurements.contains { builtInIDs.contains($0.metricID) })
+    }
+
     private func verify(format: String) throws {
         // Keep repository fixture lookup independent from the XCTest runner working directory.
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -53,8 +89,8 @@ final class InteropAndroidGoldenReaderTests: XCTestCase {
         XCTAssertEqual(manifest.version, 1)
         XCTAssertEqual(manifest.meta.tags, ["fictional-data"])
         XCTAssertEqual(manifest.count, manifest.vectors.count)
-        XCTAssertEqual(manifest.count, 4)
-        XCTAssertEqual(Set(manifest.vectors.map(\.id)).count, 4)
+        XCTAssertEqual(manifest.count, 5)
+        XCTAssertEqual(Set(manifest.vectors.map(\.id)).count, 5)
         let entries = manifest.vectors.filter { $0.iosAdapter == "s4.\(format)" }
         XCTAssertEqual(entries.count, 2)
         XCTAssertEqual(Set(entries.map(\.passwordKey)), ["passwordNFC", "passwordNFD"])
