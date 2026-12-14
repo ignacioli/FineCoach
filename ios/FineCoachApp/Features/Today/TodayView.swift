@@ -464,33 +464,9 @@ struct TodayView: View {
         return Button {
             openSheet(appointment)
         } label: {
-            HStack(spacing: FCPrimitives.space3) {
-                Text(appointment.startTime.canonicalString)
-                    .fcFont(.callout, weight: .semibold)
-                    .foregroundStyle(FCSemanticColors.textPrimary)
-                VStack(alignment: .leading, spacing: FCPrimitives.space1) {
-                    Text(
-                        TodayRowPresentation.nameAndFocus(
-                            viewModel.displayName(for: appointment.studentID), appointment.trainingFocus)
-                    )
-                    .fcFont(.body)
-                    .foregroundStyle(FCSemanticColors.textPrimary)
-                    .lineLimit(1)
-                    if viewModel.packageAlertStudentIDs.contains(appointment.studentID) {
-                        FCStatusLabel(.coursePackageInvalid)
-                    }
-                }
-                Spacer(minLength: FCPrimitives.space2)
-                if row.section == .overdue {
-                    FCStatusLabel(.overdue)
-                } else {
-                    Text(TodayRowStatusPresentation.title(for: row))
-                        .fcFont(.caption)
-                        .foregroundStyle(FCSemanticColors.textSecondary)
-                }
-                if isActionable {
-                    FCSymbol(.forward)
-                }
+            ViewThatFits(in: .horizontal) {
+                compactContent(row, horizontal: true)
+                compactContent(row, horizontal: false)
             }
             .frame(minHeight: 52)
             .contentShape(Rectangle())
@@ -498,6 +474,43 @@ struct TodayView: View {
         .buttonStyle(.plain)
         .disabled(!isActionable)
         .accessibilityIdentifier(FCAccessibilityID.todayRow(appointment.id))
+    }
+
+    private func compactContent(_ row: TodayOrderedAppointment, horizontal: Bool) -> some View {
+        let appointment = row.appointment
+        let layout =
+            horizontal
+            ? AnyLayout(HStackLayout(spacing: FCPrimitives.space3))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: FCPrimitives.space2))
+        return layout {
+            Text(appointment.startTime.canonicalString)
+                .fcFont(.callout, weight: .semibold)
+                .foregroundStyle(FCSemanticColors.textPrimary)
+            VStack(alignment: .leading, spacing: FCPrimitives.space1) {
+                Text(
+                    TodayRowPresentation.nameAndFocus(
+                        viewModel.displayName(for: appointment.studentID), appointment.trainingFocus)
+                )
+                .fcFont(.body)
+                .foregroundStyle(FCSemanticColors.textPrimary)
+                .fixedSize(horizontal: horizontal, vertical: true)
+                if viewModel.packageAlertStudentIDs.contains(appointment.studentID) {
+                    FCStatusLabel(.coursePackageInvalid)
+                }
+            }
+            if horizontal { Spacer(minLength: FCPrimitives.space2) }
+            if row.section == .overdue {
+                FCStatusLabel(.overdue)
+            } else {
+                Text(TodayRowStatusPresentation.title(for: row))
+                    .fcFont(.caption)
+                    .foregroundStyle(FCSemanticColors.textSecondary)
+            }
+            if appointment.status == .scheduled {
+                FCSymbol(.forward)
+            }
+        }
+
     }
 
     private func openSheet(_ appointment: Appointment) {

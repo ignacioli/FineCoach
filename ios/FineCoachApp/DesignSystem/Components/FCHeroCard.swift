@@ -174,7 +174,7 @@ public struct FCHeroCard: View {
             .fcFont(.sectionLabel)
             .foregroundStyle(FCSemanticColors.actionPrimary)
             .padding(.horizontal, FCPrimitives.space2)
-            .frame(minWidth: 56, minHeight: 24, maxHeight: 24)
+            .frame(minWidth: 56, minHeight: 24)
             .background(Capsule().fill(FCSemanticColors.surfaceCanvas))
     }
 

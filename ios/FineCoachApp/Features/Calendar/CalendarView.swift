@@ -296,27 +296,9 @@ struct CalendarView: View {
                 sheetAppointment = appointment
             }
         } label: {
-            HStack(spacing: FCPrimitives.space3) {
-                Text(appointment.startTime.canonicalString)
-                    .fcFont(.callout, weight: .semibold)
-                    .foregroundStyle(FCSemanticColors.textPrimary)
-                Text(
-                    TodayRowPresentation.nameAndFocus(
-                        viewModel.displayName(for: appointment.studentID), appointment.trainingFocus)
-                )
-                .fcFont(.body)
-                .foregroundStyle(FCSemanticColors.textPrimary)
-                .lineLimit(1)
-                Spacer(minLength: FCPrimitives.space2)
-                Text(
-                    TodayRowStatusPresentation.title(
-                        for: TodayOrderedAppointment(appointment: appointment, section: .remainingToday))
-                )
-                .fcFont(.caption)
-                .foregroundStyle(FCSemanticColors.textSecondary)
-                if isActionable {
-                    FCSymbol(.forward)
-                }
+            ViewThatFits(in: .horizontal) {
+                appointmentContent(appointment, isActionable: isActionable, horizontal: true)
+                appointmentContent(appointment, isActionable: isActionable, horizontal: false)
             }
             .frame(minHeight: 52)
             .contentShape(Rectangle())
@@ -324,6 +306,36 @@ struct CalendarView: View {
         .buttonStyle(.plain)
         .disabled(!isActionable)
         .accessibilityIdentifier(FCAccessibilityID.calendarAppointmentRow(appointment.id))
+    }
+
+    private func appointmentContent(_ appointment: Appointment, isActionable: Bool, horizontal: Bool) -> some View {
+        let layout =
+            horizontal
+            ? AnyLayout(HStackLayout(spacing: FCPrimitives.space3))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: FCPrimitives.space2))
+        return layout {
+            Text(appointment.startTime.canonicalString)
+                .fcFont(.callout, weight: .semibold)
+                .foregroundStyle(FCSemanticColors.textPrimary)
+            Text(
+                TodayRowPresentation.nameAndFocus(
+                    viewModel.displayName(for: appointment.studentID), appointment.trainingFocus)
+            )
+            .fcFont(.body)
+            .foregroundStyle(FCSemanticColors.textPrimary)
+            .fixedSize(horizontal: horizontal, vertical: true)
+            .frame(maxWidth: horizontal ? nil : .infinity, alignment: .leading)
+            if horizontal { Spacer(minLength: FCPrimitives.space2) }
+            Text(
+                TodayRowStatusPresentation.title(
+                    for: TodayOrderedAppointment(appointment: appointment, section: .remainingToday))
+            )
+            .fcFont(.caption)
+            .foregroundStyle(FCSemanticColors.textSecondary)
+            if isActionable {
+                FCSymbol(.forward)
+            }
+        }
     }
 }
 

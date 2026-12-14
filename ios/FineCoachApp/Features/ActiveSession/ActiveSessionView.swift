@@ -590,11 +590,10 @@ struct ActiveSessionView: View {
                 if let icon = exercise.sourceID.flatMap({ FCEquipmentIcon.icon(forExerciseID: $0.rawValue) }) {
                     FCEquipmentIconView(icon)
                 }
-                Text(viewModel.displayName(exercise))
-                    .fcFont(.exerciseTitle)
-                    .foregroundStyle(FCSemanticColors.textPrimary)
-                Spacer(minLength: FCPrimitives.space2)
-                exerciseTrailingCaption(exercise, index: index)
+                ViewThatFits(in: .horizontal) {
+                    exerciseHeading(exercise, index: index, horizontal: true)
+                    exerciseHeading(exercise, index: index, horizontal: false)
+                }
                 if viewModel.selectedExerciseID == exercise.id {
                     FCSymbol(.check)
                 }
@@ -610,6 +609,22 @@ struct ActiveSessionView: View {
         .accessibilityAddTraits(
             viewModel.selectedExerciseID == exercise.id ? [.isSelected] : []
         )
+    }
+
+    private func exerciseHeading(_ exercise: SessionExercise, index: Int, horizontal: Bool) -> some View {
+        let layout =
+            horizontal
+            ? AnyLayout(HStackLayout(spacing: FCPrimitives.space2))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: FCPrimitives.space1))
+        return layout {
+            Text(viewModel.displayName(exercise))
+                .fcFont(.exerciseTitle)
+                .foregroundStyle(FCSemanticColors.textPrimary)
+                .fixedSize(horizontal: horizontal, vertical: true)
+            if horizontal { Spacer(minLength: FCPrimitives.space2) }
+            exerciseTrailingCaption(exercise, index: index, wraps: !horizontal)
+                .fixedSize(horizontal: horizontal, vertical: true)
+        }
     }
 
     /// Shows a Section header immediately before the first Exercise that
@@ -786,12 +801,13 @@ struct ActiveSessionView: View {
         }
     }
 
-    private func exerciseTrailingCaption(_ exercise: SessionExercise, index: Int) -> some View {
+    private func exerciseTrailingCaption(_ exercise: SessionExercise, index: Int, wraps: Bool) -> some View {
         let last = viewModel.lastPerformance(for: exercise)
         return Text(last?.referenceText ?? modeTitle(exercise.recordModeSnapshot))
             .fcFont(.caption)
             .foregroundStyle(FCSemanticColors.textSecondary)
-            .lineLimit(1)
+            .lineLimit(wraps ? nil : 1)
+            .minimumScaleFactor(wraps ? 1 : 0.8)
             .accessibilityIdentifier(
                 last == nil
                     ? FCAccessibilityID.exerciseMode(index)

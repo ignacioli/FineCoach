@@ -79,6 +79,7 @@ public struct FCButton: View {
         Button(action: action) {
             Text(title)
                 .fcFont(.headline)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 52)
         }
         .buttonStyle(FCButtonStyle(state: state))
@@ -145,6 +146,7 @@ public struct FCSecondaryButton: View {
         Button(action: action) {
             Text(title)
                 .fcFont(.headline)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(isEnabled ? FCSemanticColors.actionPrimary : FCSemanticColors.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(

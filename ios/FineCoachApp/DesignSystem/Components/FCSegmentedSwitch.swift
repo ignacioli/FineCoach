@@ -24,6 +24,19 @@ public struct FCSegmentedSwitch: View {
     }
 
     public var body: some View {
+        ViewThatFits(in: .horizontal) {
+            segments.fixedSize(horizontal: true, vertical: false)
+            FCFlowLayout(horizontalSpacing: FCPrimitives.space2, verticalSpacing: FCPrimitives.space2) {
+                ForEach(options) { option in
+                    FCFilterChip(title: option.title, isSelected: option.id == selection) {
+                        selection = option.id
+                    }
+                }
+            }
+        }
+    }
+
+    private var segments: some View {
         HStack(spacing: FCPrimitives.space2) {
             ForEach(options) { option in
                 let isSelected = option.id == selection
@@ -33,6 +46,7 @@ public struct FCSegmentedSwitch: View {
                     Text(option.title)
                         .fcFont(isSelected ? .headline : .body)
                         .foregroundStyle(isSelected ? FCSemanticColors.actionOn : FCSemanticColors.textSecondary)
+                        .padding(.horizontal, FCPrimitives.space2)
                         .frame(minWidth: 50, minHeight: 32)
                         .background(
                             isSelected ? Capsule().fill(FCSemanticColors.actionPrimary) : nil

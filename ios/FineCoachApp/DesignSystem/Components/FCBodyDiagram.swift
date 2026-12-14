@@ -24,20 +24,35 @@ public struct FCBodyDiagram: View {
             }
             .frame(maxWidth: .infinity)
 
-            HStack(spacing: FCPrimitives.space6) {
-                if let primaryText = BodyPart.joinedDisplayNames(for: summary.primary, separator: "、") {
-                    legendItem(
-                        color: FCSemanticColors.actionPrimary, title: "bodyDiagram.legend.primary", parts: primaryText)
-                }
-                if let secondaryText = BodyPart.joinedDisplayNames(for: summary.secondary, separator: "、") {
-                    legendItem(
-                        color: FCSemanticColors.textDisabled, title: "bodyDiagram.legend.secondary",
-                        parts: secondaryText)
-                }
+            ViewThatFits(in: .horizontal) {
+                legend(horizontal: true)
+                legend(horizontal: false)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(accessibilityText))
+    }
+
+    private func legend(horizontal: Bool) -> some View {
+        let layout =
+            horizontal
+            ? AnyLayout(HStackLayout(spacing: FCPrimitives.space6))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: FCPrimitives.space1))
+        return layout {
+            if let primaryText = BodyPart.joinedDisplayNames(for: summary.primary, separator: "、") {
+                legendItem(
+                    color: FCSemanticColors.actionPrimary, title: "bodyDiagram.legend.primary", parts: primaryText
+                )
+                .fixedSize(horizontal: horizontal, vertical: true)
+            }
+            if let secondaryText = BodyPart.joinedDisplayNames(for: summary.secondary, separator: "、") {
+                legendItem(
+                    color: FCSemanticColors.textDisabled, title: "bodyDiagram.legend.secondary",
+                    parts: secondaryText
+                )
+                .fixedSize(horizontal: horizontal, vertical: true)
+            }
+        }
     }
 
     private func figure(_ shapes: [FCBodyDiagramGeometry.Block], label: LocalizedStringKey) -> some View {
