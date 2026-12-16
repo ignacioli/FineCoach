@@ -6,6 +6,41 @@ Versioning rule: PATCH (x.y.Z) is for fixes and small interaction corrections; M
 
 ## [Unreleased]
 
+### iOS
+
+#### Added
+
+- English interface. The app follows the system language: English or Simplified Chinese. Pages, dialogs, notifications, widgets, the Live Activity, share cards, shortcuts and the app name are all translated, and numbers, dates and durations use the matching format. Durations can be typed in either language.
+- English names for all 542 built-in exercises, with the original English source name kept. The exercise library shows names in the current language and still shows the coach's own alias first. Search finds an exercise by its English name, source name, Chinese name or pinyin, and body-part and equipment filters work in both languages.
+- Backups (FCBK) and personal archives (FCPA) work across languages and platforms: data created under a Chinese interface reads correctly under an English one and the other way round. The file formats are unchanged.
+- Trend charts show a teal line with a soft area fill. Press and hold on a chart to read a value; with more than eight points only the last one keeps a marker.
+
+#### Changed
+
+- Long English text and large Dynamic Type sizes no longer clip or overlap in segmented switches, filter chips, set rows, the calendar header and appointment rows, the Today page, share cards, widgets and the Live Activity. Where a segmented switch does not fit, it turns into a capsule. The default Chinese layout is unchanged.
+- Confirmation dialogs use tighter spacing between the title, message and buttons, matching Android.
+- During a session, the save status shows only while saving or when saving failed (with a retry); the always-on "saved" label and the completed-sets row are gone.
+
+#### Fixed
+
+- The student list opens faster: rows are loaded in batches instead of one query per student. Order and content are unchanged.
+- Backups exported from iOS now write a session's training focus in a fixed order, so exporting the same data twice gives identical files.
+
+### Android
+
+#### Added
+
+- English interface. The app follows the system language (on Android 13 and later it also appears in the per-app language setting). Translations cover pages, dialogs, notifications, the ongoing session notification, the home screen widget, share cards and archive screens. Numbers, dates and durations use the matching format.
+- English names and multilingual search for the 542 built-in exercises, and cross-language backup and archive compatibility, with the same behavior as iOS. Archive files exported in English are named `FineCoach-Archive-…`.
+
+#### Changed
+
+- Long English text and enlarged font sizes no longer clip or overlap on the hero card, appointment rows, the training page, set rows and the body diagram legend.
+
+#### Fixed
+
+- An Android backup (FCBK) no longer includes the built-in body metrics, which iOS could not restore. Only custom metrics are exported; the built-in ones are recreated on restore.
+
 ## [1.0.1] - 2026-11-30
 
 Fixes only. Build 1.0.1 (5).

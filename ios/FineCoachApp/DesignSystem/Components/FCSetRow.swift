@@ -6,6 +6,14 @@ public struct FCSetRow: View {
         case pending = "待完成"
         case completed = "已完成"
 
+        var displayName: String {
+            switch self {
+            case .draft: return String(localized: "designSystem.setRow.state.draft")
+            case .pending: return String(localized: "designSystem.setRow.state.pending")
+            case .completed: return String(localized: "designSystem.setRow.state.completed")
+            }
+        }
+
         /// Draft and pending sets are not yet recorded and can still be
         /// confirmed directly from the row (M1-A fix: explicit per-row
         /// addressing instead of implicitly operating on the last set).
@@ -95,42 +103,23 @@ public struct FCSetRow: View {
     public var body: some View {
         HStack(spacing: FCPrimitives.space2) {
             confirmControl
-            // Long-press-to-edit is scoped to JUST this title+value block,
-            // not the whole row -- a `.onLongPressGesture` on the full
-            // HStack would sit on top of `confirmControl`/`editControl` and
-            // steal their tap gestures (classic SwiftUI parent-gesture-wins
-            // conflict), which is exactly what made both buttons dead on a
-            // real device despite compiling and unit-testing fine.
-            // One line, as D8 / P0-a draw it: title, then the value pushed
-            // toward the trailing status (experience P0 Δ5).
-            HStack(alignment: .firstTextBaseline, spacing: FCPrimitives.space2) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: FCPrimitives.space2) {
-                        rowTitle
-                        recordBadge
-                    }
-                    .fixedSize(horizontal: true, vertical: false)
-                    VStack(alignment: .leading, spacing: FCPrimitives.space1) {
-                        rowTitle
-                        recordBadge
-                    }
+                .anchorPreference(key: FCSetRowFrameKey.self, value: .bounds) { [.confirm: $0] }
+            // The one-line candidate's fit width is the text, with the value
+            // allowed down to 0.8. A wider proposal is reported back so the
+            // status stays on the row's trailing edge and the value scales
+            // only when the placed slot is shorter than its ideal width.
+            ViewThatFits(in: .horizontal) {
+                OneLineSetCluster(spacing: FCPrimitives.space2) {
+                    titleAndBadge
+                    editable(valueLabel(wraps: false))
+                        .anchorPreference(key: FCSetRowFrameKey.self, value: .bounds) { [.value: $0] }
+                    status
+                        .fixedSize(horizontal: true, vertical: true)
+                        .anchorPreference(key: FCSetRowFrameKey.self, value: .bounds) { [.status: $0] }
                 }
-                Spacer(minLength: FCPrimitives.space2)
-                valueText
+                stackedCluster
             }
-            .contentShape(Rectangle())
-            .onLongPressGesture(minimumDuration: 0.5) {
-                onEdit?()
-            }
-            // A just-confirmed set offers undo in place of its status for a
-            // few seconds (P0-D11).
-            if let onUndo {
-                FCLinkButton(title: String(localized: "session.action.undo"), action: onUndo)
-            } else {
-                Text(state.rawValue)
-                    .fcFont(.callout, weight: .regular)
-                    .foregroundStyle(FCSemanticColors.textSecondary)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             editControl
         }
         .padding(.vertical, FCPrimitives.space2)
@@ -160,16 +149,70 @@ public struct FCSetRow: View {
 
     }
 
+    /// Title and badge stay on one line when they fit, otherwise the badge
+    /// drops under the title. The one-line title is fixed in both axes: a
+    /// horizontally flexible title reports an unbounded ideal width and makes
+    /// `ViewThatFits` discard this branch. The long-press stays on this block
+    /// and the value, not on confirm, status, or edit.
+    private var titleAndBadge: some View {
+        editable(
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: FCPrimitives.space2) {
+                    rowTitle(wraps: false)
+                    recordBadge
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: FCPrimitives.space1) {
+                    rowTitle(wraps: true)
+                    recordBadge
+                }
+            }
+        )
+    }
+
+    private var stackedCluster: some View {
+        VStack(alignment: .leading, spacing: FCPrimitives.space1) {
+            HStack(alignment: .firstTextBaseline, spacing: FCPrimitives.space2) {
+                FCFlowLayout(horizontalSpacing: FCPrimitives.space2, verticalSpacing: FCPrimitives.space1) {
+                    editable(rowTitle(wraps: true))
+                    recordBadge
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                status.fixedSize(horizontal: true, vertical: true)
+            }
+            editable(valueLabel(wraps: true))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func editable<V: View>(_ view: V) -> some View {
+        view
+            .contentShape(Rectangle())
+            .onLongPressGesture(minimumDuration: 0.5) { onEdit?() }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if let onUndo {
+            FCLinkButton(title: String(localized: "session.action.undo"), action: onUndo)
+        } else {
+            Text(verbatim: state.displayName)
+                .fcFont(.callout, weight: .regular)
+                .foregroundStyle(FCSemanticColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var accessibilityText: String {
-        [title, value, isNewRecord ? String(localized: "session.set.newRecord") : nil, state.rawValue]
+        [title, value, isNewRecord ? String(localized: "session.set.newRecord") : nil, state.displayName]
             .compactMap { $0 }.joined(separator: "，")
     }
 
-    private var rowTitle: some View {
+    private func rowTitle(wraps: Bool) -> some View {
         Text(title)
             .fcFont(.body)
             .foregroundStyle(state == .completed ? FCSemanticColors.textPrimary : FCSemanticColors.textSecondary)
-            .fixedSize()
+            .fixedSize(horizontal: !wraps, vertical: true)
     }
 
     @ViewBuilder
@@ -198,6 +241,9 @@ public struct FCSetRow: View {
             }
         }
         .frame(minWidth: 44, minHeight: 44)
+        // minWidth alone is flexible, so the row's expanding cluster splits the
+        // leftover width with this control and the value slot shrinks.
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     /// The value and, while a float is playing, its decorative copy: same
@@ -205,19 +251,19 @@ public struct FCSetRow: View {
     /// (README §14.4; Penpot D-a3). Being an overlay, the copy changes no
     /// layout, keeps the row height, cannot be tapped, and is hidden from
     /// accessibility so the row still reads 「…，新纪录，…」.
-    private var valueText: some View {
+    private func valueLabel(wraps: Bool) -> some View {
         Text(value)
             .fcFont(.body)
             .foregroundStyle(FCSemanticColors.textPrimary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .lineLimit(wraps ? nil : 1)
+            .minimumScaleFactor(wraps ? 1 : 0.8)
             .overlay {
                 if isFloating {
                     Text(value)
                         .fcFont(.body)
                         .foregroundStyle(FCSemanticColors.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .lineLimit(wraps ? nil : 1)
+                        .minimumScaleFactor(wraps ? 1 : 0.8)
                         .offset(y: -recordFloatDistance * floatProgress)
                         .opacity(Double(1 - floatProgress))
                         .allowsHitTesting(false)
@@ -261,11 +307,108 @@ public struct FCSetRow: View {
     }
 }
 
+/// One-line title, value, and status. The width `ViewThatFits` uses to accept
+/// this branch is the text plus one gap, with the value allowed to shrink to
+/// 0.8. When the parent offers a wider finite width, this layout reports that
+/// width so placement fills the row: status stays on the trailing edge and the
+/// value keeps its ideal width beside it. The value shrinks only when the
+/// placed bounds are actually shorter than that ideal width. A greedy `Spacer`
+/// cannot be used here: its ideal width is unbounded and would make
+/// `ViewThatFits` discard this branch.
+private struct OneLineSetCluster: Layout {
+    let spacing: CGFloat
+    /// Lowest scale at which the value may still stay on this line.
+    private static let minimumValueScale: CGFloat = 0.8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 3 else { return fallbackSize(proposal, subviews) }
+        let title = subviews[0].sizeThatFits(.unspecified)
+        let value = subviews[1].sizeThatFits(.unspecified)
+        let status = subviews[2].sizeThatFits(.unspecified)
+        let minimum =
+            title.width + spacing + value.width * Self.minimumValueScale + spacing + status.width
+        let height = max(title.height, value.height, status.height)
+        let width: CGFloat
+        if let proposed = proposal.width, proposed.isFinite {
+            width = max(minimum, proposed)
+        } else {
+            width = minimum
+        }
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else {
+            placeFallback(in: bounds, subviews: subviews)
+            return
+        }
+        let title = subviews[0].sizeThatFits(.unspecified)
+        let value = subviews[1].sizeThatFits(.unspecified)
+        let status = subviews[2].sizeThatFits(.unspecified)
+        let titleProposal = ProposedViewSize(width: title.width, height: title.height)
+        let statusProposal = ProposedViewSize(width: status.width, height: status.height)
+        let statusX = bounds.maxX - status.width
+        let valueTrailing = statusX - spacing
+        let valueLeading = bounds.minX + title.width + spacing
+        let available = max(0, valueTrailing - valueLeading)
+        // Full ideal width whenever the row has room; scale only to fill a short slot.
+        let valueWidth = min(value.width, available)
+        let valueProposal = ProposedViewSize(width: valueWidth, height: value.height)
+        subviews[0].place(at: centered(title, x: bounds.minX, in: bounds), proposal: titleProposal)
+        subviews[2].place(at: centered(status, x: statusX, in: bounds), proposal: statusProposal)
+        subviews[1].place(
+            at: centered(CGSize(width: valueWidth, height: value.height), x: valueTrailing - valueWidth, in: bounds),
+            proposal: valueProposal)
+    }
+
+    private func centered(_ size: CGSize, x: CGFloat, in bounds: CGRect) -> CGPoint {
+        CGPoint(x: x, y: bounds.midY - size.height / 2)
+    }
+
+    private func fallbackSize(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGSize {
+        subviews.reduce(CGSize.zero) { partial, subview in
+            let size = subview.sizeThatFits(proposal)
+            return CGSize(width: partial.width + size.width, height: max(partial.height, size.height))
+        }
+    }
+
+    private func placeFallback(in bounds: CGRect, subviews: Subviews) {
+        var x = bounds.minX
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+        }
+    }
+}
+
+enum FCSetRowFrameRole: Hashable {
+    case confirm
+    case value
+    case status
+}
+
+/// Frames of the one-line value and status, in the row's coordinate space.
+/// The layout test reads these; they are not an accessibility identifier.
+struct FCSetRowFrameKey: PreferenceKey {
+    static var defaultValue: [FCSetRowFrameRole: Anchor<CGRect>] { [:] }
+
+    static func reduce(
+        value: inout [FCSetRowFrameRole: Anchor<CGRect>],
+        nextValue: () -> [FCSetRowFrameRole: Anchor<CGRect>]
+    ) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
 #if DEBUG
     #Preview {
         VStack {
-            FCSetRow(title: "第 1 组", value: "80 kg × 5", state: .pending)
-            FCSetRow(title: "第 2 组", value: "82.5 kg × 5", state: .completed, isNewRecord: true)
+            FCSetRow(
+                title: String(localized: "designSystem.setRow.sampleFirstTitle"), value: "80 kg × 5", state: .pending)
+            FCSetRow(
+                title: String(localized: "designSystem.setRow.sampleSecondTitle"), value: "82.5 kg × 5",
+                state: .completed, isNewRecord: true)
         }
     }
 #endif

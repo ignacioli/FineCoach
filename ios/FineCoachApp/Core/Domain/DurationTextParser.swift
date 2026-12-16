@@ -73,7 +73,7 @@ public enum DurationTextParser {
     }
 
     /// Rounds stored session seconds to the nearest minute, with halves up.
-    public static func formatSessionDurationForEditing(seconds: String) -> String {
+    public static func formatSessionDurationForEditing(seconds: String, locale: Locale = .current) -> String {
         guard let value = try? DecimalValue(seconds), value >= .zero else { return "" }
         var minutesValue = value.decimal / 60
         var rounded = Decimal()
@@ -82,12 +82,13 @@ public enum DurationTextParser {
         let hours = totalMinutes / 60
         let minutes = totalMinutes % 60
         if hours > 0, minutes > 0 {
-            return "\(hours) 小时 \(minutes) 分"
+            return LocalizedFormatting.format(
+                "format.duration.hoursMinutes", locale: locale, Int64(hours), Int64(minutes))
         }
         if hours > 0 {
-            return "\(hours) 小时"
+            return LocalizedFormatting.format("format.duration.hours", locale: locale, Int64(hours))
         }
-        return "\(minutes) 分"
+        return LocalizedFormatting.format("format.duration.minutes", locale: locale, Int64(minutes))
     }
 
     public static func parseSeconds(_ text: String) -> String? {
@@ -95,13 +96,13 @@ public enum DurationTextParser {
         guard !trimmed.isEmpty else { return nil }
 
         if let (minutes, seconds) = firstMatch(fullChinesePattern, in: trimmed, groups: 2) {
-            return String(minutes * 60 + seconds)
+            return combinedSeconds(minutes: minutes, seconds: seconds)
         }
         if let (minutes, seconds) = firstMatch(fullLatinPattern, in: trimmed, groups: 2) {
-            return String(minutes * 60 + seconds)
+            return combinedSeconds(minutes: minutes, seconds: seconds)
         }
         if let (minutes, _) = firstMatch(minutesOnlyPattern, in: trimmed, groups: 1) {
-            return String(minutes * 60)
+            return combinedSeconds(minutes: minutes, seconds: 0)
         }
         if let (seconds, _) = firstMatch(secondsOnlyPattern, in: trimmed, groups: 1) {
             return String(seconds)
@@ -112,19 +113,27 @@ public enum DurationTextParser {
         return nil
     }
 
-    public static func formatForEditing(secondsText: String?) -> String {
+    public static func formatForEditing(secondsText: String?, locale: Locale = .current) -> String {
         guard let secondsText, let value = try? DecimalValue(secondsText) else { return "" }
         let totalSeconds = NSDecimalNumber(decimal: value.decimal).intValue
         guard totalSeconds >= 0 else { return secondsText }
         let minutes = totalSeconds / 60
         let seconds = totalSeconds % 60
         if minutes > 0, seconds > 0 {
-            return "\(minutes) 分 \(seconds) 秒"
+            return LocalizedFormatting.format(
+                "format.duration.minutesSeconds", locale: locale, Int64(minutes), Int64(seconds))
         }
         if minutes > 0 {
-            return "\(minutes) 分"
+            return LocalizedFormatting.format("format.duration.minutes", locale: locale, Int64(minutes))
         }
-        return "\(seconds) 秒"
+        return LocalizedFormatting.format("format.duration.seconds", locale: locale, Int64(seconds))
+    }
+
+    private static func combinedSeconds(minutes: Int, seconds: Int) -> String? {
+        let product = minutes.multipliedReportingOverflow(by: 60)
+        let sum = product.partialValue.addingReportingOverflow(seconds)
+        guard !product.overflow, !sum.overflow else { return nil }
+        return String(sum.partialValue)
     }
 
     /// Matches `pattern` against the full `text` and returns up to two

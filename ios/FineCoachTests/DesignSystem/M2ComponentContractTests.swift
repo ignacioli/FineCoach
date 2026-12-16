@@ -323,6 +323,8 @@ final class M2ComponentContractTests: XCTestCase {
     func testConfirmationDialogThreeActionsStackPrimarySecondaryCancelAndKeepSharedTouchTargets() throws {
         let dialog = try componentSource("FCConfirmationDialog.swift")
         XCTAssertTrue(dialog.contains("secondaryAction: Action? = nil"))
+        XCTAssertTrue(
+            dialog.contains("VStack(spacing: FCPrimitives.space2) {\n            Text(title)"), "S4-D15 inner spacing")
         let start = try XCTUnwrap(dialog.range(of: "if let secondaryAction {"))
         let end = try XCTUnwrap(dialog.range(of: "} else {", range: start.upperBound..<dialog.endIndex))
         let stack = String(dialog[start.lowerBound..<end.lowerBound])

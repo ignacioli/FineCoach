@@ -109,6 +109,43 @@ public struct CoreDataCoursePackageRepository: Sendable {
         }
     }
 
+    /// Resolves active claims and authoritative ledger balances with three bulk fetches.
+    public func activePackageBalances(studentIDs: [StableUUID]) async throws -> [StableUUID: Int] {
+        guard !studentIDs.isEmpty else { return [:] }
+        return try await writer.read { context in
+            let claimsRequest = NSFetchRequest<NSManagedObject>(
+                entityName: CoursePackageManagedObjectMapping.claimEntityName)
+            claimsRequest.predicate = NSPredicate(format: "studentID IN %@", studentIDs.map(\.rawValue))
+            let claims = try context.fetch(claimsRequest)
+            let packageIDs = claims.compactMap { $0.value(forKey: "packageID") as? UUID }
+            guard !packageIDs.isEmpty else { return [:] }
+            let packagesRequest = NSFetchRequest<NSManagedObject>(
+                entityName: CoursePackageManagedObjectMapping.entityName)
+            packagesRequest.predicate = NSPredicate(format: "id IN %@", packageIDs)
+            let packages = Dictionary(grouping: try context.fetch(packagesRequest)) { $0.value(forKey: "id") as? UUID }
+            let adjustmentsRequest = NSFetchRequest<NSManagedObject>(
+                entityName: CoursePackageManagedObjectMapping.adjustmentEntityName)
+            adjustmentsRequest.predicate = NSPredicate(format: "packageID IN %@", packageIDs)
+            let adjustments = Dictionary(grouping: try context.fetch(adjustmentsRequest)) {
+                $0.value(forKey: "packageID") as? UUID
+            }
+            var result: [StableUUID: Int] = [:]
+            for claim in claims {
+                guard let studentID = claim.value(forKey: "studentID") as? UUID,
+                    let packageID = claim.value(forKey: "packageID") as? UUID,
+                    let object = packages[packageID]?.first,
+                    let package = try? CoursePackageManagedObjectMapping.makePackage(from: object),
+                    let ledger = try? (adjustments[packageID] ?? []).map({
+                        try CoursePackageManagedObjectMapping.makeAdjustment(from: $0)
+                    })
+                else { continue }
+                result[StableUUID(studentID)] = CreditLedger.balance(
+                    totalCredits: package.totalCredits, adjustments: ledger)
+            }
+            return result
+        }
+    }
+
     public func activePackage(studentID: StableUUID) async throws -> CoursePackage? {
         try await writer.read { context in
             guard

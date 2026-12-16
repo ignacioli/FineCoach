@@ -76,6 +76,15 @@ final class ActiveSessionViewModel: ObservableObject {
     }
     @Published private var recordState = RecordState(session: nil, holders: [], strictHolders: [])
     private var completedHistory: [CompletedSession] = []
+    @Published private var exerciseAliases: [StableExerciseID: String] = [:]
+
+    func displayName(_ exercise: SessionExercise) -> String {
+        exercise.localizedDisplayName(
+            alias: exercise.sourceID.flatMap { id in
+                exerciseAliases[id]
+            })
+    }
+
     var session: Session? {
         get { recordState.session }
         set {
@@ -84,7 +93,8 @@ final class ActiveSessionViewModel: ObservableObject {
                 return
             }
             let gains = SessionGains(
-                current: newValue, history: completedHistory, assistedExerciseIDs: entryFlags.assisted)
+                current: newValue, history: completedHistory, assistedExerciseIDs: entryFlags.assisted,
+                aliases: exerciseAliases)
             recordState = RecordState(
                 session: newValue, holders: gains.recordHolderSetIDs,
                 strictHolders: gains.strictRecordHolderSetIDs)
@@ -262,11 +272,6 @@ final class ActiveSessionViewModel: ObservableObject {
         return useCases.saveStatus(sessionID: sessionID)
     }
 
-    var statsText: String {
-        let count = session?.completedSetCount ?? 0
-        return "\(String(localized: "session.stats.completedLabel")) \(count)"
-    }
-
     var canCompleteSession: Bool {
         if case .saved = saveStatus {
             return session?.state == .inProgress
@@ -311,6 +316,7 @@ final class ActiveSessionViewModel: ObservableObject {
                 recentCatalogMatches = []
                 present(error)
             }
+            exerciseAliases = try await useCases.exerciseAliases()
             catalogEntries = try await useCases.searchCatalog(query: "")
             await refreshEntryFlags()
             if editingSetID == nil {
@@ -601,7 +607,7 @@ final class ActiveSessionViewModel: ObservableObject {
         if confirmed {
             // The just-created set belongs to `exercise`; keep that exercise's
             // snapshot name for the rest-end notification.
-            startRest(exerciseName: exercise.displayNameSnapshot.value)
+            startRest(exerciseName: displayName(exercise))
         }
     }
 
@@ -621,7 +627,7 @@ final class ActiveSessionViewModel: ObservableObject {
         if confirmed {
             // Address by the set's own exercise: the coach may have confirmed a
             // row from an exercise other than the currently selected one.
-            startRest(exerciseName: exercise(containingSetID: setID)?.displayNameSnapshot.value)
+            startRest(exerciseName: exercise(containingSetID: setID).map(displayName))
         }
     }
 
@@ -1193,7 +1199,7 @@ final class ActiveSessionViewModel: ObservableObject {
     private func syncSessionActivity() {
         guard let session, session.state == .inProgress else { return }
         let content = SessionActivityAttributes.ContentState(
-            exerciseName: currentExercise?.displayNameSnapshot.value ?? "",
+            exerciseName: currentExercise.map(displayName) ?? "",
             completedSetCount: currentExercise?.sets.filter { $0.state == .completed }.count ?? 0,
             restEndsAt: restTimer?.endsAt)
         let previous = sessionActivityTask

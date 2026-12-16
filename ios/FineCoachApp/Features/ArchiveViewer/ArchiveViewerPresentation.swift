@@ -5,23 +5,35 @@ import Foundation
 enum ArchiveViewerPresentation {
     /// 「动作 N」 when the archive has no exercise info, else the exported name.
     static func exerciseName(_ exercise: ArchiveExercise) -> String {
-        exercise.info?.name
-            ?? String(format: String(localized: "archive.viewer.exercise.placeholder"), exercise.placeholderNumber)
+        exerciseName(exercise, locale: ExerciseDisplayNameResolver.appLocale)
+    }
+
+    static func exerciseName(_ exercise: ArchiveExercise, locale: Locale, bundle: Bundle = .main) -> String {
+        exercise.info.map {
+            exercise.kind == .builtIn ? ExerciseDisplayNameResolver.archiveName($0.name, locale: locale) : $0.name
+        }
+            ?? String(
+                format: String(localized: "archive.viewer.exercise.placeholder", bundle: bundle),
+                exercise.placeholderNumber)
     }
 
     static func exerciseName(_ entry: ArchiveExerciseEntry) -> String {
-        entry.info?.name
-            ?? String(format: String(localized: "archive.viewer.exercise.placeholder"), entry.placeholderNumber)
+        exerciseName(entry, locale: ExerciseDisplayNameResolver.appLocale)
+    }
+
+    static func exerciseName(_ entry: ArchiveExerciseEntry, locale: Locale, bundle: Bundle = .main) -> String {
+        entry.info.map {
+            entry.kind == .builtIn ? ExerciseDisplayNameResolver.archiveName($0.name, locale: locale) : $0.name
+        }
+            ?? String(
+                format: String(localized: "archive.viewer.exercise.placeholder", bundle: bundle),
+                entry.placeholderNumber)
     }
 
     /// 「9月25日 周四」 for the coach's calendar day of the session.
-    static func day(_ date: LocalDate, calendar: Calendar = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "M月d日 EEE"
-        return formatter.string(from: date.startOfDay(calendar: calendar))
+    static func day(_ date: LocalDate, calendar: Calendar = .current, locale: Locale = .current) -> String {
+        DateTextFormatting.dayWithWeekday(
+            date.startOfDay(calendar: calendar), chineseSeparator: " ", locale: locale, calendar: calendar)
     }
 
     /// 「大腿、臀 · 12 组 · 58 分钟」
@@ -40,28 +52,36 @@ enum ArchiveViewerPresentation {
     /// muscles or equipment, so they read 「自定义动作」 / 「仅本次动作」 instead. `nil` when the
     /// archive holds no exercise info.
     static func exerciseMeta(_ entry: ArchiveExerciseEntry) -> String? {
+        exerciseMeta(entry, bundle: .main)
+    }
+
+    static func exerciseMeta(_ entry: ArchiveExerciseEntry, bundle: Bundle) -> String? {
         switch entry.kind {
-        case .custom: return String(localized: "archive.export.exercise.custom")
-        case .oneOff: return String(localized: "archive.export.exercise.oneOff")
+        case .custom: return String(localized: "archive.export.exercise.custom", bundle: bundle)
+        case .oneOff: return String(localized: "archive.export.exercise.oneOff", bundle: bundle)
         case .builtIn: break
         }
         guard let info = entry.info else { return nil }
-        let separator = String(localized: "archive.export.list.separator")
+        let separator = String(localized: "archive.export.list.separator", bundle: bundle)
         var parts: [String] = []
         if !info.primaryMuscles.isEmpty {
             parts.append(
                 String(
-                    format: String(localized: "archive.viewer.exercises.primaryFormat"),
-                    info.primaryMuscles.joined(separator: separator)))
+                    format: String(localized: "archive.viewer.exercises.primaryFormat", bundle: bundle),
+                    info.primaryMuscles.map { BodyPart(catalogMuscleGroup: $0)?.displayName(bundle: bundle) ?? $0 }
+                        .joined(
+                            separator: separator)))
         }
         if !info.secondaryMuscles.isEmpty {
             parts.append(
                 String(
-                    format: String(localized: "archive.viewer.exercises.secondaryFormat"),
-                    info.secondaryMuscles.joined(separator: separator)))
+                    format: String(localized: "archive.viewer.exercises.secondaryFormat", bundle: bundle),
+                    info.secondaryMuscles.map { BodyPart(catalogMuscleGroup: $0)?.displayName(bundle: bundle) ?? $0 }
+                        .joined(
+                            separator: separator)))
         }
         if !info.equipment.isEmpty {
-            parts.append(info.equipment)
+            parts.append(EquipmentClass(catalogLabel: info.equipment)?.displayName(bundle: bundle) ?? info.equipment)
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

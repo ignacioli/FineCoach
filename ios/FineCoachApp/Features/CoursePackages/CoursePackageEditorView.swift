@@ -317,14 +317,7 @@ struct CoursePackageEditorView: View {
 
     /// Full date with year: a package's validity can run into next year.
     private static func dateText(_ date: LocalDate) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "zh_CN")
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy年M月d日"
-        return formatter.string(from: date.startOfDay(calendar: calendar))
+        DateTextFormatting.string(from: date, style: .fullDate)
     }
 
     private func editorRow<Control: View>(_ label: String, @ViewBuilder control: () -> Control) -> some View {

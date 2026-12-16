@@ -229,26 +229,22 @@ enum RecoveryProcessDriver {
     }
 
     @MainActor
+    /// Saved is the training page with neither a saving nor a failure signal.
+    /// Any other screen, including one that has not loaded, is unknown.
     private static func readSaveStatus(in app: XCUIApplication) -> String {
-        if element(in: app, identifier: "activeSession.saveStatus.saving").exists {
+        if element(in: app, identifier: "activeSession.saveStatus.saving").exists
+            || app.staticTexts["保存中"].exists
+        {
             return "saving"
-        }
-        if element(in: app, identifier: "activeSession.saveStatus.saved").exists {
-            return "saved"
         }
         if element(in: app, identifier: "activeSession.saveStatus.failed").exists
             || element(in: app, identifier: "activeSession.retry").exists
+            || app.staticTexts["保存失败"].exists
         {
             return "failed"
         }
-        if app.staticTexts["保存中"].exists {
-            return "saving"
-        }
-        if app.staticTexts["已保存"].exists {
+        if element(in: app, identifier: "activeSession.root").exists {
             return "saved"
-        }
-        if app.staticTexts["保存失败"].exists {
-            return "failed"
         }
         return "unknown"
     }

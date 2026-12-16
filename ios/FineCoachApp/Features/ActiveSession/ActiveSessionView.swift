@@ -79,8 +79,10 @@ struct ActiveSessionView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: FCPrimitives.space4) {
                 header
-                SaveStatusView(status: viewModel.saveStatus) {
-                    Task { await viewModel.retrySave() }
+                if showsSaveStatus {
+                    SaveStatusView(status: viewModel.saveStatus) {
+                        Task { await viewModel.retrySave() }
+                    }
                 }
                 if let errorMessage = viewModel.errorMessage {
                     Text(errorMessage)
@@ -314,6 +316,7 @@ struct ActiveSessionView: View {
                     if let exercise = viewModel.session?.exercises.first(where: { $0.id == exerciseID }) {
                         DeleteExerciseFlow(
                             exercise: exercise,
+                            displayName: viewModel.displayName(exercise),
                             onCancel: { viewModel.returnToDrafts() },
                             onConfirm: { Task { await viewModel.confirmDeleteExercise() } }
                         )
@@ -589,11 +592,10 @@ struct ActiveSessionView: View {
                 if let icon = exercise.sourceID.flatMap({ FCEquipmentIcon.icon(forExerciseID: $0.rawValue) }) {
                     FCEquipmentIconView(icon)
                 }
-                Text(exercise.displayNameSnapshot.value)
-                    .fcFont(.exerciseTitle)
-                    .foregroundStyle(FCSemanticColors.textPrimary)
-                Spacer(minLength: FCPrimitives.space2)
-                exerciseTrailingCaption(exercise, index: index)
+                ViewThatFits(in: .horizontal) {
+                    exerciseHeading(exercise, index: index, horizontal: true)
+                    exerciseHeading(exercise, index: index, horizontal: false)
+                }
                 if viewModel.selectedExerciseID == exercise.id {
                     FCSymbol(.check)
                 }
@@ -604,11 +606,27 @@ struct ActiveSessionView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier(FCAccessibilityID.exerciseAt(index))
         .accessibilityLabel(
-            "\(exercise.displayNameSnapshot.value)，\(exerciseTrailingTitle(exercise))"
+            "\(viewModel.displayName(exercise))，\(exerciseTrailingTitle(exercise))"
         )
         .accessibilityAddTraits(
             viewModel.selectedExerciseID == exercise.id ? [.isSelected] : []
         )
+    }
+
+    private func exerciseHeading(_ exercise: SessionExercise, index: Int, horizontal: Bool) -> some View {
+        let layout =
+            horizontal
+            ? AnyLayout(HStackLayout(spacing: FCPrimitives.space2))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: FCPrimitives.space1))
+        return layout {
+            Text(viewModel.displayName(exercise))
+                .fcFont(.exerciseTitle)
+                .foregroundStyle(FCSemanticColors.textPrimary)
+                .fixedSize(horizontal: horizontal, vertical: true)
+            if horizontal { Spacer(minLength: FCPrimitives.space2) }
+            exerciseTrailingCaption(exercise, index: index, wraps: !horizontal)
+                .fixedSize(horizontal: horizontal, vertical: true)
+        }
     }
 
     /// Shows a Section header immediately before the first Exercise that
@@ -683,10 +701,16 @@ struct ActiveSessionView: View {
                     .accessibilityLabel(Text("session.clock.a11y"))
                 }
             }
-            Text(viewModel.statsText)
-                .fcFont(.caption)
-                .foregroundStyle(FCSemanticColors.textSecondary)
-                .accessibilityIdentifier(FCAccessibilityID.activeSessionStats)
+        }
+    }
+
+    /// Saved is omitted and takes no space. Saving and failure stay under the header.
+    private var showsSaveStatus: Bool {
+        switch viewModel.saveStatus {
+        case .saving, .failed:
+            return true
+        case .saved:
+            return false
         }
     }
 
@@ -748,7 +772,7 @@ struct ActiveSessionView: View {
                     .accessibilityIdentifier(FCAccessibilityID.activeSessionCatalogEquipmentAll)
                     ForEach(ExerciseCatalogBrowse.equipmentClassOrder, id: \.self) { equipment in
                         FCFilterChip(
-                            title: equipment,
+                            title: EquipmentClass(catalogLabel: equipment)?.displayName ?? equipment,
                             isSelected: viewModel.catalogEquipmentFilter == equipment
                         ) {
                             viewModel.selectCatalogEquipment(equipment)
@@ -785,12 +809,13 @@ struct ActiveSessionView: View {
         }
     }
 
-    private func exerciseTrailingCaption(_ exercise: SessionExercise, index: Int) -> some View {
+    private func exerciseTrailingCaption(_ exercise: SessionExercise, index: Int, wraps: Bool) -> some View {
         let last = viewModel.lastPerformance(for: exercise)
         return Text(last?.referenceText ?? modeTitle(exercise.recordModeSnapshot))
             .fcFont(.caption)
             .foregroundStyle(FCSemanticColors.textSecondary)
-            .lineLimit(1)
+            .lineLimit(wraps ? nil : 1)
+            .minimumScaleFactor(wraps ? 1 : 0.8)
             .accessibilityIdentifier(
                 last == nil
                     ? FCAccessibilityID.exerciseMode(index)

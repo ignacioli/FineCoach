@@ -206,6 +206,15 @@ public struct CoreDataExerciseRepository: Sendable {
         }
     }
 
+    public func aliases() async throws -> [StableExerciseID: String] {
+        try await writer.read { context in
+            Dictionary(
+                uniqueKeysWithValues: try Self.preferencesByExerciseID(in: context).values.compactMap { pref in
+                    pref.alias.map { (pref.exerciseID, $0.value) }
+                })
+        }
+    }
+
     public func setPreference(
         exerciseID: StableExerciseID,
         alias: String?,
@@ -233,6 +242,15 @@ public struct CoreDataExerciseRepository: Sendable {
                 }
             } else {
                 aliasUpdate = nil
+            }
+            if let alias = aliasUpdate ?? current.alias {
+                if let claim = try ExerciseManagedObjectMapping.fetchClaim(normalizedName: alias.value, in: context),
+                    try ExerciseManagedObjectMapping.makeClaim(from: claim).ownerID != exerciseID
+                {
+                    throw DomainError.conflict
+                }
+                try ExerciseManagedObjectMapping.rejectBuiltInLocalizedConflict(
+                    alias.value, excluding: exerciseID, in: context)
             }
             let updated = current.updating(
                 alias: aliasUpdate,
@@ -300,7 +318,7 @@ public struct CoreDataExerciseRepository: Sendable {
         }
     #endif
 
-    private static func validateCatalog(_ catalog: PlaceholderExerciseCatalog) throws {
+    static func validateCatalog(_ catalog: PlaceholderExerciseCatalog) throws {
         let distributable = ExerciseProvenanceValidator.validate(
             catalog.provenance,
             gate: .distributable
@@ -321,6 +339,9 @@ public struct CoreDataExerciseRepository: Sendable {
         guard !catalog.metadataVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw DomainError.incompatibleInput
         }
+        guard catalog.provenance.contentVersion == catalog.metadataVersion,
+            catalog.provenance.records.allSatisfy({ $0.contentVersion == catalog.metadataVersion })
+        else { throw DomainError.incompatibleInput }
         let recordIDs = Set(catalog.provenance.records.map(\.recordID))
         guard recordIDs.count == catalog.provenance.records.count,
             catalog.provenance.records.count == catalog.exercises.count
@@ -607,6 +628,12 @@ public struct CoreDataExerciseRepository: Sendable {
         {
             return true
         }
+        if item.kind == .builtIn,
+            let meta = PlaceholderExerciseCatalogLoader.localizedMetadata()[item.id.rawValue],
+            meta.searchTerms.contains(where: { $0.contains(ExerciseDisplayNameResolver.fold(query)) })
+        {
+            return true
+        }
         if item.kind == .builtIn, let facet {
             if contains(facet.primaryMuscleGroup, query: query)
                 || contains(facet.equipmentClass, query: query)
@@ -638,6 +665,6 @@ public struct CoreDataExerciseRepository: Sendable {
     }
 
     private static func contains(_ value: String, query: String) -> Bool {
-        value.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        ExerciseDisplayNameResolver.fold(value).contains(ExerciseDisplayNameResolver.fold(query))
     }
 }

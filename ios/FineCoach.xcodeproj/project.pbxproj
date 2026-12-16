@@ -7,6 +7,20 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F89900000000000000000002 /* EnglishComponentLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89900000000000000000001 /* EnglishComponentLayoutTests.swift */; };
+		595FB4CCD6DDE9F9824444C8 /* CrossLanguageInteropPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8C8712B8E62844896646262 /* CrossLanguageInteropPersistenceTests.swift */; };
+		71DC622027A4BC3B11CADA14 /* ExerciseLocalizationRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32806756038A44604E0C2840 /* ExerciseLocalizationRepositoryTests.swift */; };
+		BC01FA5EAC1CC26FC7D82A23 /* CrossLanguageInteropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F23ACBEFD39CD771947C9B /* CrossLanguageInteropTests.swift */; };
+		94E4F32F9247E0649313B671 /* ExerciseLocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37391664C2A32AA81B6D2BA3 /* ExerciseLocalizationTests.swift */; };
+		82127D421EE87780AB1FFA6B /* exercise-localizations.json in Resources */ = {isa = PBXBuildFile; fileRef = A07875CFE527D8E24605479B /* exercise-localizations.json */; };
+		F89000000000000000000008 /* EnglishSystemEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89000000000000000000007 /* EnglishSystemEntryTests.swift */; };
+		F89000000000000000000006 /* CalendarLocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89000000000000000000005 /* CalendarLocalizationTests.swift */; };
+		F89000000000000000000004 /* LocalizationCompletenessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89000000000000000000003 /* LocalizationCompletenessTests.swift */; };
+		F89000000000000000000002 /* LocalizationTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89000000000000000000001 /* LocalizationTestSupport.swift */; };
+		F88000000000000000000004 /* InternationalFormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F88000000000000000000003 /* InternationalFormattingTests.swift */; };
+		F88000000000000000000002 /* LocalizedFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F88000000000000000000001 /* LocalizedFormatting.swift */; };
+		F87000000000000000000003 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F87000000000000000000002 /* InfoPlist.xcstrings */; };
+		F87000000000000000000001 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F87000000000000000000002 /* InfoPlist.xcstrings */; };
 		DA101001 /* DecimalTextInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA101002 /* DecimalTextInput.swift */; };
 		AE64CD89403A0905A94D02F8 /* ArchiveHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6128566D2A6F0494C3A37F0 /* ArchiveHomeView.swift */; };
 		2EB5C00C6D445150E526AA04 /* ArchiveRecordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B7A2883C4316AECA3A7CA1B /* ArchiveRecordsView.swift */; };
@@ -488,6 +502,19 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F89900000000000000000001 /* EnglishComponentLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnglishComponentLayoutTests.swift; sourceTree = "<group>"; };
+		D8C8712B8E62844896646262 /* CrossLanguageInteropPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossLanguageInteropPersistenceTests.swift; sourceTree = "<group>"; };
+		32806756038A44604E0C2840 /* ExerciseLocalizationRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLocalizationRepositoryTests.swift; sourceTree = "<group>"; };
+		F2F23ACBEFD39CD771947C9B /* CrossLanguageInteropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossLanguageInteropTests.swift; sourceTree = "<group>"; };
+		37391664C2A32AA81B6D2BA3 /* ExerciseLocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLocalizationTests.swift; sourceTree = "<group>"; };
+		A07875CFE527D8E24605479B /* exercise-localizations.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "exercise-localizations.json"; sourceTree = "<group>"; };
+		F89000000000000000000007 /* EnglishSystemEntryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnglishSystemEntryTests.swift; sourceTree = "<group>"; };
+		F89000000000000000000005 /* CalendarLocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarLocalizationTests.swift; sourceTree = "<group>"; };
+		F89000000000000000000003 /* LocalizationCompletenessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationCompletenessTests.swift; sourceTree = "<group>"; };
+		F89000000000000000000001 /* LocalizationTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTestSupport.swift; sourceTree = "<group>"; };
+		F88000000000000000000003 /* InternationalFormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InternationalFormattingTests.swift; sourceTree = "<group>"; };
+		F88000000000000000000001 /* LocalizedFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizedFormatting.swift; sourceTree = "<group>"; };
+		F87000000000000000000002 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		DA101002 /* DecimalTextInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecimalTextInput.swift; sourceTree = "<group>"; };
 		C6128566D2A6F0494C3A37F0 /* ArchiveHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveHomeView.swift; sourceTree = "<group>"; };
 		0B7A2883C4316AECA3A7CA1B /* ArchiveRecordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveRecordsView.swift; sourceTree = "<group>"; };
@@ -1206,6 +1233,7 @@
 				A173 /* Assets.xcassets */,
 				F65000000000000000000003 /* AppShortcuts.xcstrings */,
 				A172 /* Localizable.xcstrings */,
+				F87000000000000000000002 /* InfoPlist.xcstrings */,
 				A406 /* ExerciseCatalog */,
 				A900 /* Fonts */,
 			);
@@ -1216,6 +1244,7 @@
 			isa = PBXGroup;
 			children = (
 				A176 /* provenance.json */,
+				A07875CFE527D8E24605479B /* exercise-localizations.json */,
 				A177 /* provenance.schema.json */,
 			);
 			path = ExerciseCatalog;
@@ -1269,6 +1298,7 @@
 				A113 /* NormalizedName.swift */,
 				A114 /* DecimalValue.swift */,
 				A713 /* DurationTextParser.swift */,
+				F88000000000000000000001 /* LocalizedFormatting.swift */,
 				A115 /* Student.swift */,
 				A116 /* Session.swift */,
 				A117 /* SessionExercise.swift */,
@@ -1688,6 +1718,7 @@
 				5B5D0B5A1D3F10627248216C /* SessionActivityHookTests.swift */,
 				A232 /* SessionSetDomainTests.swift */,
 				A714 /* DurationTextParserTests.swift */,
+				F88000000000000000000003 /* InternationalFormattingTests.swift */,
 				A712 /* TrainingSetDisplaySummaryTests.swift */,
 				A974 /* SetEntryAssistTests.swift */,
 				A973 /* LastExercisePerformanceLookupTests.swift */,
@@ -1729,6 +1760,7 @@
 		A482 /* ExerciseLibrary */ = {
 			isa = PBXGroup;
 			children = (
+				37391664C2A32AA81B6D2BA3 /* ExerciseLocalizationTests.swift */,
 				A237 /* ExerciseIdentityTests.swift */,
 				A238 /* ExerciseProvenanceTests.swift */,
 				A723 /* ExercisePreferenceAssistedTests.swift */,
@@ -1748,6 +1780,7 @@
 		A483 /* ExerciseLibrary */ = {
 			isa = PBXGroup;
 			children = (
+				32806756038A44604E0C2840 /* ExerciseLocalizationRepositoryTests.swift */,
 				A239 /* ExercisePersistenceTests.swift */,
 			);
 			path = ExerciseLibrary;
@@ -1807,6 +1840,10 @@
 				A931 /* TypographyHarnessTests.swift */,
 				A932 /* DesignValueScanTests.swift */,
 				A976 /* NumberFormatScanTests.swift */,
+				F89000000000000000000005 /* CalendarLocalizationTests.swift */,
+				F89900000000000000000001 /* EnglishComponentLayoutTests.swift */,
+				F89000000000000000000003 /* LocalizationCompletenessTests.swift */,
+				F89000000000000000000001 /* LocalizationTestSupport.swift */,
 				A977 /* TrainingEntryScanTests.swift */,
 				A933 /* ContrastHarnessTests.swift */,
 			);
@@ -1852,6 +1889,7 @@
 			isa = PBXGroup;
 			children = (
 				FC0070100000000000000002 /* InteropGoldenGeneratorTests.swift */,
+				F2F23ACBEFD39CD771947C9B /* CrossLanguageInteropTests.swift */,
 				FC0070140000000000000002 /* InteropAndroidGoldenReaderTests.swift */,
 			);
 			path = Interop;
@@ -1870,6 +1908,7 @@
 		A490 /* Backup */ = {
 			isa = PBXGroup;
 			children = (
+				D8C8712B8E62844896646262 /* CrossLanguageInteropPersistenceTests.swift */,
 				A244 /* BackupRoundTripTests.swift */,
 				A245 /* RestoreCrashRecoveryTests.swift */,
 				A246 /* RestoreFaultMatrixTests.swift */,
@@ -2105,6 +2144,7 @@
 				C3DD0A70CE10A8B104708EFE /* SessionActivityContentTests.swift */,
 				F60000000000000000000006 /* SystemEntryConfigurationTests.swift */,
 				F65000000000000000000002 /* SystemEntryIntentsTests.swift */,
+				F89000000000000000000007 /* EnglishSystemEntryTests.swift */,
 				F60000000000000000000022 /* SystemEntryRoutingTests.swift */,
 				F60000000000000000000023 /* SystemEntryInfrastructureTests.swift */,
 			);
@@ -2235,11 +2275,12 @@
 			};
 			buildConfigurationList = A010 /* Build configuration list for PBXProject "FineCoach" */;
 			compatibilityVersion = "Xcode 16.0";
-			developmentRegion = "zh-Hans";
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				"zh-Hans",
 				en,
+				"zh-Hans",
+				Base,
 			);
 			mainGroup = A001;
 			productRefGroup = A002 /* Products */;
@@ -2263,10 +2304,12 @@
 				F71000000000000000000012 /* LaunchScreen.storyboard in Resources */,
 				F65000000000000000000013 /* AppShortcuts.xcstrings in Resources */,
 				B170 /* Localizable.xcstrings in Resources */,
+				F87000000000000000000001 /* InfoPlist.xcstrings in Resources */,
 				B171 /* Assets.xcassets in Resources */,
 				B172 /* PrivacyInfo.xcprivacy in Resources */,
 				B173 /* FineCoachModel.xcdatamodeld in Resources */,
 				B176 /* provenance.json in Resources */,
+				82127D421EE87780AB1FFA6B /* exercise-localizations.json in Resources */,
 				B177 /* provenance.schema.json in Resources */,
 				B901 /* NotoSansSC-VF.otf in Resources */,
 				B902 /* OFL.txt in Resources */,
@@ -2301,6 +2344,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1916280FE55154F5AF7EE83F /* Localizable.xcstrings */,
+				F87000000000000000000003 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2389,6 +2433,7 @@
 				B113 /* NormalizedName.swift in Sources */,
 				B114 /* DecimalValue.swift in Sources */,
 				B713 /* DurationTextParser.swift in Sources */,
+				F88000000000000000000002 /* LocalizedFormatting.swift in Sources */,
 				DA101001 /* DecimalTextInput.swift in Sources */,
 				B115 /* Student.swift in Sources */,
 				B116 /* Session.swift in Sources */,
@@ -2570,6 +2615,7 @@
 				729EFB0C1478E6BAC8B800C5 /* WidgetTodaySnapshotTests.swift */,
 				F6000000000000000000000A /* SystemEntryConfigurationTests.swift in Sources */,
 				F65000000000000000000012 /* SystemEntryIntentsTests.swift in Sources */,
+				F89000000000000000000008 /* EnglishSystemEntryTests.swift in Sources */,
 				F60000000000000000000032 /* SystemEntryRoutingTests.swift in Sources */,
 				F60000000000000000000033 /* SystemEntryInfrastructureTests.swift in Sources */,
 				E50000000000000000000001 /* EstimatedOneRepMaxTrendTests.swift in Sources */,
@@ -2596,11 +2642,13 @@
 				B621 /* BodyDataUnitPreferencesTests.swift in Sources */,
 				B232 /* SessionSetDomainTests.swift in Sources */,
 				B714 /* DurationTextParserTests.swift in Sources */,
+				F88000000000000000000004 /* InternationalFormattingTests.swift in Sources */,
 				B712 /* TrainingSetDisplaySummaryTests.swift in Sources */,
 				B974 /* SetEntryAssistTests.swift in Sources */,
 				B973 /* LastExercisePerformanceLookupTests.swift in Sources */,
 				B234 /* ActiveSessionRecoveryCodecTests.swift in Sources */,
 				B235 /* SessionTimingTests.swift in Sources */,
+				94E4F32F9247E0649313B671 /* ExerciseLocalizationTests.swift in Sources */,
 				B237 /* ExerciseIdentityTests.swift in Sources */,
 				B238 /* ExerciseProvenanceTests.swift in Sources */,
 				B723 /* ExercisePreferenceAssistedTests.swift in Sources */,
@@ -2635,10 +2683,15 @@
 				B931 /* TypographyHarnessTests.swift in Sources */,
 				B932 /* DesignValueScanTests.swift in Sources */,
 				B976 /* NumberFormatScanTests.swift in Sources */,
+				F89000000000000000000006 /* CalendarLocalizationTests.swift in Sources */,
+				F89900000000000000000002 /* EnglishComponentLayoutTests.swift in Sources */,
+				F89000000000000000000004 /* LocalizationCompletenessTests.swift in Sources */,
+				F89000000000000000000002 /* LocalizationTestSupport.swift in Sources */,
 				B977 /* TrainingEntryScanTests.swift in Sources */,
 				B933 /* ContrastHarnessTests.swift in Sources */,
 				B250 /* BackupGoldenVectorTests.swift in Sources */,
 				FC0070100000000000000001 /* InteropGoldenGeneratorTests.swift in Sources */,
+				BC01FA5EAC1CC26FC7D82A23 /* CrossLanguageInteropTests.swift in Sources */,
 				FC0070140000000000000001 /* InteropAndroidGoldenReaderTests.swift in Sources */,
 				B251 /* BackupHostileInputTests.swift in Sources */,
 				FC0060000000000000000002 /* SharedVectorRunner.swift in Sources */,
@@ -2706,10 +2759,12 @@
 				B711 /* ActiveSessionCardioDurationConversionTests.swift in Sources */,
 				B720 /* BodyDataPersistenceTests.swift in Sources */,
 				B236 /* RecoveryProjectionTests.swift in Sources */,
+				71DC622027A4BC3B11CADA14 /* ExerciseLocalizationRepositoryTests.swift in Sources */,
 				B239 /* ExercisePersistenceTests.swift in Sources */,
 				D006B /* SessionGainsRebuildTests.swift in Sources */,
 				B242 /* ShareReportCardRendererTests.swift in Sources */,
 				B243 /* TempReportLifecycleTests.swift in Sources */,
+				595FB4CCD6DDE9F9824444C8 /* CrossLanguageInteropPersistenceTests.swift in Sources */,
 				B244 /* BackupRoundTripTests.swift in Sources */,
 				B245 /* RestoreCrashRecoveryTests.swift in Sources */,
 				B246 /* RestoreFaultMatrixTests.swift in Sources */,
@@ -2818,8 +2873,8 @@
 				DEVELOPMENT_TEAM = L5VL8A64P3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FineCoachApp/FineCoach-Info.plist;
-				INFOPLIST_KEY_CFBundleDevelopmentRegion = "zh-Hans";
-				INFOPLIST_KEY_CFBundleDisplayName = "精练教练";
+				INFOPLIST_KEY_CFBundleDevelopmentRegion = en;
+				INFOPLIST_KEY_CFBundleDisplayName = FineCoach;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
@@ -2842,8 +2897,8 @@
 				DEVELOPMENT_TEAM = L5VL8A64P3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FineCoachApp/FineCoach-Info.plist;
-				INFOPLIST_KEY_CFBundleDevelopmentRegion = "zh-Hans";
-				INFOPLIST_KEY_CFBundleDisplayName = "精练教练";
+				INFOPLIST_KEY_CFBundleDevelopmentRegion = en;
+				INFOPLIST_KEY_CFBundleDisplayName = FineCoach;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
@@ -2940,7 +2995,7 @@
 				DEVELOPMENT_TEAM = L5VL8A64P3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FineCoachWidgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "精练教练";
+				INFOPLIST_KEY_CFBundleDisplayName = FineCoach;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
 				MARKETING_VERSION = 1.0.1;
@@ -2962,7 +3017,7 @@
 				DEVELOPMENT_TEAM = L5VL8A64P3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FineCoachWidgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "精练教练";
+				INFOPLIST_KEY_CFBundleDisplayName = FineCoach;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
 				MARKETING_VERSION = 1.0.1;

@@ -16,14 +16,22 @@ public struct FCFilterChip: View {
 
     public var body: some View {
         Button(action: action) {
-            Text(title)
-                .fcFont(.chipLabel)
-                .foregroundStyle(isSelected ? FCSemanticColors.actionOn : FCSemanticColors.textPrimary)
-                .padding(.horizontal, FCPrimitives.space3)
-                .frame(minHeight: 30)
-                .background(
-                    Capsule().fill(isSelected ? FCSemanticColors.actionPrimary : FCSemanticColors.surfaceSelected)
-                )
+            ViewThatFits(in: .horizontal) {
+                Text(title)
+                    .fcFont(.chipLabel)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: true, vertical: false)
+                Text(title)
+                    .fcFont(.chipLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(isSelected ? FCSemanticColors.actionOn : FCSemanticColors.textPrimary)
+            .padding(.horizontal, FCPrimitives.space3)
+            .frame(minHeight: 30)
+            .background(
+                Capsule().fill(isSelected ? FCSemanticColors.actionPrimary : FCSemanticColors.surfaceSelected)
+            )
         }
         .buttonStyle(.plain)
         .frame(minHeight: 44)

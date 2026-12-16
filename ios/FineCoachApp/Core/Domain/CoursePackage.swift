@@ -74,9 +74,9 @@ public struct CoursePackage: Hashable, Codable, Sendable, Identifiable {
             return name.value
         }
         if let startDate {
-            return "课包 · \(startDate.canonicalString)"
+            return String(format: String(localized: "coursePackage.defaultName.date"), startDate.canonicalString)
         }
-        return "课包"
+        return String(localized: "coursePackage.defaultName")
     }
 
     /// Ends this package (M1B-FR-012: creating a new active package requires

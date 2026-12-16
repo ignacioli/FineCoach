@@ -1,7 +1,7 @@
 import XCTest
 
 /// T1 (design-system README §13): deterministic static scan of user-visible
-/// number formats in the zh-Hans values of `Localizable.xcstrings` and the
+/// number formats in the zh-Hans and en values of `Localizable.xcstrings` and the
 /// string literals of `ios/FineCoachApp/**/*.swift`. The violation count is
 /// the experience scorecard's dimension-11 "文案语气一致" metric; the gate is
 /// zero.
@@ -33,10 +33,13 @@ final class NumberFormatScanTests: XCTestCase {
     private static let numberEnd = #"(?:\d|%(?:\d+\$)?(?:@|d|lld|ld)|\\\([^()]*(?:\([^()]*\))?[^()]*\))"#
 
     private static let rules: [Rule] = [
-        Rule("N1", numberEnd + #"(?:kg|lb|km|cm)(?![A-Za-z])"#),
+        Rule("N1", numberEnd + #"(?:kg|lb|km|cm|in)(?![A-Za-z])"#),
         Rule("N3", numberEnd + #"(?:组|次|分钟|分|秒|课时|天|个|节)"#),
         Rule("N4", #"×\s*"# + numberEnd + #"\s*次"#),
         Rule("N7", #"剩余\s*"# + numberEnd + #"\s*次"#),
+        Rule("N3_en", numberEnd + #"(?:sets?|reps?|credits?)(?![A-Za-z])"#),
+        Rule("N4_en", #"×\s*"# + numberEnd + #"\s*reps?\b"#),
+        Rule("N7_en", #"sessions?\s+left"#),
     ]
 
     func testUserVisibleNumbersFollowTheFormatRules() throws {
@@ -61,6 +64,18 @@ final class NumberFormatScanTests: XCTestCase {
         }
     }
 
+    func testEnglishRulesCatchViolationsAndAcceptSpacedUnits() {
+        for text in [
+            "68.9in", "20reps", "1set", "%lldcredits", "120 kg × 8 reps", "%1$@ kg × %2$@ rep", "8 sessions left",
+        ] {
+            XCTAssertFalse(Self.violatedRules(in: text).isEmpty, "should flag: \(text)")
+        }
+        for text in ["68.9 in", "1 in 3", "1 rep", "20 reps", "8 credits left", "120 kg × 8", "20m · 3.2 km · Level 5"]
+        {
+            XCTAssertEqual(Self.violatedRules(in: text), [], "should accept: \(text)")
+        }
+    }
+
     // MARK: - Scanning
 
     private static func violatedRules(in text: String) -> [String] {
@@ -75,16 +90,18 @@ final class NumberFormatScanTests: XCTestCase {
         let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
         var violations: [String] = []
         for (key, entry) in strings.sorted(by: { $0.key < $1.key }) {
-            guard let entry = entry as? [String: Any],
-                let localizations = entry["localizations"] as? [String: Any],
-                let zh = localizations["zh-Hans"] as? [String: Any],
-                let unit = zh["stringUnit"] as? [String: Any],
-                let value = unit["value"] as? String
-            else {
-                continue
-            }
-            for rule in Self.violatedRules(in: value) {
-                violations.append("Localizable.xcstrings \(key): \(rule): \(value)")
+            let entry = try XCTUnwrap(entry as? [String: Any])
+            let localizations = try XCTUnwrap(entry["localizations"] as? [String: [String: Any]])
+            for language in ["zh-Hans", "en"] {
+                let node = try XCTUnwrap(localizations[language])
+                let units = LocalizationTestSupport.units(in: node)
+                XCTAssertFalse(units.isEmpty, "\(key) \(language) has no string units")
+                for unit in units {
+                    let value = try XCTUnwrap(unit["value"] as? String)
+                    for rule in Self.violatedRules(in: value) {
+                        violations.append("Localizable.xcstrings \(key) [\(language)]: \(rule): \(value)")
+                    }
+                }
             }
         }
         return violations
@@ -104,7 +121,8 @@ final class NumberFormatScanTests: XCTestCase {
         var violations: [String] = []
         for case let fileURL as URL in enumerator
         where fileURL.pathExtension == "swift" && !fileURL.lastPathComponent.contains("DebugSeed") {
-            let lines = try String(contentsOf: fileURL, encoding: .utf8).components(separatedBy: "\n")
+            let lines = LocalizationTestSupport.withoutComments(try String(contentsOf: fileURL, encoding: .utf8))
+                .components(separatedBy: "\n")
             for (index, line) in lines.enumerated() {
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
                 guard !trimmed.hasPrefix("//") else { continue }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DeleteExerciseFlow: View {
     let exercise: SessionExercise
+    let displayName: String
     let onCancel: () -> Void
     let onConfirm: () -> Void
 
@@ -11,7 +12,7 @@ struct DeleteExerciseFlow: View {
                 .fcFont(.title)
             Text(String(localized: "session.deleteExercise.lead"))
             Text(
-                "• \(exercise.displayNameSnapshot.value) · \(exercise.sets.filter(\.contributesToStatistics).count)"
+                "• \(displayName) · \(exercise.sets.filter(\.contributesToStatistics).count)"
             )
             Text(String(localized: "session.deleteExercise.hint"))
                 .foregroundStyle(FCSemanticColors.textSecondary)

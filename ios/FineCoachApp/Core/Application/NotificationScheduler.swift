@@ -4,16 +4,18 @@ import Foundation
 /// only. MUST NOT reference the student's name, sex, or course-package balance/
 /// validity -- a locked phone showing this text leaks nothing about who or what.
 public enum AppointmentNotificationContentBuilder {
-    public static func title() -> String {
-        "训练提醒"
+    public static func title(bundle: Bundle = .main) -> String {
+        String(localized: "notification.appointment.title", bundle: bundle)
     }
 
-    public static func body(startInstant: Date, calendar: Calendar) -> String {
+    public static func body(startInstant: Date, calendar: Calendar, bundle: Bundle = .main) -> String {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.dateFormat = "HH:mm"
-        return "\(formatter.string(from: startInstant)) 有一节训练安排。"
+        return String(
+            format: String(localized: "notification.appointment.body", bundle: bundle),
+            formatter.string(from: startInstant))
     }
 }
 

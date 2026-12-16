@@ -168,7 +168,7 @@ public struct ArchiveViewerContent: Sendable {
         let matchingKeys: Set<String>? = query.map { query in
             Set(
                 snapshot.exercises.compactMap { exercise in
-                    exercise.info?.name.localizedStandardContains(query) == true ? exercise.key : nil
+                    Self.matchesExerciseQuery(exercise, query: query) ? exercise.key : nil
                 }
             )
         }
@@ -214,6 +214,14 @@ public struct ArchiveViewerContent: Sendable {
         return snapshot.summaries.filter { $0.sessionKey == key }
     }
 
+    private static func matchesExerciseQuery(_ exercise: ArchiveExercise, query: String) -> Bool {
+        guard let name = exercise.info?.name else { return false }
+        if name.range(of: query, options: .caseInsensitive) != nil { return true }
+        guard exercise.kind == .builtIn, let meta = ExerciseDisplayNameResolver.archiveMetadata(named: name)
+        else { return false }
+        return [meta.canonicalName, meta.englishName].contains { $0.range(of: query, options: .caseInsensitive) != nil }
+    }
+
     // MARK: Exercises
 
     /// Exercises that appear in at least one training record, by placeholder number. With a
@@ -231,7 +239,7 @@ public struct ArchiveViewerContent: Sendable {
             .filter { used.contains($0.key) }
             .filter { exercise in
                 guard let query else { return true }
-                return exercise.info?.name.localizedStandardContains(query) == true
+                return Self.matchesExerciseQuery(exercise, query: query)
             }
             .sorted { $0.placeholderNumber < $1.placeholderNumber }
             .map {

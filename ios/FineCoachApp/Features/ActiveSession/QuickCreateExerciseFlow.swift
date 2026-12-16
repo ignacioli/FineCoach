@@ -156,7 +156,10 @@ struct QuickCreateExerciseFlow: View {
                 }
                 .accessibilityIdentifier(FCAccessibilityID.activeSessionCatalogMuscleAll)
                 ForEach(ExerciseCatalogBrowse.muscleGroupOrder, id: \.self) { muscle in
-                    FCFilterChip(title: muscle, isSelected: viewModel.catalogMuscleFilter == muscle) {
+                    FCFilterChip(
+                        title: BodyPart(catalogMuscleGroup: muscle)?.displayName ?? muscle,
+                        isSelected: viewModel.catalogMuscleFilter == muscle
+                    ) {
                         viewModel.selectCatalogMuscle(muscle)
                     }
                     .accessibilityIdentifier(FCAccessibilityID.activeSessionCatalogMuscle(muscle))
@@ -173,7 +176,7 @@ struct QuickCreateExerciseFlow: View {
         case ExerciseCatalogBrowse.uncategorizedSectionID:
             return String(localized: "exercise.library.section.uncategorized")
         default:
-            return id
+            return BodyPart(catalogMuscleGroup: id)?.displayName ?? id
         }
     }
 }

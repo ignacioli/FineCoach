@@ -90,19 +90,23 @@ final class StudentListViewModel: ObservableObject {
         guard let appointmentUseCases else { return }
         let now = Date()
         let today = appointmentUseCases.todayLocalDate()
+        let upcomingByStudent =
+            (try? await appointmentUseCases.nextScheduledAppointments(
+                studentIDs: students.map(\.id), now: now, calendar: calendar)) ?? [:]
+        let fallbackIDs = students.map(\.id).filter { upcomingByStudent[$0] == nil }
+        let balances: [StableUUID: Int]
+        if let creditLedgerUseCases {
+            balances = (try? await creditLedgerUseCases.activePackageBalances(studentIDs: fallbackIDs)) ?? [:]
+        } else {
+            balances = [:]
+        }
         var info: [StableUUID: RowInfo] = [:]
         for student in students {
             var row = RowInfo()
-            let upcoming = ((try? await appointmentUseCases.appointments(studentID: student.id)) ?? [])
-                .filter { $0.status == .scheduled && $0.startInstant(calendar: calendar) > now }
-                .min { $0.startInstant(calendar: calendar) < $1.startInstant(calendar: calendar) }
-            if let upcoming {
+            if let upcoming = upcomingByStudent[student.id] {
                 row.focus = upcoming.trainingFocus
                 row.trailing = StudentListPresentation.nextClass(upcoming, today: today, calendar: calendar)
-            } else if let creditLedgerUseCases,
-                let package = try? await creditLedgerUseCases.activePackage(studentID: student.id),
-                let balance = try? await creditLedgerUseCases.balance(packageID: package.id)
-            {
+            } else if let balance = balances[student.id] {
                 row.trailing = String(format: String(localized: "student.list.packageRemainingFormat"), balance)
             }
             info[student.id] = row
@@ -149,11 +153,8 @@ enum StudentListPresentation {
         return String(format: String(localized: "student.list.trainingBarFormat"), summary.studentDisplayName, minutes)
     }
 
-    static func monthDay(_ instant: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日"
-        return formatter.string(from: instant)
+    static func monthDay(_ instant: Date, locale: Locale = .current) -> String {
+        DateTextFormatting.string(from: instant, style: .monthDay, locale: locale)
     }
 }
 

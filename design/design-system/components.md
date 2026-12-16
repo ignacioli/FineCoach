@@ -469,6 +469,7 @@ C 类，只补规则，默认字号下外观不变：
 - 卡片宽度保持 300（屏宽不足 300 + 2×`space.4` 时取屏宽减 2×`space.4`）；高度随内容增长，超过屏高的 80% 时说明区内部滚动，标题与按钮行固定。
 - 标题、说明换行不截断。
 - 两个按钮文字在动态字体放大后任一放不下一行时，按钮行改为上下堆叠：确认在上、取消在下，各自占满卡片内宽，视觉高度随文字增长，最小点击区仍为 44。
+- 内部间距（S4-D15，iOS 于 008 Phase 10 对齐）：卡片内边距 `space.4`；标题、说明、按钮行之间 `space.2`，两按钮弹窗两端相同（iOS `FCConfirmationDialog`、Android `FcConfirmationDialog`）。三出口变体（FIX-01c）说明到按钮列：iOS 仍为 `space.2`，Android 另加 `space.6` 上边距，属已知两端差异，本次不改。
 - **不变量**：上述规则在组件内实现，调用方不传尺寸（可自动：源码扫描调用方没有 `.frame(width:)`）；堆叠时的视觉在组件修改时看一次（人工）。
 
 ### 4.8 阶段 B 交互收敛（2026-10-16 已批准）
@@ -752,4 +753,5 @@ P4 round 4（S1-D51）：动作库 header→search→chips→section 使用 spac
 - 查看态：按住或水平拖动吸附最近 x 数据点；1dp textSecondary 参考线贯穿绘图区；12dp 空心圈为 surface.page 填充、2dp chart.line 描边；松手/取消消失。纵向滑动在接管前交给页面，不吞滚动。
 - 气泡：占原最大值标签行，查看时隐藏该标签；actionPrimary 底/actionOn 白字，caption 13/600，radius.sm=8，高 space.6=24，水平 padding space.2=8；显示「日期 · 数值 单位」，中心跟随点并夹在页面左右 space.4 内。kg/cm/% 最多 1 位、lb/in 2 位，HALF_UP 去尾零，自定义保持记录精度，复用 BodyDataDisplay。
 - 无障碍：图表提供首末日期、最小/最大值、最新值摘要；数值还可从个人最佳或身体历史读取，不依赖手势。自动不变量由 TrendChartInteractionTests 覆盖绘制分支、吸附/松手、滚动与摘要；配色由 TokenParityTests / ContrastTests 覆盖。
-- 保留 / 移除：保留原 7 点的布局、路径和日期例外；移除 >8 点逐点密集圆和黑色图形；不增加数据写入、token 以外的颜色、截图基线或 iOS 改动。
+- 保留 / 移除：保留原 7 点的布局、路径和日期例外；移除 >8 点逐点密集圆和黑色图形；不增加数据写入、token 以外的颜色或截图基线。
+- iOS 跟进：`Features/Trends/TrendLineChart.swift` 用 Swift Charts 实现同一 anatomy（`FCSemanticColors.chartLine` 折线与 8% 面积、>8 点只留末点、按住吸附气泡取代逐点数值标签）；纵轴按数据最小/最大值撑满，面积止于绘图区底边，与 Android 一致。配色由 VisionHarnessTests 的 token 与对比度断言覆盖，点标签分支由 TrendsViewPointLabelTests 覆盖；iOS 无截图基线。

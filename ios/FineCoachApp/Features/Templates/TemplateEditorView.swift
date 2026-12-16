@@ -6,6 +6,7 @@ import SwiftUI
 /// and the unsectioned sequence).
 @MainActor
 final class TemplateEditorViewModel: ObservableObject {
+    @Published var aliases: [StableExerciseID: String] = [:]
     @Published var template: TrainingTemplate?
     @Published var exercises: [TemplateExercise] = []
     @Published var sections: [SessionSection] = []
@@ -38,6 +39,7 @@ final class TemplateEditorViewModel: ObservableObject {
 
     func reload() async {
         do {
+            aliases = try await useCases.exerciseAliases()
             template = try await useCases.template(id: templateID)
             exercises = try await useCases.exercises(templateID: templateID)
             sections = try await useCases.sections(templateID: templateID)
@@ -315,7 +317,7 @@ struct TemplateEditorView: View {
 
     private func exerciseRow(_ exercise: TemplateExercise) -> some View {
         HStack {
-            Text(exercise.displayNameSnapshot.value)
+            Text(exercise.localizedDisplayName(alias: exercise.sourceID.flatMap { viewModel.aliases[$0] }))
                 .foregroundStyle(FCSemanticColors.textPrimary)
             Spacer()
         }

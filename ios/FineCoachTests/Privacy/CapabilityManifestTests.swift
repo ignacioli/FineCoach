@@ -43,7 +43,8 @@ final class CapabilityManifestTests: XCTestCase {
             let entitlements = try plist(name, directory: directory)
             XCTAssertEqual(Set(entitlements.keys), ["com.apple.security.application-groups"], name)
             XCTAssertEqual(
-                entitlements["com.apple.security.application-groups"] as? [String], ["group.com.ignacioli.finecoach"], name)
+                entitlements["com.apple.security.application-groups"] as? [String], ["group.com.ignacioli.finecoach"],
+                name)
         }
     }
 

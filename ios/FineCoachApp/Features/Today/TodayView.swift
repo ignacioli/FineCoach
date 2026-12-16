@@ -162,6 +162,7 @@ struct TodayView: View {
     @Binding var rootTab: RootTab
     @Binding var path: [RootDestination]
     @State private var sheetAppointment: Appointment?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         appointmentUseCases: AppointmentUseCases,
@@ -464,33 +465,9 @@ struct TodayView: View {
         return Button {
             openSheet(appointment)
         } label: {
-            HStack(spacing: FCPrimitives.space3) {
-                Text(appointment.startTime.canonicalString)
-                    .fcFont(.callout, weight: .semibold)
-                    .foregroundStyle(FCSemanticColors.textPrimary)
-                VStack(alignment: .leading, spacing: FCPrimitives.space1) {
-                    Text(
-                        TodayRowPresentation.nameAndFocus(
-                            viewModel.displayName(for: appointment.studentID), appointment.trainingFocus)
-                    )
-                    .fcFont(.body)
-                    .foregroundStyle(FCSemanticColors.textPrimary)
-                    .lineLimit(1)
-                    if viewModel.packageAlertStudentIDs.contains(appointment.studentID) {
-                        FCStatusLabel(.coursePackageInvalid)
-                    }
-                }
-                Spacer(minLength: FCPrimitives.space2)
-                if row.section == .overdue {
-                    FCStatusLabel(.overdue)
-                } else {
-                    Text(TodayRowStatusPresentation.title(for: row))
-                        .fcFont(.caption)
-                        .foregroundStyle(FCSemanticColors.textSecondary)
-                }
-                if isActionable {
-                    FCSymbol(.forward)
-                }
+            ViewThatFits(in: .horizontal) {
+                horizontalCompactRow(row)
+                stackedCompactRow(row)
             }
             .frame(minHeight: 52)
             .contentShape(Rectangle())
@@ -500,6 +477,74 @@ struct TodayView: View {
         .accessibilityIdentifier(FCAccessibilityID.todayRow(appointment.id))
     }
 
+    /// Same fit rule as the calendar row: horizontal only when the row can give
+    /// the name about three body ems beside the time, status, and disclosure.
+    private func horizontalCompactRow(_ row: TodayOrderedAppointment) -> some View {
+        let appointment = row.appointment
+        return AppointmentRowClusterLayout(
+            spacing: FCPrimitives.space3,
+            minimumNameWidth: AppointmentRowClusterLayout.minimumNameWidth(dynamicTypeSize)
+        ) {
+            compactTime(appointment)
+            compactIdentity(row)
+            compactStatus(row)
+            if appointment.status == .scheduled {
+                FCSymbol(.forward)
+            }
+        }
+    }
+
+    /// Status and disclosure stay on one line when the row stacks.
+    private func stackedCompactRow(_ row: TodayOrderedAppointment) -> some View {
+        let appointment = row.appointment
+        return VStack(alignment: .leading, spacing: FCPrimitives.space2) {
+            compactTime(appointment)
+            compactIdentity(row)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: FCPrimitives.space3) {
+                compactStatus(row)
+                if appointment.status == .scheduled {
+                    FCSymbol(.forward)
+                }
+            }
+        }
+    }
+
+    private func compactTime(_ appointment: Appointment) -> some View {
+        Text(appointment.startTime.canonicalString)
+            .fcFont(.callout, weight: .semibold)
+            .foregroundStyle(FCSemanticColors.textPrimary)
+            .fixedSize(horizontal: true, vertical: true)
+    }
+
+    private func compactIdentity(_ row: TodayOrderedAppointment) -> some View {
+        let appointment = row.appointment
+        return VStack(alignment: .leading, spacing: FCPrimitives.space1) {
+            Text(
+                TodayRowPresentation.nameAndFocus(
+                    viewModel.displayName(for: appointment.studentID), appointment.trainingFocus)
+            )
+            .fcFont(.body)
+            .foregroundStyle(FCSemanticColors.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+            if viewModel.packageAlertStudentIDs.contains(appointment.studentID) {
+                FCStatusLabel(.coursePackageInvalid)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func compactStatus(_ row: TodayOrderedAppointment) -> some View {
+        if row.section == .overdue {
+            FCStatusLabel(.overdue)
+        } else {
+            Text(TodayRowStatusPresentation.title(for: row))
+                .fcFont(.caption)
+                .foregroundStyle(FCSemanticColors.textSecondary)
+                .fixedSize(horizontal: true, vertical: true)
+        }
+    }
+
     private func openSheet(_ appointment: Appointment) {
         guard appointment.status == .scheduled else { return }
         sheetAppointment = appointment
@@ -507,14 +552,7 @@ struct TodayView: View {
 }
 
 enum TodayDatePresentation {
-    static func longDay(_ date: LocalDate) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "zh_CN")
-        let instant = date.startOfDay(calendar: calendar)
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日 · EEE"
-        return formatter.string(from: instant)
+    static func longDay(_ date: LocalDate, locale: Locale = .current) -> String {
+        DateTextFormatting.dayWithWeekday(date, locale: locale)
     }
 }

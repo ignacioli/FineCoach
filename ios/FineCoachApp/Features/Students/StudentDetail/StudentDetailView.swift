@@ -474,8 +474,7 @@ enum StudentDetailPresentation {
         guard let appointment else {
             return String(localized: "student.detail.noNextClass")
         }
-        let day = AppointmentEditorFormatting.monthDayWeekday(appointment.date).replacingOccurrences(
-            of: " · ", with: " ")
+        let day = DateTextFormatting.dayWithWeekday(appointment.date, chineseSeparator: " ")
         let base = "\(day) \(appointment.startTime.canonicalString)"
         guard let parts = BodyPart.joinedDisplayNames(for: appointment.trainingFocus, separator: "、") else {
             return base
@@ -490,7 +489,9 @@ enum StudentDetailPresentation {
             return total
         }
         return "\(total) · "
-            + String(format: String(localized: "student.detail.validUntilFormat"), "\(end.month)月\(end.day)日")
+            + String(
+                format: String(localized: "student.detail.validUntilFormat"),
+                DateTextFormatting.string(from: end, style: .monthDay))
     }
 
     /// "9月25日 · 大腿、臀 · 12 组"
