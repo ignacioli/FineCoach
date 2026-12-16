@@ -747,7 +747,7 @@ Android 14+ 字体缩放可以是非线性的，不能把 px 定义成 `sp × de
 | 项目 | 已知证据与边界 | 后续处理 |
 |---|---|---|
 | 精确行盒、自然行高下限与首尾留白 | iOS `View.fcFont` 用非负 lineSpacing，`Text.fcFont` 不加行间距；S0-FR-051 要求行高 parity，但 `TypographyHarnessTests.swift:93–99` 只验证倍率等元数据，没有渲染行盒证据。当前没有获批的 Compose Alignment/Trim/includeFontPadding 组合；名义 sp 乘积不证明同样结果。 | T013 对所用字体/Compose 版本核实单行、多行及 fontScale 下的自然 metrics 和首尾行为；记录 G1 的可证明范围。需要偏离 iOS/批准设计的策略由负责人裁决，不改 iOS 或降低断言。未核实前不宣称精确行高 parity。 |
-| 行盒两端差异（iOS 延后） | Android 已按 §15.2「Android 单行行盒」统一（S1-D40）；iOS 仍按字体自然行高排版、间距手工调过，没有采用同一规则。两端可能剩 2～4dp 纵向差距，属已知两端差异。 | 负责人 2026-11-10：先做 Android，iOS 记录在案；Android 移植完成后择机在 iOS 文字组件内统一行盒（如 `NSParagraphStyle` 最小/最大行高 + `baselineOffset`）。在此之前不改 iOS 产品代码。 |
+| 行盒两端差异（iOS 延后） | Android 已按 §15.2「Android 单行行盒」统一（S1-D40）；iOS 仍按字体自然行高排版、间距手工调过，没有采用同一规则。两端可能剩 2～4dp 纵向差距，属已知两端差异。 | 负责人 2026-11-10：先做 Android，iOS 记录在案，当时计划 Android 移植完成后择机在 iOS 文字组件内统一行盒（如 `NSParagraphStyle` 最小/最大行高 + `baselineOffset`）。负责人 2026-12-12（I18N-P9-D07）：S1-D40 行盒规则保持登记为 iOS/Android 已知差异，008 不改 iOS：iOS 没有像素比对器验证该规则，且改动影响整个设计系统的文字组件。今后若要统一，另由负责人单独裁决；在此之前不改 iOS 产品代码。 |
 | 字体失败路径不一致 | iOS `Typography.swift:40–43` 在注册失败时使用系统字体，但 iOS harness `:20–50` 将注册/轴值失败判失败；D05/D14 已定 Android 随包字体，系统字体不是候选。 | 不照搬 fallback、不修改 iOS；T013 验证实际资源加载、四档轴值和 `‹ › ✓` 覆盖，失败明确报告；若要改变故障行为，交负责人单独裁决。 |
 | 局部缩放适配边界 | S0 没有统一 clamp 清单；components 的 `DS-SET-ROW` 单行数值最小缩放 0.8 等是组件规则，不等于全局 fontScale 上限。UIKit scalingBase 与 Android 非线性 sp 不存在已批准逐档等价表。 | 按后续获批组件逐项映射；不为 T013 发明上限或重建 UIKit 曲线。 |
 | 来源文件旧措辞 | ADR-001 §7.2 仍写中间格式待定，plan §3.3 仍保留「若 D02 选 JSON」分支；S0 spec D02/D05/D14 已于 2026-11-03 定案。 | 本轮遵循直接 README→Kotlin 与随包字体；来源 owner 跟踪历史文字同步，不重开决定，不修改只读规格。 |

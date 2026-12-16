@@ -63,7 +63,8 @@ public struct FCConfirmationDialog: View {
     ///   row, the buttons stack — confirm on top, cancel below, each the full
     ///   card width — and grow with their text.
     public var body: some View {
-        VStack(spacing: FCPrimitives.space4) {
+        // Title, message and button row sit space.2 apart, matching Android FcConfirmationDialog (S4-D15).
+        VStack(spacing: FCPrimitives.space2) {
             Text(title)
                 .fcFont(.headline)
                 .foregroundStyle(FCSemanticColors.textPrimary)
