@@ -23,8 +23,9 @@ final class SharedVectorRunner {
         "persistenceFailed", "randomSourceFailed", "invalidFileOperation", "incompatibleInput",
         "recurrenceLimitExceeded", "overlapConflict",
     ]
-    private static let rules = Set((1...45).map { String(format: "M1A-FR-%03d", $0) }
-        + (1...34).map { String(format: "M1B-FR-%03d", $0) })
+    private static let rules = Set(
+        (1...45).map { String(format: "M1A-FR-%03d", $0) }
+            + (1...34).map { String(format: "M1B-FR-%03d", $0) })
 
     init(conformance: Bool) { self.conformance = conformance }
 
@@ -55,22 +56,30 @@ final class SharedVectorRunner {
         return formatter.date(from: text) ?? ISO8601DateFormatter().date(from: text)
     }
 
-    func run(_ data: Data, filename: String, extraOps: Set<String> = [], dispatch: ((String, [String: Any]) throws -> Any)? = nil) throws {
+    func run(
+        _ data: Data, filename: String, extraOps: Set<String> = [],
+        dispatch: ((String, [String: Any]) throws -> Any)? = nil
+    ) throws {
         id = filename.components(separatedBy: "__").last?.replacingOccurrences(of: ".json", with: "") ?? filename
         guard String(data: data, encoding: .utf8) != nil else { throw fail("/") }
         let decoded: Any
-        do { decoded = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) }
-        catch { throw fail("/") }
+        do { decoded = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) } catch {
+            throw fail("/")
+        }
         let root = try object(decoded, "/")
         try keys(root, ["id", "rule", "given", "when", "then"], ["meta"], "")
         id = try string(root["id"], "/id")
         guard id.range(of: "^[a-z][a-z0-9-]*$", options: .regularExpression) != nil,
-            filename.range(of: "^m1[ab]-fr-[0-9]{3}__" + NSRegularExpression.escapedPattern(for: id) + "\\.json$", options: .regularExpression) != nil
+            filename.range(
+                of: "^m1[ab]-fr-[0-9]{3}__" + NSRegularExpression.escapedPattern(for: id) + "\\.json$",
+                options: .regularExpression) != nil
         else { throw fail("/id") }
         guard seen.insert(id).inserted else { throw fail("/id") }
         if let meta = root["meta"] { _ = try object(meta, "/meta") }
         let rules = root["rule"] as? [Any] ?? [root["rule"]!]
-        guard !rules.isEmpty, rules.allSatisfy({ ($0 as? String).map(Self.rules.contains) == true }) else { throw fail("/rule") }
+        guard !rules.isEmpty, rules.allSatisfy({ ($0 as? String).map(Self.rules.contains) == true }) else {
+            throw fail("/rule")
+        }
         let given = try object(root["given"], "/given")
         let clock = try object(given["clock"], "/given/clock")
         let now = try string(clock["now"], "/given/clock/now")
@@ -82,16 +91,23 @@ final class SharedVectorRunner {
             guard let token = token as? String, Self.errors.contains(token) else { throw fail("/then/error") }
         }
         let rawActions: [Any]
-        if let action = root["when"] as? [String: Any] { rawActions = [action] }
-        else if let actions = root["when"] as? [Any] { rawActions = actions }
-        else { throw fail("/when") }
+        if let action = root["when"] as? [String: Any] {
+            rawActions = [action]
+        } else if let actions = root["when"] as? [Any] {
+            rawActions = actions
+        } else {
+            throw fail("/when")
+        }
         guard !rawActions.isEmpty else { throw fail("/when") }
         let actions = try rawActions.enumerated().map { index, raw -> [String: Any] in
             let path = "/when/\(index)"
             let action = try object(raw, path)
             try keys(action, ["op", "args"], [], path)
             let op = try string(action["op"], "\(path)/op")
-            guard extraOps.contains(op) || op == "credit-ledger.balance" || (conformance && ["fixture.value", "fixture.fail", "fixture.calendar"].contains(op)) else { throw fail("\(path)/op") }
+            guard
+                extraOps.contains(op) || op == "credit-ledger.balance"
+                    || (conformance && ["fixture.value", "fixture.fail", "fixture.calendar"].contains(op))
+            else { throw fail("\(path)/op") }
             _ = try object(action["args"], "\(path)/args")
             if op == "fixture.calendar" {
                 let zone = try string(given["timeZone"], "/given/timeZone")
@@ -122,8 +138,10 @@ final class SharedVectorRunner {
                     state = try dispatch(action["op"] as! String, args)
                 }
                 results.append(state)
-            } catch let failure as FixtureDomainFailure { error = failure.token; break }
-            catch let failure as DomainError {
+            } catch let failure as FixtureDomainFailure {
+                error = failure.token
+                break
+            } catch let failure as DomainError {
                 // Only these two errors are reachable from this approved constructor subset.
                 switch failure {
                 case .invalidNumber: error = "invalidNumber"
@@ -144,25 +162,39 @@ final class SharedVectorRunner {
             if let ref = map["$ref"] {
                 guard map.count == 1 else { throw fail(path) }
                 let pointer = try string(ref, path)
-                guard pointer.hasPrefix("/"), pointer.range(of: "~(?![01])", options: .regularExpression) == nil else { throw fail(path) }
-                let tokens = pointer.dropFirst().components(separatedBy: "/").map { $0.replacingOccurrences(of: "~1", with: "/").replacingOccurrences(of: "~0", with: "~") }
+                guard pointer.hasPrefix("/"), pointer.range(of: "~(?![01])", options: .regularExpression) == nil else {
+                    throw fail(path)
+                }
+                let tokens = pointer.dropFirst().components(separatedBy: "/").map {
+                    $0.replacingOccurrences(of: "~1", with: "/").replacingOccurrences(of: "~0", with: "~")
+                }
                 var space = root
                 space["results"] = results
                 var current: Any = space
                 for token in tokens {
-                    if let map = current as? [String: Any], let next = map[token] { current = next }
-                    else if let array = current as? [Any], token.range(of: "^(0|[1-9][0-9]*)$", options: .regularExpression) != nil,
-                        let n = Int(token), array.indices.contains(n) { current = array[n] }
-                    else { throw fail(path) }
+                    if let map = current as? [String: Any], let next = map[token] {
+                        current = next
+                    } else if let array = current as? [Any],
+                        token.range(of: "^(0|[1-9][0-9]*)$", options: .regularExpression) != nil,
+                        let n = Int(token), array.indices.contains(n)
+                    {
+                        current = array[n]
+                    } else {
+                        throw fail(path)
+                    }
                 }
                 return current
             }
             var output: [String: Any] = [:]
-            for (key, child) in map { output[key] = try resolve(child, root: root, results: results, path: "\(path)/\(key)") }
+            for (key, child) in map {
+                output[key] = try resolve(child, root: root, results: results, path: "\(path)/\(key)")
+            }
             return output
         }
         if let array = value as? [Any] {
-            return try array.enumerated().map { try resolve($0.element, root: root, results: results, path: "\(path)/\($0.offset)") }
+            return try array.enumerated().map {
+                try resolve($0.element, root: root, results: results, path: "\(path)/\($0.offset)")
+            }
         }
         return value
     }
@@ -174,7 +206,8 @@ final class SharedVectorRunner {
         let adjustments = try list.enumerated().map { n, raw -> CreditAdjustment in
             let p = "\(path)/adjustments/\(n)"
             let a = try object(raw, p)
-            try keys(a, ["id", "packageID", "direction", "amount", "reasonKind", "sourceEventKey", "createdAtUTC"], [], p)
+            try keys(
+                a, ["id", "packageID", "direction", "amount", "reasonKind", "sourceEventKey", "createdAtUTC"], [], p)
             func uuid(_ key: String) throws -> StableUUID {
                 let text = try string(a[key], "\(p)/\(key)")
                 guard let uuid = StableUUID(uuidString: text) else { throw fail("\(p)/\(key)") }
@@ -182,15 +215,21 @@ final class SharedVectorRunner {
             }
             let adjustmentID = try uuid("id")
             let packageID = try uuid("packageID")
-            guard let direction = CreditDirection(rawValue: try string(a["direction"], "\(p)/direction")) else { throw fail("\(p)/direction") }
+            guard let direction = CreditDirection(rawValue: try string(a["direction"], "\(p)/direction")) else {
+                throw fail("\(p)/direction")
+            }
             let amount = try integer(a["amount"], "\(p)/amount")
             let reasonText = try string(a["reasonKind"], "\(p)/reasonKind")
             guard ["sessionComplete", "sessionReopen", "appointmentAbsent", "adhocSession"].contains(reasonText),
-                let reason = CreditReasonKind(rawValue: reasonText) else { throw fail("\(p)/reasonKind") }
-            guard let created = instant(try string(a["createdAtUTC"], "\(p)/createdAtUTC")) else { throw fail("\(p)/createdAtUTC") }
+                let reason = CreditReasonKind(rawValue: reasonText)
+            else { throw fail("\(p)/reasonKind") }
+            guard let created = instant(try string(a["createdAtUTC"], "\(p)/createdAtUTC")) else {
+                throw fail("\(p)/createdAtUTC")
+            }
             return try CreditAdjustment(
                 id: adjustmentID, packageID: packageID, direction: direction, amount: amount,
-                reasonKind: reason, sourceEventKey: string(a["sourceEventKey"], "\(p)/sourceEventKey"), createdAtUTC: created
+                reasonKind: reason, sourceEventKey: string(a["sourceEventKey"], "\(p)/sourceEventKey"),
+                createdAtUTC: created
             )
         }
         return ["balance": CreditLedger.balance(totalCredits: total, adjustments: adjustments)]
@@ -206,7 +245,9 @@ final class SharedVectorRunner {
         } else if let array = expected as? [Any] {
             guard let actual = actual as? [Any] else { throw fail(path, "compare") }
             if path.hasSuffix("/trainingFocus") {
-                guard let a = array as? [String], let b = actual as? [String], Set(a) == Set(b) else { throw fail(path, "compare") }
+                guard let a = array as? [String], let b = actual as? [String], Set(a) == Set(b) else {
+                    throw fail(path, "compare")
+                }
             } else {
                 guard array.count == actual.count else { throw fail(path, "compare") }
                 for n in array.indices { try compare(array[n], actual[n], "\(path)/\(n)") }
@@ -215,13 +256,19 @@ final class SharedVectorRunner {
             guard let actual = actual as? String else { throw fail(path, "compare") }
             if path.hasSuffix("AtUTC") {
                 guard let a = instant(text), let b = instant(actual), a == b else { throw fail(path, "compare") }
-            } else if text != actual { throw fail(path, "compare") }
+            } else if text != actual {
+                throw fail(path, "compare")
+            }
         } else if let n = expected as? NSNumber {
             guard let actual = actual as? NSNumber,
                 (CFGetTypeID(n) == CFBooleanGetTypeID()) == (CFGetTypeID(actual) == CFBooleanGetTypeID()),
-                ["f", "d"].contains(String(cString: n.objCType)) == ["f", "d"].contains(String(cString: actual.objCType)),
-                n == actual else { throw fail(path, "compare") }
-        } else if !(expected is NSNull && actual is NSNull) { throw fail(path, "compare") }
+                ["f", "d"].contains(String(cString: n.objCType))
+                    == ["f", "d"].contains(String(cString: actual.objCType)),
+                n == actual
+            else { throw fail(path, "compare") }
+        } else if !(expected is NSNull && actual is NSNull) {
+            throw fail(path, "compare")
+        }
     }
 }
 
@@ -233,7 +280,8 @@ enum VectorFiles {
     }
     static func files(_ directory: String) throws -> [URL] {
         let dir = root.appendingPathComponent(directory)
-        guard let enumerator = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: [.isRegularFileKey]) else {
+        guard let enumerator = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: [.isRegularFileKey])
+        else {
             throw VectorFailure(kind: "format", field: directory, id: "<missing-directory>")
         }
         let files = try enumerator.compactMap { $0 as? URL }.filter {
