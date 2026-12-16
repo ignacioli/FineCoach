@@ -4,9 +4,9 @@ Notable changes to FineCoach are recorded here. The format follows [Keep a Chang
 
 Versioning rule: PATCH (x.y.Z) is for fixes and small interaction corrections; MINOR (x.Y.0) is for new capabilities, new screens or a new language, with backward-compatible data migration; MAJOR (X.0.0) is for incompatible changes, such as a new version of the FCBK or FCPA format or dropping support for an older system. iOS and Android follow the same rule but are numbered independently. The English interface ships in iOS 1.1.0.
 
-## [Unreleased]
+## [iOS 1.1.0] - 2026-12-15
 
-### iOS
+First English release. Build 1.1.0 (6).
 
 #### Added
 
@@ -26,7 +26,9 @@ Versioning rule: PATCH (x.y.Z) is for fixes and small interaction corrections; M
 - The student list opens faster: rows are loaded in batches instead of one query per student. Order and content are unchanged.
 - Backups exported from iOS now write a session's training focus in a fixed order, so exporting the same data twice gives identical files.
 
-### Android
+## [Android 1.0.0] - Unreleased
+
+First Google Play release, in closed testing as versionCode 4. Android was not published before, so these entries describe its English interface relative to the internal-test build.
 
 #### Added
 
