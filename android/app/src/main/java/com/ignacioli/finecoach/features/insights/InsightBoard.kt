@@ -16,6 +16,8 @@ import com.ignacioli.finecoach.core.domain.common.StudentID
 import com.ignacioli.finecoach.core.domain.insight.Insight
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 internal const val InsightUndoWindowMillis = 4_000L
 
@@ -52,21 +54,43 @@ class InsightBoardState(
 
     fun undoRemainingMillis(key: String): Long = ((undoDeadlines[key] ?: 0L) - monotonicMillis()).coerceAtLeast(0L)
 
+    private data class LoadInputs(
+        val result: ApplicationResult<List<Insight>>,
+        val students: ApplicationResult<List<com.ignacioli.finecoach.core.application.StudentRecord>>,
+        val catalog: ApplicationResult<List<ExerciseRecord>>,
+        val preferences: Map<StableExerciseID, ExercisePreferenceRecord>,
+        val played: Boolean,
+    )
+
     suspend fun load(studentID: StudentID? = null) {
-        val result = insights.load(clock.now(), zone, studentID)
-        val names = when (val listed = students.list()) {
+        val inputs = coroutineScope {
+            val insightsDeferred = async { insights.load(clock.now(), zone, studentID) }
+            val studentsDeferred = async { students.list() }
+            val catalogDeferred = async { catalog() }
+            val preferencesDeferred = async { exercisePreferences() }
+            val playedDeferred = async { insights.nudgePlayed() }
+            LoadInputs(
+                result = insightsDeferred.await(),
+                students = studentsDeferred.await(),
+                catalog = catalogDeferred.await(),
+                preferences = preferencesDeferred.await(),
+                played = playedDeferred.await(),
+            )
+        }
+        val result = inputs.result
+        val names = when (val listed = inputs.students) {
             is ApplicationResult.Failure -> emptyMap()
             is ApplicationResult.Success -> listed.value.associate { it.studentID to it.displayName }
         }
-        val catalogRecords = when (val listed = catalog()) {
+        val catalogRecords = when (val listed = inputs.catalog) {
             is ApplicationResult.Failure -> emptyList()
             is ApplicationResult.Success -> listed.value
         }
         val exercises = catalogRecords.associate { it.exerciseID to it.canonicalName }
         val exerciseKinds = catalogRecords.associate { it.exerciseID to it.kind }
-        val preferences = exercisePreferences()
+        val preferences = inputs.preferences
         val metadata = exerciseMetadata()
-        val played = insights.nudgePlayed()
+        val played = inputs.played
         if (played) nudgePhase = "idle"
         val previous = snapshot?.insights.orEmpty()
         snapshot = when (result) {

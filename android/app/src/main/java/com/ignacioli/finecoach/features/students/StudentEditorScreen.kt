@@ -43,7 +43,6 @@ import com.ignacioli.finecoach.core.domain.student.StudentDraft
 import com.ignacioli.finecoach.designsystem.FcActionRow
 import com.ignacioli.finecoach.designsystem.FcButton
 import com.ignacioli.finecoach.designsystem.FcColors
-import com.ignacioli.finecoach.designsystem.FcComponentMetrics
 import com.ignacioli.finecoach.designsystem.FcFilterChip
 import com.ignacioli.finecoach.designsystem.FcLabelValueRow
 import com.ignacioli.finecoach.designsystem.FcLinkButton
@@ -367,8 +366,6 @@ fun StudentEditorScreen(
         return
     }
 
-    val chipVerticalSpacing = FcSpacing.space2 - (FcComponentMetrics.touch - (FcSpacing.space8 - FcSpacing.space1 / 2))
-
     FcPlatformShell(
         onBack = onCancel,
         insets = insets,
@@ -424,9 +421,11 @@ fun StudentEditorScreen(
                     modifier = Modifier.testTag(StudentTestTags.EDITOR_ROW_SEX),
                 ) {
                     FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = FcSpacing.space2),
                         horizontalArrangement = Arrangement.spacedBy(FcSpacing.space2),
-                        verticalArrangement = Arrangement.spacedBy(chipVerticalSpacing),
+                        verticalArrangement = Arrangement.spacedBy(FcSpacing.space2),
                     ) {
                         listOf(
                             StudentSex.male,
