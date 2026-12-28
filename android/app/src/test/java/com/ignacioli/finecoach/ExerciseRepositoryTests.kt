@@ -515,6 +515,42 @@ class ExerciseRepositoryTests {
         assertEquals(listOf(restored), ok(useCases.search("")))
     }
 
+    @Test fun listPreferencesReadsStoredPreferencesWithoutReloadingCatalogAssets() = runBlocking {
+        var catalogReads = 0
+        val countingRepo = ExerciseRepository(database, loader, clock) {
+            catalogReads++
+            loader.load(clock.now())
+        }
+        ok(countingRepo.synchronizeCatalog())
+        val firstReads = catalogReads
+        assertEquals(1, firstReads)
+        val builtIn = ok(countingRepo.listCatalog()).first { it.kind == ExerciseKind.builtIn }
+        val saved = ok(countingRepo.updatePreference(UpdateExercisePreferenceCommand(builtIn.exerciseID, "虚构别名", isFavorite = true, isHidden = false, isAssisted = true, isUnilateral = false)))
+        val prefs = ok(countingRepo.listPreferences())
+        assertEquals(firstReads, catalogReads)
+        assertEquals(saved, prefs[builtIn.exerciseID])
+        withContext(Dispatchers.IO) {
+            database.openHelper.writableDatabase.execSQL(
+                "CREATE TEMP TRIGGER fictional_reject_noop_catalog_update BEFORE UPDATE ON exercise_catalog " +
+                    "BEGIN SELECT RAISE(ABORT, 'unexpected noop catalog update'); END",
+            )
+            database.openHelper.writableDatabase.execSQL(
+                "CREATE TEMP TRIGGER fictional_reject_noop_claim_delete BEFORE DELETE ON exercise_name_claims " +
+                    "BEGIN SELECT RAISE(ABORT, 'unexpected noop claim delete'); END",
+            )
+        }
+        try {
+            ok(countingRepo.synchronizeCatalog())
+        } finally {
+            withContext(Dispatchers.IO) {
+                database.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS fictional_reject_noop_catalog_update")
+                database.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS fictional_reject_noop_claim_delete")
+            }
+        }
+        assertEquals(firstReads + 1, catalogReads)
+        assertEquals(saved, ok(countingRepo.listPreferences())[builtIn.exerciseID])
+    }
+
     @Test fun repositoryProductionSourcesHaveNoBusinessLogsOrNetworkCalls() {
         val app = File(requireNotNull(System.getProperty("finecoach.storageProjectDirectory")))
         listOf("storage/repository/ExerciseRepository.kt", "storage/dao/T006bExerciseDao.kt",

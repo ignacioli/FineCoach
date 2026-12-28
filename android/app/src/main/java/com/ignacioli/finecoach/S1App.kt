@@ -505,16 +505,16 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     var selectedAppointment by remember { mutableStateOf<UUID?>(null) }
     val insightStore = remember(graph) { InsightLocalStateStore(graph.context.filesDir) }
     val insightBoard = remember(graph) {
-        InsightBoardState(InsightUseCases(graph.studentRepository, sessionProgress(graph), graph.appointmentRepository, graph.credits, {
-            when (val found = graph.exerciseRepository.searchWithPreferences("", includeHidden = true)) {
+        InsightBoardState(InsightUseCases(graph.studentRepository, ProgressUseCases(graph.historyRepository, graph.sessions), graph.appointmentRepository, graph.credits, {
+            when (val found = graph.exerciseRepository.listPreferences()) {
                 is ApplicationResult.Failure -> found
-                is ApplicationResult.Success -> ApplicationResult.Success(found.value.preferences.values.filter { it.isAssisted }.map { it.exerciseID }.toSet())
+                is ApplicationResult.Success -> ApplicationResult.Success(found.value.values.filter { it.isAssisted }.map { it.exerciseID }.toSet())
             }
         }, insightStore::activeKeys, insightStore::snooze, insightStore::unsnooze, insightStore::firstNudgePlayed, insightStore::markFirstNudgePlayed),
             graph.students, { graph.exerciseRepository.listCatalog() }, graph.clock, graph.zone,
             exerciseMetadata = { graph.exerciseRepository.browseMetadata },
             exercisePreferences = {
-                (graph.exerciseRepository.searchWithPreferences("", includeHidden = true) as? ApplicationResult.Success)?.value?.preferences.orEmpty()
+                (graph.exerciseRepository.listPreferences() as? ApplicationResult.Success)?.value.orEmpty()
             })
     }
     var appointmentRevision by remember { mutableIntStateOf(0) }
@@ -807,9 +807,9 @@ private fun S1PackageTrail(graph: S1AppGraph, id: CoursePackageID, onBack: () ->
 }
 
 private fun sessionProgress(graph: S1AppGraph) = ProgressUseCases(graph.historyRepository, graph.sessions) {
-    when (val result = graph.exerciseRepository.searchWithPreferences("", includeHidden = true)) {
+    when (val result = graph.exerciseRepository.listPreferences()) {
         is ApplicationResult.Failure -> result
-        is ApplicationResult.Success -> ApplicationResult.Success(result.value.preferences.values.filter { it.isAssisted }.map { it.exerciseID }.toSet())
+        is ApplicationResult.Success -> ApplicationResult.Success(result.value.values.filter { it.isAssisted }.map { it.exerciseID }.toSet())
     }
 }
 

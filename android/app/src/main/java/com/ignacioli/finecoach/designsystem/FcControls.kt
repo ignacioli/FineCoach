@@ -176,7 +176,7 @@ fun FcSegmentedSwitch(options: List<String>, selection: Int, onSelect: (Int) -> 
             // DS-SEGMENTED: the option owns its visual size; Compose expands the touch target outward.
             Box(Modifier.widthIn(min = FcSpacing.space8 + FcSpacing.space4 + FcSpacing.space1 / 2)
                 .heightIn(min = FcSpacing.space8).testTag("$tag-$index")
-                .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }), contentAlignment = Alignment.Center) {
+                .selectable(selected = selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab, onClick = { onSelect(index) }), contentAlignment = Alignment.Center) {
                 Box(Modifier.clip(FcShapes.capsule)
                     .then(if (selected) Modifier.background(FcColors.actionPrimary) else Modifier)
                     .testTag(if (selected) "conformance:DS-SEGMENTED · selected" else "$tag-unselected-$index")
@@ -200,7 +200,8 @@ fun FcBodyPartChip(title: String, selected: Boolean, modifier: Modifier = Modifi
 
 @Composable
 private fun FcChip(title: String, selected: Boolean, body: Boolean, modifier: Modifier, onClick: () -> Unit, visualModifier: Modifier = Modifier) {
-    Box(modifier.then(if (body) Modifier.touch() else Modifier).semantics { this.selected = selected }.clickable(role = Role.Checkbox, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(modifier.then(if (body) Modifier.touch() else Modifier).semantics { this.selected = selected }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Checkbox, onClick = onClick), contentAlignment = Alignment.Center) {
         Box(visualModifier.heightIn(min = if (body) FcSpacing.space6 + FcSpacing.space1 else FcSpacing.space8 - FcSpacing.space1 / 2)
             .widthIn(min = if (body) FcComponentMetrics.field else 0.dp).clip(FcShapes.capsule)
             .background(if (selected) FcColors.actionPrimary else FcColors.surfaceSelected)
