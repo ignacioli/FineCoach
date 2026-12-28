@@ -410,9 +410,14 @@ fun S1App(graph: S1AppGraph, notificationSession: SessionID? = null, consumeNoti
     var lastReminderPermissionRevision by remember(graph) { mutableIntStateOf(permissionRevision) }
     val adapter = remember(graph) { RestNotifications(graph.context) }
     LaunchedEffect(graph, recoveryAttempt) {
-        graph.prepareExerciseCatalog()
         graph.rests.notifications = adapter
-        when (graph.recovery.reconcileOnLaunch()) {
+        val recoveryResult = kotlinx.coroutines.coroutineScope {
+            val catalogJob = launch { graph.prepareExerciseCatalog() }
+            val result = graph.recovery.reconcileOnLaunch()
+            catalogJob.join()
+            result
+        }
+        when (recoveryResult) {
             is ApplicationResult.Failure -> recoveryError = true
             is ApplicationResult.Success -> { recovered = true; recoveryError = false }
         }
