@@ -22,6 +22,7 @@ import com.ignacioli.finecoach.features.insights.InsightRoutes
 import com.ignacioli.finecoach.features.insights.InsightTodaySection
 import com.ignacioli.finecoach.features.insights.insightDestination
 import com.ignacioli.finecoach.navigation.S1Routes
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
@@ -38,7 +39,15 @@ fun TodayS2Screen(training: TodayUiState, state: AppointmentListState, onNavigat
         entry.toHeroEntry(locale, listSeparator, stringResource(R.string.today_elapsed_minutes, entry.elapsedMinutes.toInt()))
     }
     var expanded by remember { mutableStateOf(false) }
-    LaunchedEffect(state, training, insights) { training.load(); state.load(); if (insights?.snapshot == null) insights?.load() }
+    LaunchedEffect(state, training, insights) {
+        coroutineScope {
+            launch { training.load() }
+            launch { state.load() }
+            if (insights != null && insights.snapshot == null) {
+                launch { insights.load() }
+            }
+        }
+    }
     val ordered = TodayOrderingPolicy.order(state.rows, state.today, state.clock.now(), state.zone)
     FcPlatformShell({}) {
         FcPagePrimary(stringResource(R.string.nav_today), Modifier.fillMaxSize(),
@@ -54,7 +63,12 @@ fun TodayS2Screen(training: TodayUiState, state: AppointmentListState, onNavigat
                 .testTag("today-content"), verticalArrangement = Arrangement.spacedBy(FcSpacing.space4)) {
                 if (state.error != null || training.error != null) {
                     FcText(stringResource(R.string.today_load_error), style = FcTypography.caption, color = FcColors.statusDestructive)
-                    FcButton(stringResource(R.string.common_retry), Modifier.testTag("today-retry")) { scope.launch { training.load(); state.load() } }
+                    FcButton(stringResource(R.string.common_retry), Modifier.testTag("today-retry")) {
+                        scope.launch {
+                            launch { training.load() }
+                            launch { state.load() }
+                        }
+                    }
                 }
                 when (heroEntries.size) {
                     0 -> Unit

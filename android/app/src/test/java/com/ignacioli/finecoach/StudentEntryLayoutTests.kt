@@ -707,6 +707,32 @@ class StudentEntryLayoutTests {
         assertFillsContent(StudentTestTags.STUDENT_LIST_ADD)
     }
 
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w360dp-h844dp-notnight-xhdpi")
+    fun sexChipsWrapWithoutOverlapAndKeepVerticalPaddingInRow() {
+        val viewModel = StudentFeatureFactory.editorViewModel(StudentEditorMode.Add, useCases)
+        show { StudentEditorScreen(viewModel, onCancel = {}, onSaved = {}) }
+        val rowBounds = node(StudentTestTags.EDITOR_ROW_SEX).getUnclippedBoundsInRoot()
+        val maleBounds = node(StudentTestTags.EDITOR_SEX_MALE).getUnclippedBoundsInRoot()
+        val undisclosedBounds = node(StudentTestTags.EDITOR_SEX_UNDISCLOSED).getUnclippedBoundsInRoot()
+        assertTrue(
+            "Expected wrapped second row for sex chips: male=$maleBounds undisclosed=$undisclosedBounds",
+            undisclosedBounds.top > maleBounds.top,
+        )
+        assertTrue(
+            "Expected no vertical overlap between wrapped sex chip rows: male=$maleBounds undisclosed=$undisclosedBounds",
+            undisclosedBounds.top >= maleBounds.bottom + com.ignacioli.finecoach.designsystem.FcSpacing.space2 - androidx.compose.ui.unit.Dp(1f),
+        )
+        assertTrue(
+            "Expected top breathing room inside sex row: row=$rowBounds male=$maleBounds",
+            maleBounds.top >= rowBounds.top + com.ignacioli.finecoach.designsystem.FcSpacing.space2 - androidx.compose.ui.unit.Dp(1f),
+        )
+        assertTrue(
+            "Expected bottom breathing room inside sex row: row=$rowBounds undisclosed=$undisclosedBounds",
+            rowBounds.bottom >= undisclosedBounds.bottom + com.ignacioli.finecoach.designsystem.FcSpacing.space2 - androidx.compose.ui.unit.Dp(1f),
+        )
+    }
+
     private fun showEditorForDelete(
         student: StudentRecord,
         deleted: AtomicInteger,

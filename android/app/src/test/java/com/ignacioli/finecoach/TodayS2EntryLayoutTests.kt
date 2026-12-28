@@ -126,4 +126,78 @@ class TodayS2EntryLayoutTests {
         compose.onNodeWithText("90 分钟 · 大腿").assertIsDisplayed()
         assertTrue(state.loaded); assertEquals(names, state.names)
     }
+
+    @Test fun todayScreenStartsAppointmentsAndInsightsConcurrently() {
+        val f = S2ScreenFixture().also { fixture = it }
+        val appointmentsEntered = CompletableDeferred<Unit>()
+        val catalogEntered = CompletableDeferred<Unit>()
+        val studentsEntered = CompletableDeferred<Unit>()
+        val releaseAll = CompletableDeferred<Unit>()
+        val gatedAppointments = object : AppointmentRepositoryPort by f.repository {
+            override suspend fun inDateRange(first: LocalDate, last: LocalDate): ApplicationResult<List<Appointment>> {
+                appointmentsEntered.complete(Unit)
+                releaseAll.await()
+                return f.repository.inDateRange(first, last)
+            }
+        }
+        val realStudents = com.ignacioli.finecoach.storage.repository.StudentRepository(f.room.db, f.room.clock)
+        val gatedStudents = StudentUseCases(
+            object : StudentRepositoryPort by realStudents {
+                override suspend fun list(query: StudentQuery): ApplicationResult<List<StudentRecord>> {
+                    studentsEntered.complete(Unit)
+                    releaseAll.await()
+                    return realStudents.list(query)
+                }
+            },
+            f.room.clock,
+            f.room.ids,
+        )
+        val progress = runBlocking(Dispatchers.IO) {
+            val generation = java.util.UUID.fromString(
+                f.room.db.storeMetadataDao().find(com.ignacioli.finecoach.storage.FineCoachDatabaseFactory.GENERATION_KEY)!!.value,
+            )
+            val history = com.ignacioli.finecoach.storage.repository.HistoryRepository(f.room.db, f.room.clock, generation, f.zone)
+            ProgressUseCases(history, f.room.sessions)
+        }
+        val credits = CreditUseCases(
+            com.ignacioli.finecoach.storage.repository.CoursePackageRepository(f.room.db, f.room.clock, f.room.ids, f.zone),
+            f.room.clock,
+            f.room.ids,
+            f.zone,
+        )
+        val insightUseCases = InsightUseCases(
+            realStudents,
+            progress,
+            f.repository,
+            credits,
+            { ApplicationResult.Success(emptySet()) },
+            { _, _ -> emptySet() },
+        )
+        val board = com.ignacioli.finecoach.features.insights.InsightBoardState(
+            insights = insightUseCases,
+            students = gatedStudents,
+            catalog = {
+                catalogEntered.complete(Unit)
+                releaseAll.await()
+                ApplicationResult.Success(emptyList())
+            },
+            clock = f.room.clock,
+            zone = f.zone,
+        )
+        val state = AppointmentListState(AppointmentUseCases(gatedAppointments), f.students, f.room.clock, f.zone)
+        compose.setContent {
+            FineCoachTheme { TodayS2Screen(f.training, state, {}, {}, {}, {}, insights = board) }
+        }
+        compose.waitUntil(15_000) {
+            compose.waitForIdle()
+            appointmentsEntered.isCompleted && studentsEntered.isCompleted && catalogEntered.isCompleted
+        }
+        releaseAll.complete(Unit)
+        compose.waitUntil(15_000) {
+            compose.waitForIdle()
+            state.loaded && f.training.hasCompletedInitialLoad && board.snapshot != null
+        }
+        assertNotNull(board.snapshot)
+        assertFalse(board.snapshot!!.failed)
+    }
 }

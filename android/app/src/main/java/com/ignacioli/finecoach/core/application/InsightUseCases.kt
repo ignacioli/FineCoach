@@ -6,6 +6,9 @@ import com.ignacioli.finecoach.core.domain.insight.*
 import com.ignacioli.finecoach.core.domain.training.CompletedSession
 import java.time.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /** Reads authoritative ledger balances; evaluates and publishes one immutable snapshot off the UI thread. */
@@ -26,34 +29,48 @@ class InsightUseCases(
             is ApplicationResult.Failure -> return@withContext r
             is ApplicationResult.Success -> r.value.filter { it.lifecycle == StudentLifecycle.active && (studentID == null || it.studentID == studentID) }
         }
+        val today = now.atZone(zone).toLocalDate()
         val domain = mutableListOf<Student>(); val history = mutableListOf<CompletedSession>()
         val packages = mutableMapOf<StudentID, InsightEngine.PackageBalance>()
-        for (record in records) {
-            val student = StudentDraft(record.displayName, record.sex).makeStudent(record.studentID, record.createdAtUTC)
-            domain += student
-            when (val r = progress.load(record.studentID, student.displayName)) {
-                is ApplicationResult.Failure -> return@withContext r
-                is ApplicationResult.Success -> history += r.value.completed
-            }
-            val active = when (val r = credits.activePackage(record.studentID, now.atZone(zone).toLocalDate())) {
-                is ApplicationResult.Failure -> return@withContext r
-                is ApplicationResult.Success -> r.value
-            }
-            if (active != null) {
-                val balance = when (val r = credits.balance(record.studentID, active.coursePackageID, now.atZone(zone).toLocalDate())) {
-                    is ApplicationResult.Failure -> return@withContext r
-                    is ApplicationResult.Success -> r.value
+        val (studentData, bookedResult, assistedResult) = coroutineScope {
+            val perStudent = records.map { record ->
+                async {
+                    val student = StudentDraft(record.displayName, record.sex).makeStudent(record.studentID, record.createdAtUTC)
+                    val progressResult = progress.load(record.studentID, student.displayName)
+                    if (progressResult is ApplicationResult.Failure) return@async Triple(student, progressResult, null)
+                    val activeResult = credits.activePackage(record.studentID, today)
+                    if (activeResult is ApplicationResult.Failure) return@async Triple(student, activeResult, null)
+                    val active = (activeResult as ApplicationResult.Success).value
+                    val pkgBalance = if (active != null) {
+                        when (val balanceResult = credits.balance(record.studentID, active.coursePackageID, today)) {
+                            is ApplicationResult.Failure -> return@async Triple(student, balanceResult, null)
+                            is ApplicationResult.Success -> InsightEngine.PackageBalance(balanceResult.value, active.endDate)
+                        }
+                    } else null
+                    Triple(student, progressResult, pkgBalance)
                 }
-                packages[record.studentID] = InsightEngine.PackageBalance(balance, active.endDate)
+            }
+            val bookedDeferred = async { appointments.all() }
+            val assistedDeferred = async { assistedIDs() }
+            Triple(perStudent.awaitAll(), bookedDeferred.await(), assistedDeferred.await())
+        }
+        for ((student, outcome, pkgBalance) in studentData) {
+            when (outcome) {
+                is ApplicationResult.Failure -> return@withContext outcome
+                is ApplicationResult.Success -> {
+                    domain += student
+                    history += outcome.value.completed
+                    if (pkgBalance != null) packages[student.studentID] = pkgBalance
+                }
             }
         }
-        val booked = when (val r = appointments.all()) {
-            is ApplicationResult.Failure -> return@withContext r
-            is ApplicationResult.Success -> r.value
+        val booked = when (bookedResult) {
+            is ApplicationResult.Failure -> return@withContext bookedResult
+            is ApplicationResult.Success -> bookedResult.value
         }
-        val assisted = when (val r = assistedIDs()) {
-            is ApplicationResult.Failure -> return@withContext r
-            is ApplicationResult.Success -> r.value
+        val assisted = when (assistedResult) {
+            is ApplicationResult.Failure -> return@withContext assistedResult
+            is ApplicationResult.Success -> assistedResult.value
         }
         ApplicationResult.Success(InsightEngine.evaluate(InsightEngine.Input(domain, packages, booked, history, activeSnoozes(now, zone), assisted), now, zone))
     }

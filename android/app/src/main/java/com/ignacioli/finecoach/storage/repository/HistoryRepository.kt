@@ -14,7 +14,7 @@ class HistoryRepository(
     private val clock: AppClock,
     private val expectedGeneration: UUID,
     private val zoneID: ZoneId,
-) : HistoryRepositoryPort, SessionSettlementNotePort {
+) : HistoryRepositoryPort, HistoryCompletedContentPort, SessionSettlementNotePort {
     /** Read-only browse projection; the frozen history port and list semantics stay unchanged. */
     suspend fun recentSessionIDs(studentID: StudentID?): ApplicationResult<List<SessionID>> = transaction {
         database.t009HistoryDao().recentCandidates(studentID?.t008UUID())
@@ -39,6 +39,17 @@ class HistoryRepository(
             }
             projection(row)
         }.sortedWith(compareByDescending<SessionHistoryRecord> { it.completedAtUTC }.thenBy { it.sessionID.value })
+    }
+
+    /** Single-transaction fast path returning completed session contents with >=1 completed set. */
+    override suspend fun listCompletedContents(studentID: StudentID): ApplicationResult<List<SessionContentRecord>> = transaction {
+        val target = studentID.t008UUID()
+        database.t009HistoryDao().completedSessions()
+            .filter { it.studentID == target }
+            .mapNotNull { row ->
+                val content = requireNotNull(loadSessionContent(database, SessionID.fromUUID(row.id)))
+                if (content.toDomain().session.completedSetCount == 0) null else content
+            }
     }
 
     override suspend fun detail(sessionID: SessionID): ApplicationResult<SessionHistoryRecord?> = transaction {

@@ -47,6 +47,11 @@ class ExerciseRepository(
         dao.catalog().map { it.record() }
     }
 
+    /** Lightweight read-only preferences lookup without re-parsing catalog assets or scanning claims. */
+    suspend fun listPreferences(): ApplicationResult<Map<StableExerciseID, ExercisePreferenceRecord>> = transaction {
+        dao.preferences().associate { StableExerciseID.parse(it.exerciseID) to it.record() }
+    }
+
     private data class BrowseMetadataSnapshot(
         val entries: Map<StableExerciseID, ExerciseCatalogMetadata> = emptyMap(),
         val retiredBuiltInIDs: Set<StableExerciseID> = emptySet(),
@@ -125,8 +130,9 @@ class ExerciseRepository(
             var updated = record.entity()
             if (current != null) {
                 updated = updated.copy(createdAtUTC = current.createdAtUTC, updatedAtUTC = current.updatedAtUTC)
-                if (updated != current) updated = updated.copy(updatedAtUTC = clock.now())
-                dao.update(updated)
+                if (updated != current) {
+                    dao.update(updated.copy(updatedAtUTC = clock.now()))
+                }
             } else base.insert(updated)
         }
         for (current in existing.values) {
@@ -237,11 +243,18 @@ class ExerciseRepository(
     private fun reconcileBuiltInClaims() {
         val claims = dao.claims()
         val occupied = claims.filter { it.ownerKind != ExerciseSourceKind.builtIn }.map { it.normalizedName }.toSet()
-        claims.filter { it.ownerKind == ExerciseSourceKind.builtIn && it.scope == ExerciseClaimScope.activeCatalog }
-            .forEach { dao.release(it.ownerID, it.scope) }
-        dao.catalog().filter { it.kind == ExerciseKind.builtIn && it.lifecycle == ExerciseLifecycle.active &&
-            !it.isRetired && it.normalizedName !in occupied }.forEach {
-            acquire(ExerciseNameClaimEntity(it.normalizedName, ExerciseSourceKind.builtIn, it.id, ExerciseClaimScope.activeCatalog))
+        val existingBuiltIn = claims
+            .filter { it.ownerKind == ExerciseSourceKind.builtIn && it.scope == ExerciseClaimScope.activeCatalog }
+            .associateBy { it.ownerID to it.normalizedName }
+        val desiredBuiltIn = dao.catalog()
+            .filter { it.kind == ExerciseKind.builtIn && it.lifecycle == ExerciseLifecycle.active &&
+                !it.isRetired && it.normalizedName !in occupied }
+            .associate { (it.id to it.normalizedName) to ExerciseNameClaimEntity(it.normalizedName, ExerciseSourceKind.builtIn, it.id, ExerciseClaimScope.activeCatalog) }
+        existingBuiltIn.forEach { (key, claim) ->
+            if (key !in desiredBuiltIn) dao.releaseName(claim.ownerID, claim.normalizedName)
+        }
+        desiredBuiltIn.forEach { (key, claim) ->
+            if (key !in existingBuiltIn) acquire(claim)
         }
     }
 
